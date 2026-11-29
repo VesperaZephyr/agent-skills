@@ -1,0 +1,43 @@
+% 示例小节: 展示 math-lecture-notes 风格的完整结构
+% 涵盖: wenxintishi / 节首路标 / 反例动机 / 分块证明 / tikzcd / remark / 全篇英文标点
+
+\begin{wenxintishi}
+本节以 Hilbert 空间的张量积为例, 示范现代数学讲义的模块化组织方式: 先以反例揭示 Banach 投射张量积为何在 Hilbert 空间范畴中失效, 继而在代数张量积上构造典范内积并完备化, 最后通过泛性质与典型同构收束.
+\end{wenxintishi}
+
+\section{Hilbert 空间的张量积}\label{sec:sample-hilbert-tensor}
+
+在上一章中我们为任意赋范线性空间构造了投射张量积与内射张量积. 然而, 如下面的反例所示, 两个 Hilbert 空间的投射张量积通常不再是 Hilbert 空间. 本节在代数张量积上直接构造与内积相容的典范内积, 从而定义 Hilbert 张量积并确定其范数位置.
+
+\begin{example}[Hilbert 空间的投射张量积一般不是 Hilbert 空间]\label{ex:sample-proj-not-hilbert}
+设 $\mathcal{H}, \mathcal{K}$ 是 Hilbert 空间且 $\dim \mathcal{H} \ge 2$, $\dim \mathcal{K} \ge 2$. 分别取规范正交向量 $e_1, e_2 \in \mathcal{H}$ 与 $f_1, f_2 \in \mathcal{K}$, 令 $u \coloneqq e_1 \otimes f_1$, $v \coloneqq e_2 \otimes f_2 \in \mathcal{H} \widehat{\otimes}_\pi \mathcal{K}$. 易知 $\|u\|_\pi = \|v\|_\pi = 1$, 从而 $\|u \pm v\|_\pi \le 2$. 另一方面, 考虑双线性泛函
+\[
+	\mathcal{R}_\pm(x, y) \coloneqq \langle x, e_1 \rangle \langle y, f_1 \rangle \pm \langle x, e_2 \rangle \langle y, f_2 \rangle.
+\]
+由 Cauchy--Schwarz 与 Bessel 不等式得 $|\mathcal{R}_\pm(x, y)| \le \|x\|\|y\|$, 故 $\|\mathcal{R}_\pm\| \le 1$. 由此 $\|u \pm v\|_\pi \ge |\mathcal{R}_\pm(e_1, f_1) \pm \mathcal{R}_\pm(e_2, f_2)| = 2$, 从而 $\|u + v\|_\pi = \|u - v\|_\pi = 2$. 于是
+\[
+	\|u + v\|_\pi^2 + \|u - v\|_\pi^2 = 8 \neq 4 = 2\bigl(\|u\|_\pi^2 + \|v\|_\pi^2\bigr),
+\]
+违背平行四边形恒等式, 故 $\mathcal{H} \widehat{\otimes}_\pi \mathcal{K}$ 不是 Hilbert 空间.
+\end{example}
+
+\begin{proposition}[代数张量积上的典范内积]\label{prop:sample-inner-product}
+设 $\mathcal{H}, \mathcal{K}$ 是域 $\mathbb{F}$ ($\mathbb{R}$ 或 $\mathbb{C}$) 上的 Hilbert 空间. 则在代数张量积 $\mathcal{H} \otimes \mathcal{K}$ 上存在唯一的内积 $\langle \cdot, \cdot \rangle$, 使得对一切 $x_1, x_2 \in \mathcal{H}$ 与 $y_1, y_2 \in \mathcal{K}$ 均有
+\[
+	\langle x_1 \otimes y_1,\ x_2 \otimes y_2 \rangle = \langle x_1, x_2 \rangle_{\mathcal{H}} \langle y_1, y_2 \rangle_{\mathcal{K}}.
+\]
+\end{proposition}
+
+\begin{proof}
+\textbf{存在性与共轭对称性}: 两次应用代数张量积的泛性质, 可得 $\mathcal{H} \otimes \mathcal{K}$ 上唯一满足题设等式的半双线性形式 $\langle \cdot, \cdot \rangle$. 对任意有限和 $u = \sum_i x_i \otimes y_i$ 与 $v = \sum_j x'_j \otimes y'_j$, 直接展开即见 $\langle u, v \rangle = \overline{\langle v, u \rangle}$.
+
+\textbf{正定性}: 任取 $u = \sum_{i=1}^m x_i \otimes y_i \in \mathcal{H} \otimes \mathcal{K}$. 对有限维子空间 $\Span\{x_1, \dots, x_m\} \subseteq \mathcal{H}$ 施以 Gram--Schmidt 正交化得规范正交基 $\{e_1, \dots, e_r\}$, 合并同类项可将 $u$ 改写为 $u = \sum_{p=1}^r e_p \otimes w_p$ ($w_p \in \mathcal{K}$). 由此直接计算得
+\[
+	\langle u, u \rangle = \sum_{p=1}^r \sum_{q=1}^r \langle e_p, e_q \rangle_{\mathcal{H}} \langle w_p, w_q \rangle_{\mathcal{K}} = \sum_{p=1}^r \|w_p\|_{\mathcal{K}}^2 \ge 0.
+\]
+若 $\langle u, u \rangle = 0$, 则对一切 $p$ 有 $w_p = 0$, 从而 $u = 0$. 故 $\langle \cdot, \cdot \rangle$ 为内积.
+\end{proof}
+
+\begin{remark}[合理交叉范数谱中的位置]
+记由命题~\ref{prop:sample-inner-product} 诱导的范数为 $\|\cdot\|_2$, 其完备化记作 $\mathcal{H} \widehat{\otimes}_2 \mathcal{K}$. 结合 Riesz 表示定理与 Cauchy--Schwarz 不等式可知 $\|\cdot\|_2$ 是合理交叉范数, 从而夹在最小的内射范数 $\|\cdot\|_\varepsilon$ 与最大的投射范数 $\|\cdot\|_\pi$ 之间: $\|u\|_\varepsilon \le \|u\|_2 \le \|u\|_\pi$.
+\end{remark}

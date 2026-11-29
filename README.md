@@ -1,6 +1,6 @@
 # agent-skills
 
-一组面向**数学文档处理**与**课程备考**的 Agent 技能。每个目录是一个独立技能，
+一组面向**数学写作、数学文档处理**与**课程备考**的 Agent 技能。每个目录是一个独立技能，
 以 `SKILL.md` 为入口，按需附带 `references/`、`scripts/` 和 `assets/`，不绑定任何特定的 Agent 运行时——WorkBuddy、Codex、
 Claude Code 或任何支持该加载机制的 Agent 都能直接用。
 
@@ -26,7 +26,15 @@ Claude Code 或任何支持该加载机制的 Agent 都能直接用。
 | **[`latex-bookmark-anchor-audit`](latex-bookmark-anchor-audit/README.md)** | 修 LaTeX 文档的**书签与目录超链点错位置**：星号标题无锚点、`\phantomsection` 顺序偏移、`.toc` 借用锚点 | 「书签跳错页」「目录点进去不对」 |
 | **[`latex-translation-fidelity-audit`](latex-translation-fidelity-audit/README.md)** | 译稿**保真度三段审查**：结构性缺失 → 模式扫描（算子宏、哥特字母、残留英文）→ 原书 PDF ↔ OCR ↔ 译稿逐段比对 | 「检查译文有没有漏译」 |
 
-### 二、PDF 处理
+### 二、高阶数学讲义与读书笔记
+
+面向中文高阶数学内容的写作与重构，重点是讲清定义、证明和例题，并按项目工具链完成静态审计与构建验收。
+
+| 技能 | 做什么 | 典型触发 |
+|---|---|---|
+| **[`math-lecture-notes`](math-lecture-notes/README.md)** | 编写或重写高阶中文数学讲义；完整陈述假设，展开可复算证明，整理反例、例题和交叉引用，并提供 LaTeX 静态审计与 XeLaTeX / Biber 验收脚本 | 「把这段证明改清楚」「重构这一章讲义」「检查数学笔记的证明与排版」 |
+
+### 三、PDF 处理
 
 | 技能 | 做什么 | 典型触发 |
 |---|---|---|
@@ -35,7 +43,7 @@ Claude Code 或任何支持该加载机制的 Agent 都能直接用。
 | **[`pdf-scanned-ocr-bookmark`](pdf-scanned-ocr-bookmark/README.md)** | 给纯扫描（无文字层）PDF 加**可搜索隐藏文本层**（离线 OCR），并据识别文本重建书签树 | 「扫描件不能搜索」「批量 OCR 加目录」 |
 | **[`math-pdf-bookmark`](math-pdf-bookmark/README.md)** | 批量给数学 PDF 加**精确书签**：跳到标题的 y 坐标而非页顶；有文字层走 span 几何，纯扫描走 OCR | 「给这个文件夹的 PDF 加书签」 |
 
-### 三、学业与备考
+### 四、学业与备考
 
 | 技能 | 做什么 | 典型触发 |
 |---|---|---|
@@ -49,7 +57,7 @@ Claude Code 或任何支持该加载机制的 Agent 都能直接用。
 - 重排原书选择 `latex-book-retypeset`；中文翻译或综合审校选择 `mathtranslation`。
 - 已知问题集中在公式编号、公式版面、脚注、OCR 数学、图表、书签或译文保真时，选择对应的专项审计技能。
 - 通用 PDF 操作用 `pdf`；文字与表格提取可用 `pdf-image-text-extractor`；扫描件需建立文字层及书签时可参考 `pdf-scanned-ocr-bookmark`，数学书精确书签可用 `math-pdf-bookmark`。
-- 考试材料与课程讲义使用 `exam-passing`。
+- 编写高阶数学讲义、逐节改写含糊证明或审校讲义结构，使用 `math-lecture-notes`；课程复习资料、作业和模拟卷使用 `exam-passing`。
 
 技能入口是各目录的 `SKILL.md`，各自的 README 说明实际资源与限制。PDF、TeX 和 OCR 工作通常需要相应的外部工具；`pdf-image-text-extractor` 需要 PyMuPDF、requests 和 RedFox API Key，其扫描页识别还需要支持图像识别的 Agent。`pdf-scanned-ocr-bookmark` 的部分管线脚本须按说明自行准备。
 
@@ -66,6 +74,7 @@ agent-skills/
 ├── latex-array-diagram-audit/       交换图与图表
 ├── latex-bookmark-anchor-audit/     书签与目录锚点
 ├── latex-translation-fidelity-audit/ 翻译保真度
+├── math-lecture-notes/              高阶数学讲义与读书笔记
 ├── pdf/                             通用 PDF 处理
 ├── pdf-image-text-extractor/        图片 / PDF 文字提取
 ├── pdf-scanned-ocr-bookmark/        扫描件 OCR + 书签
@@ -79,11 +88,12 @@ agent-skills/
 # 取全部
 git clone https://github.com/VesperaZephyr/agent-skills.git
 cp -r agent-skills/latex-book-retypeset ~/.workbuddy/skills/
+cp -r agent-skills/math-lecture-notes ~/.workbuddy/skills/
 
 # 只取一个（不下载整仓历史）
 git clone --filter=blob:none --sparse https://github.com/VesperaZephyr/agent-skills.git agent-skills-sparse
 cd agent-skills-sparse
-git sparse-checkout set exam-passing
+git sparse-checkout set math-lecture-notes
 ```
 
 | Agent | 技能目录 |
@@ -130,6 +140,7 @@ git sparse-checkout set exam-passing
 | 目录 | 许可 | 说明 |
 |---|---|---|
 | `mathtranslation/` | MIT | 用户维护的 v3.3 类文件随技能分发；logo 授权及来源见该目录 `NOTICE.md` |
+| `math-lecture-notes/` | MIT | 以技能目录中的 `LICENSE` 为准 |
 | `pdf/` | Proprietary | 第三方技能声明引用的 `LICENSE.txt` 未随包提供；使用或再分发前应核实条款 |
 
 引用、改编上述两个目录的内容时，请遵循其自身条款。
