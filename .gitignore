@@ -34,3 +34,6 @@ web-access/
 windows-orphan-app-entry-cleanup/
 windows-shell-extension-hang-diagnosis/
 skill-router/
+# —— 中文论文 / 图表审计类（2026-11-29 用户要求暂不上传）——
+cn-thesis-docx/
+latex-figure-scale-audit/
