@@ -11,7 +11,9 @@ lecture_notes_audit.py - 期末复习讲义源码层静态验收 (跨科目通�
   5. 每个 exercise 是否紧跟完整 solution, 且全书不存在「练习提示」段 (硬规则)
   6. 语言红线 (正文禁用词, 全角标点, ASCII 双引号, Markdown 加粗);
      「必背」只允许作末章章名「必背公式与结论手册」, 章名之外仍报 banned-borderline
-  7. 版式隐患 (斜杠误写为反斜杠, \label{eq:...} 位置, 提示框参数个数)
+  7. 版式隐患 (斜杠误写为反斜杠, \label{eq:...} 位置, 提示框参数个数).
+     斜杠规则按科目分流: /Cmd 一律 ERROR; /X_ 在 math 为 ERROR, 在 physics / chemistry
+     判为比值记号 C_p/C_V, A/Q_1, R_1/R_2 只记 INFO (2026-11-29 修正误报)
   8. 导言区提示框硬编码标题 (信息项, 需人工确认文风)
   9. 复盘改造硬规则: 真题只标卷别未标教材出处 (exam-source),
      definition 内引入的术语未用 \textbf 标出 (term-bold)
@@ -37,9 +39,9 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-CONCLUSION_ENVS = ("definition", "theorem", "proposition", "lemma", "corollary", "conclusion", "keyconclusion")
+CONCLUSION_ENVS = ("definition", "theorem", "proposition", "lemma", "corollary", "conclusion", "keyconclusion", "method")
 PROBLEM_ENVS = ("example", "exercise")
-ALL_ENVS = ("definition", "theorem", "proposition", "lemma", "corollary", "conclusion", "keyconclusion",
+ALL_ENVS = ("definition", "theorem", "proposition", "lemma", "corollary", "conclusion", "keyconclusion", "method",
             "example", "exercise", "solution", "proof", "remark",
             "tabularx", "equation", "align", "gather", "itemize", "enumerate")
 
@@ -100,9 +102,20 @@ SUSPECT_SLASH_RE = re.compile(
     r")\b"
 )
 # /Z_{pq}, /Q_p 之类: 商记号不会紧跟下标, 属于典型错字.
+# 2026-11-29: 该式只在抽象代数语境成立. 物理里 C_p/C_V, A/Q_1, R_1/R_2, n_1/n_2
+# 是标准比值记号, 一律判错会让 Agent 每章花掉大量 token 把 C_p/C_V 改写成 \dfrac.
+# 现在按科目分流: math 仍报 ERROR, physics / chemistry / 自动识别为理科物理时降为 INFO.
 SUSPECT_SLASH_SUB_RE = re.compile(r"(?<!\\)/(?:Q|Z|R|C|N|F)_")
 
-SOURCE_RE = re.compile(r"教材|作业|试卷|真题|卷|学年|习题|\bP\.?\s*\d+|\b\d{4}--\d{4}\b")
+# 科目自动识别用的强特征词 (命中 >= 3 个不同词即判为物理; 抽代不会出现这些)
+PHYS_SUBJECT_MARKERS = (
+    "eV", "nm", "\\hbar", "\\text{ K}", "\\text{ J}", "\\text{ Pa}", "\\text{ mol}",
+    "\\text{ Hz}", "光子", "波长", "折射率", "热力学", "电场", "磁场", "磁通",
+    "熵", "量子", "能级", "干涉", "衍射", "偏振", "光电效应", "半波损失",
+    "理想气体", "简谐", "驻波", "霍尔", "洛伦兹", "玻尔", "普朗克", "德布罗意",
+)
+
+SOURCE_RE = re.compile(r"教材|作业|试卷|真题|课件|变式|仿|卷|学年|习题|\bP\.?\s*\d+|\b\d{4}--\d{4}\b")
 LABEL_RE = re.compile(r"\\label\{([^}]+)\}")
 REF_RE = re.compile(r"\\(?:c|C)?ref\{([^}]+)\}|\\eqref\{([^}]+)\}|\\pageref\{([^}]+)\}")
 
@@ -125,9 +138,10 @@ class Issue(object):
 
 
 class Auditor(object):
-    def __init__(self, path, eol_mode="crlf"):
+    def __init__(self, path, eol_mode="crlf", subject="auto"):
         self.path = Path(path)
         self.eol_mode = eol_mode
+        self.subject_arg = subject
         self.issues = []
         self.stats = {}
         raw = self.path.read_bytes()
@@ -154,6 +168,15 @@ class Auditor(object):
         self.body_start = bpos if bpos >= 0 else 0
         self.body = self.code[self.body_start:]
         self.preamble = self.code[:self.body_start]
+        self.subject = self._detect_subject()
+
+    def _detect_subject(self):
+        """判定科目: 显式 --subject 优先, 否则按 PHYS_SUBJECT_MARKERS 自动识别."""
+        want = (self.subject_arg or "auto").strip().lower()
+        if want != "auto":
+            return want
+        hits = sum(1 for w in PHYS_SUBJECT_MARKERS if w in self.body)
+        return "physics" if hits >= 3 else "math"
 
     def line_of(self, pos):
         """绝对偏移量 -> 行号."""
@@ -477,7 +500,7 @@ class Auditor(object):
         for ch in FULLWIDTH_WARN:
             n = self.body.count(ch)
             if n:
-                self.add("WARN", "fullwidth-ideographic-comma",
+                self.add("INFO", "fullwidth-ideographic-comma",
                          "正文出现顿号「%s」%d 次 (规范允许中文并列词语中保留)" % (ch, n))
         n = self.body.count('"')
         if n:
@@ -488,15 +511,34 @@ class Auditor(object):
             self.add("ERROR", "markdown-bold", "正文出现 Markdown 加粗标记 %d 处" % n)
 
     def check_layout(self):
-        slash_hits = list(SUSPECT_SLASH_RE.finditer(self.body)) + \
-                     list(SUSPECT_SLASH_SUB_RE.finditer(self.body))
-        for m in sorted(slash_hits, key=lambda x: x.start()):
+        # 斜杠误写分两类, 严宽不同:
+        #   a) /Cmd —— 斜杠后紧跟多字母 LaTeX 命令名, 任何科目都是把反斜杠敲成斜杠, ERROR
+        #   b) /X_  —— 单字母 + 下标. 抽象代数的 /Z_{pq} 是商记号错字, 但物理的
+        #              C_p/C_V, A/Q_1, R_1/R_2 是合法比值记号, 非 math 科目降为 INFO
+        cmd_hits = list(SUSPECT_SLASH_RE.finditer(self.body))
+        sub_hits = list(SUSPECT_SLASH_SUB_RE.finditer(self.body))
+        ratio_exempt = self.subject != "math"
+        for m in sorted(cmd_hits, key=lambda x: x.start()):
             snippet = self.body[max(0, m.start() - 45):m.start() + 45].replace("\n", " ")
             self.add("ERROR", "slash-typo",
                      "斜杠命令 %r (第 %d 行) 疑似把反斜杠误写成斜杠" %
                      (m.group(0), self.bl(m.start())),
-                     detail=snippet)
-        self.stats["slash_typos"] = len(slash_hits)
+                     self.body_start + m.start(), detail=snippet)
+        for m in sorted(sub_hits, key=lambda x: x.start()):
+            snippet = self.body[max(0, m.start() - 45):m.start() + 45].replace("\n", " ")
+            if ratio_exempt:
+                self.add("INFO", "slash-ratio-notation",
+                         "比值记号 %r (第 %d 行) 判为合法, 科目 %s 豁免商记号规则" %
+                         (m.group(0), self.bl(m.start()), self.subject),
+                         self.body_start + m.start(), detail=snippet)
+            else:
+                self.add("ERROR", "slash-typo",
+                         "斜杠命令 %r (第 %d 行) 疑似把反斜杠误写成斜杠" %
+                         (m.group(0), self.bl(m.start())),
+                         self.body_start + m.start(), detail=snippet)
+        self.stats["slash_typos"] = sum(1 for i in self.issues if i.code == "slash-typo")
+        self.stats["slash_ratio_notation"] = sum(1 for i in self.issues
+                                                 if i.code == "slash-ratio-notation")
         # \label{eq:...} 必须位于编号公式环境内
         eq_ranges = []
         for name in EQUATION_ENVS:
@@ -608,21 +650,38 @@ class Auditor(object):
                 self.add("INFO", "voice-defense",
                          "防御性提醒措辞「%s」命中 %d 次; 前提按 voice §4 一次原则处理" % (w, n))
                 stats[w] = n
-        # 重点分级检查: 既查缺失也查泛滥 (spec §1.2)
+        # 空节检查: \section{...} 到下一个 \section / \chapter / \end{document} 之间仅有空白或 \label
+        sec_pat = re.compile(r"\\(?:chapter|section)\{([^}]*)\}|\\end\{document\}")
+        sec_matches = list(sec_pat.finditer(self.body))
+        empty_secs = []
+        for idx, m in enumerate(sec_matches):
+            if not m.group(0).startswith(r"\section{"):
+                continue
+            nxt_start = sec_matches[idx + 1].start() if idx + 1 < len(sec_matches) else len(self.body)
+            chunk = self.body[m.end():nxt_start]
+            chunk_clean = re.sub(r"\\label\{[^}]*\}", "", chunk).strip()
+            if not chunk_clean:
+                empty_secs.append((self.bl(m.start()), m.group(1)))
+                self.add("WARN", "empty-section",
+                         "第 %d 行空节「%s」无任何正文内容 (疑似漏写或仅留注释占位)" %
+                         (self.bl(m.start()), m.group(1)), self.body_start + m.start())
+        self.stats["empty_sections"] = len(empty_secs)
+
+        # 重点与标准方法检查: 知识点 (keyconclusion) 与解题程序 (method) 并重 (spec §1.2)
         tips = self.stats.get("takeaway", 0) + self.stats.get("examtip", 0)
         key_concls = self.stats.get("env_counts", {}).get("keyconclusion", 0)
-        concl_total = self.stats.get("conclusion_total", 0)
+        methods = self.stats.get("env_counts", {}).get("method", 0)
         self.stats["key_conclusions"] = key_concls
+        self.stats["methods"] = methods
         secs = self.stats.get("section_count", 0)
         if secs >= 3 and key_concls == 0 and tips == 0:
             self.add("INFO", "key-emphasis",
                      r"全篇共 %d 节但未见 keyconclusion 高光框与记忆卡; "
-                     r"按 spec §1.2 为高频核心结论配显性标注 (只提示, 不判不达标)" % secs)
-        elif concl_total >= 6 and key_concls / float(concl_total) > 0.5:
-            self.add("INFO", "key-dilution",
-                     "核心结论 keyconclusion 占比过高 (%d/%d = %.0f%%); "
-                     "按 spec §1.2 控制在 45%% 以内, 避免全篇高光稀释重点" %
-                     (key_concls, concl_total, 100.0 * key_concls / concl_total))
+                     r"按 spec §1.2 为每节核心结论配显性标注 (只提示, 不判不达标)" % secs)
+        if secs >= 4 and methods == 0:
+            self.add("INFO", "method-missing",
+                     "全篇共 %d 节但未见 method 标准方法框; "
+                     "按 spec §1.2 建议为高频可直接套步骤的题型提炼 method 程序并配变式练习" % secs)
         # 电报体信号: 连续 3 行及以上以 \textbf{短标签}: 开头
         tele_re = re.compile(r"^\s*(?:\\item\s+)?\\textbf\{[^}]{1,20}\}\s*[:：]")
         run_start, run_len = None, 0
@@ -685,13 +744,18 @@ class Auditor(object):
                      ("UTF-8 ", "带 BOM" if self.bom else "无 BOM", self.eol,
                       self.stats["crlf"], self.stats["lf"], self.stats["bytes"]))
         ec = self.stats["env_counts"]
-        lines.append("结构: 结论型环境 %d (核心结论 %d) | 记忆卡 %d | example %d / solution %d | exercise %d | proof %d | "
+        lines.append("结构: 结论型环境 %d (核心结论 %d, 标准方法 %d) | 记忆卡 %d | example %d / solution %d | exercise %d | proof %d | "
                      "tabularx %d | equation %d | boxed %d" %
-                     (self.stats["conclusion_total"], ec.get("keyconclusion", 0),
+                     (self.stats["conclusion_total"], ec.get("keyconclusion", 0), ec.get("method", 0),
                       self.stats.get("takeaway", 0) + self.stats.get("examtip", 0),
                       ec["example"], ec["solution"],
                       ec["exercise"], ec["proof"], ec["tabularx"], ec["equation"],
                       self.stats["boxed"]))
+        lines.append("科目: %s (%s) | 斜杠误写 %d | 比值记号豁免 %d" %
+                     (self.subject,
+                      "指定" if (self.subject_arg or "auto") != "auto" else "自动识别",
+                      self.stats.get("slash_typos", 0),
+                      self.stats.get("slash_ratio_notation", 0)))
         lines.append("引用: label %d | 重复 %d | 引用 %d | 未定义 %d" %
                      (self.stats["labels"], self.stats["label_duplicates"],
                       self.stats["refs"], self.stats["undefined_refs"]))
@@ -747,10 +811,13 @@ def main():
     ap.add_argument("--quiet", action="store_true", help="只输出汇总与 ERROR/WARN")
     ap.add_argument("--eol", choices=("crlf", "lf", "any"), default="crlf",
                     help="期望的行尾格式 (默认 crlf; Linux 项目可用 lf)")
+    ap.add_argument("--subject", choices=("auto", "math", "physics", "chemistry"),
+                    default="auto",
+                    help="科目, 决定斜杠比值记号等规则宽严 (默认 auto 自动识别)")
     args = ap.parse_args()
     if not Path(args.tex).is_file():
         raise SystemExit("文件不存在: %s" % args.tex)
-    a = Auditor(args.tex, args.eol)
+    a = Auditor(args.tex, args.eol, args.subject)
     issues, stats = a.run()
     print(a.report(args.quiet))
     if args.json_out:

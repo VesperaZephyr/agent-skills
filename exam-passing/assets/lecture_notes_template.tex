@@ -21,6 +21,8 @@
 \definecolor{thmframe}{HTML}{2C5AA0}
 \definecolor{keyback}{HTML}{FFF8EC}
 \definecolor{keyframe}{HTML}{C0562A}
+\definecolor{methback}{HTML}{F1F9F6}
+\definecolor{methframe}{HTML}{1F8A70}
 
 \hypersetup{
     colorlinks=true,
@@ -50,6 +52,15 @@
   keystyle/.style={
     enhanced, breakable,
     colback=keyback, colframe=keyframe,
+    boxrule=0.6pt, leftrule=4pt,
+    toprule at break=0pt, bottomrule at break=0pt,
+    arc=2pt,
+    left=8pt, right=8pt, top=6pt, bottom=6pt,
+    drop fuzzy shadow,
+  },
+  methodstyle/.style={
+    enhanced, breakable,
+    colback=methback, colframe=methframe,
     boxrule=0.6pt, leftrule=4pt,
     toprule at break=0pt, bottomrule at break=0pt,
     arc=2pt,
@@ -91,6 +102,10 @@
 \newaliascnt{keyconclusion}{definition}
 \newtheorem{keyconclusion}[keyconclusion]{$\bigstar$ 核心结论}
 \aliascntresetthe{keyconclusion}
+% 标准解题程序 / 思想方法: 青绿色方法框, 固化可直接套步骤的高频题型 (spec §1.2).
+\newaliascnt{method}{definition}
+\newtheorem{method}[method]{标准方法}
+\aliascntresetthe{method}
 \newaliascnt{example}{definition}
 \newtheorem{example}[example]{例}
 \aliascntresetthe{example}
@@ -106,6 +121,7 @@
 \crefname{corollary}{推论}{推论}
 \crefname{conclusion}{结论}{结论}
 \crefname{keyconclusion}{核心结论}{核心结论}
+\crefname{method}{标准方法}{标准方法}
 \crefname{example}{例}{例}
 \crefname{exercise}{练习}{练习}
 \theoremstyle{remark}
@@ -117,6 +133,7 @@
 \tcolorboxenvironment{corollary}{theoremstyle}
 \tcolorboxenvironment{conclusion}{theoremstyle}
 \tcolorboxenvironment{keyconclusion}{keystyle}
+\tcolorboxenvironment{method}{methodstyle}
 \tcolorboxenvironment{example}{examplestyle}
 \tcolorboxenvironment{exercise}{examplestyle}
 \tcolorboxenvironment{remark}{theoremstyle}
@@ -224,14 +241,17 @@ L u = f, \qquad B u\big|_{\partial\Omega} = g,
 设 $u_1, u_2$ 为两个解, 令 $w = u_1 - u_2$. 由 \cref{eq:model} 中 $L$ 与 $B$ 的线性性, $w$ 满足对应的齐次问题. 因此 $L w = 0$ 且 $B w|_{\partial\Omega} = 0$. 由所设的可逆性条件得 $w \equiv 0$, 故 $u_1 \equiv u_2$.
 \end{proof}
 
-% 长计算用 Step 1/2/3 分步 (voice §5), 每步写数学动作, 不写「先检查 / 要注意」式指令.
-\textbf{标准求解步骤}
+% 高频可套步骤题型用 method 环境固化为「适用特征 + 编号步骤 + 常见变形」 (spec §1.2).
+\begin{method}[某类高频问题的标准求解程序]
+\label{meth:standard}
+\textbf{适用特征}: [题干或物理情景满足何种结构/对称性时直接启用.]
 \begin{enumerate}
-    \item 由 [条件] 判定可用的结论.
-    \item 依 [依据] 构造 [对象].
-    \item 利用线性性叠加, 得 [一般形式].
-    \item 代入 [已知数据] 定出待定量.
+    \item 由 [条件] 判定可用的结论或守恒律.
+    \item 依 [依据] 构造 [对象/辅助面/方程].
+    \item 代入 [已知数据或边界条件] 定出待定量.
 \end{enumerate}
+\textbf{常见变形}: [换边界条件, 换介质排序或逆向已知结果求参数时, 仅需改动第几步.]
+\end{method}
 
 % 三级重点分层示范 (spec §1.2, voice §5):
 % 1) 一般支撑命题用 theorem / proposition / lemma (蓝色常规框);
@@ -270,8 +290,8 @@ L u = f, \qquad B u\big|_{\partial\Omega} = g,
 \]
 \end{solution}
 
-\begin{exercise}[教材习题 X.Z]
-教材原题, 仍须标注来源.
+\begin{exercise}[变式: 仿 教材习题 X.Y, 改边界条件或逆向设问]
+[基于原题换参数/换边界/逆向设问的同类熟练题, 仍须紧跟完整 solution.]
 \end{exercise}
 \begin{solution}
 给出与例题同等规格的完整解答: 计算可复现, 依据由编号结论或公式引用可追溯, 结论明确; 承重论证不跳步, 同型重复与标准变形可一句带过; 末尾不写点评与复验 (voice §3, §4).

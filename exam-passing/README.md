@@ -92,8 +92,8 @@
 | `homework_helper.py` | 按教材 OCR 检索课后题并生成作业骨架 | 否 |
 | `lecture_notes_scaffold.py` | `init` 骨架 / `backup` 时间戳备份 / `add-chapter` 追加章 | 否 |
 | `normalize_tex.py` | 正文半角标点与成对引号归一化、去 BOM、统一 CRLF，`--in-place` 前自动备份 | 否 |
-| `check_problem_fidelity.py` | 题面汉字/数字覆盖率与原卷比对（默认阈值 0.95），支持 JSON 报告 | 否 |
-| `lecture_notes_audit.py` | 源码层静态验收: 编码行尾、例解配对、label 与引用、题源、语言红线、重点密度、电报体、图示 | 否 |
+| `check_problem_fidelity.py` | 题面汉字覆盖率比对（默认阈值 0.95），结果分 `LOW` / `NO-SOURCE` / `VARIANT` 三桶，只有 `LOW` 需逐字回核 | 否 |
+| `lecture_notes_audit.py` | 源码层静态验收: 编码行尾、例解配对、label 与引用、题源、语言红线、重点密度、电报体、图示；`--subject` 控制斜杠比值记号的宽严 | 否 |
 | `lecture_notes_build.py` | 多轮 XeLaTeX、日志解析、`pdftotext` 与渲染抽样 | **是** |
 | `source_ledger.py` | 题源台账 `init` / 覆盖率与重复出处 `scan` | 否 |
 
@@ -108,14 +108,16 @@ python scripts/lecture_notes_build.py 讲义.tex --passes 3 --copy-back --render
 python scripts/source_ledger.py init --out 题源台账.md --course "某课程"
 python scripts/source_ledger.py scan 讲义.tex
 
-# 题面保真抽核（题源可为教材 OCR、真题文本）
-python scripts/check_problem_fidelity.py 讲义.tex --source 原卷.txt --json fidelity.json
+# 题面保真抽核（题源可为教材 OCR、真题文本、题库转录；能传几份传几份）
+python scripts/check_problem_fidelity.py 讲义.tex --source 原卷.txt --source 课件台账.md --show-ok --json fidelity.json
 ```
 
-三点实测提醒：
+四点实测提醒：
 
 - `audit.py` 默认期望讲义为 CRLF；Linux 项目可加 `--eol lf`。仓库本身由 `.gitattributes` 统一为 LF 存储，与讲义产物的行尾要求是两回事。
-- `--strict` 遇 WARN 即返回非零。顿号「、」在中文并列词语里规范允许，但会被记为 `fullwidth-ideographic-comma` WARN，人工复核后用 `--ignore` 显式放行（问题仍留在报告中）。
+- 顿号「、」在中文并列词语里规范允许，现记 `fullwidth-ideographic-comma` **INFO**（不再是 WARN），`--strict` 不因它失败；要清零仍可 `--ignore fullwidth-ideographic-comma`（问题留在报告中）。
+- 保真检查只对**题源在手的题**判 `LOW`：出处键（作业 5-计-7、课件 P40、真题 3182…）在本次题源里查不到时归 `NO-SOURCE`，自标「变式 / 改编」的归 `VARIANT`，两者都不进待改清单。拿题目索引当逐字原文比对会刷出大把假警报。
+- 物理 / 化学讲义里 `C_p/C_V`、`A/Q_1`、`R_1/R_2` 是比值记号，科目判为 `physics` / `chemistry` 时只记 `slash-ratio-notation` INFO；抽象代数的 `/Z_{pq}` 仍是 `slash-typo` ERROR。科目自动识别失败时用 `--subject` 显式指定。
 - Windows 中文目录下直接跑 XeLaTeX，日志会报成功而 PDF 落到乱码文件名；`--workdir` 建议给 ASCII 路径。
 
 ---

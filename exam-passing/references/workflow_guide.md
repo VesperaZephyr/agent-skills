@@ -8,6 +8,7 @@
 
 ### 1. 触发场景
 - 用户上传了教师上课的 PPTX 课件，要求“总结课件内容”、“提炼重点结论”、“对照教材查找 PPT 补充考点”。
+- 用户上传的是**历届考题 PPTX**（页内是题目截图而非讲义），要求萃取真题、判断题源与频次。
 
 ### 2. 执行流程
 1. **执行抽取脚本** (文本与大纲用 Markdown, 公式截图同时导出):
@@ -15,6 +16,8 @@
    python scripts/extract_pptx.py <课件路径.pptx> -o <输出.md> --media <图片目录>
    ```
    输出的每页末尾会列出该页图片文件名 (`s{页}_{序}.{ext}`)。课件的推导多做成图片, 文字稿只给目录与结论, 因此须逐张读图, 不能只读文本。
+   - **题库型 PPTX 的识别信号**：文字稿只剩孤立答案字母（"A / C / A"）、页标题即字母、媒体数约为页数 2~3 倍。此时**题面与解答整页都是内嵌 PNG**, 文字稿不代表内容。必须导出全部媒体逐张读图; 题干带 4 位题库编号, 是频次分级与去重的主键。
+   - 拼图识别用逐图统一尺寸后手工拼 2×2 的方式, 不要用 ffmpeg `tile` (尺寸不一会只出首格); 详见 `lecture_notes_pitfalls.md` 对应条目。
 2. **知识点归纳与三级映射**：
    - **概念层**：提取幻灯片核心定义、定理、背景问题。
    - **方法层**：提炼幻灯片中的推导链条、公式、判据以及结论的适用条件。
@@ -77,10 +80,11 @@ python scripts/lecture_notes_scaffold.py backup "<项目>/讲义.tex"
 python scripts/lecture_notes_scaffold.py add-chapter "<项目>/讲义.tex" --title "<章名>" --sections "<节1>,<节2>"
 python scripts/lecture_notes_build.py "<项目>/讲义.tex" --passes 3 --copy-back --render <章首页>,<含新公式页>,<手册表页>,<练习解答页>
 python scripts/lecture_notes_audit.py "<项目>/讲义.tex" --strict
+python scripts/check_problem_fidelity.py "<项目>/讲义.tex" --source "<逐字题源1>" --source "<逐字题源2>" --source "<台账/真题库>" --json fidelity.json
 python scripts/source_ledger.py scan "<项目>/讲义.tex"
 ```
 
-三层验收缺一不可：源码层抓例解配对 / 引用 / 题源 / 禁用词 / 斜杠错字；编译日志层抓 error / warning / undefined / hbox / 缺字符；视觉层（`pdftotext` + 渲染抽样）抓 `??`、字面斜杠文本、`\cref` 类型名串位、中文引号方向、表格与提示截断。**日志 0 error / 0 warning 不等于讲义合格**。`audit.py --strict` 的 `source-duplicate` 首先当作「同一个题写了两遍」的机器信号，逐条对到人工聚类并合并；确属同一真题不同小问才用 `--ignore source-duplicate` 放行并保留报告记录，去重后该检查码应归零且不再放行。
+三层验收缺一不可：源码层抓例解配对 / 引用 / 题源 / 禁用词 / 斜杠错字；题面保真层只对**题源在手的题**判 LOW（覆盖率低才要逐字回核），出处键查不到的题归 `NO-SOURCE`、自标变式的题归 `VARIANT`，二者都不进待改清单——这两个桶专治「题源没提供却报了一堆低覆盖率」的假警报；科目宽严由 `lecture_notes_audit.py --subject auto|math|physics|chemistry` 决定，物理 / 化学讲义里 `C_p/C_V`、`A/Q_1` 这类比值不再报 `slash-typo`；编译日志层抓 error / warning / undefined / hbox / 缺字符；视觉层（`pdftotext` + 渲染抽样）抓 `??`、字面斜杠文本、`\cref` 类型名串位、中文引号方向、表格与提示截断。**日志 0 error / 0 warning 不等于讲义合格**。`audit.py --strict` 的 `source-duplicate` 首先当作「同一个题写了两遍」的机器信号，逐条对到人工聚类并合并；确属同一真题不同小问才用 `--ignore source-duplicate` 放行并保留报告记录，去重后该检查码应归零且不再放行。
 
 > 三层工具验收之外，按 `references/writing_craft.md` §5 对本章正文另做一次连续试读：只按成稿从前读到后，标出读者第一次需要停下来猜对象、用途、理由或前提的位置；承重解释缺失回到章草图补写，不靠加连接词或泛化提示补救。工具查的是词面、结构与编译，查不出读者接不上。
 
