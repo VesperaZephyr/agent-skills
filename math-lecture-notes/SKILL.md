@@ -18,6 +18,7 @@ metadata:
 | 把握行文风格、证明颗粒度与反模式 | [写作风格规范](references/style-guide.md) |
 | 核对 AJbook / XeLaTeX / `ntheorem` / 标点约定 | [LaTeX 与排版规范](references/latex-conventions.md) |
 | 把握插图尺度（TikZ / `tikzcd` / 本地 Mathematica） | [插图与可视化规范](references/figures-and-diagrams.md) |
+| 启用多智能体分轨独立审查（覆盖/严谨/风格） | [多智能体审查协议](references/multi-agent-review.md) |
 | 查看“AI 常见毛病 vs 理想讲义体”改写对照 | [改写前后对照示例](examples/before-after-comparison.md) |
 | 参考单节完整 LaTeX 范例 | [标准范例小节](examples/sample-section.tex) |
 | 调用本地 Mathematica 渲染 3D 曲面/复杂图形 | `python scripts/render_mathematica_fig.py <script.wl>` |
@@ -28,18 +29,20 @@ metadata:
 
 完整细则见 [references/workflow.md](references/workflow.md)，核心分为四步：
 
-1. **阶段 0：项目勘察与数学解构**
+1. **阶段 0：项目勘察、前置知识确认与覆盖矩阵**
    - 读取目标项目的 `.tex` 主文件、`.cls`（如 `AJbook.cls`）、`.sty`（如 `mycommand.sty`）与 `.bib`，锁定可用环境、自定义宏与参考文献键；
-   - **先推通数学再动笔**：精读目标参考书对应章节，列出本节真正的**疑难卡点**（例如：为什么需要该定义、证明里哪一步是核心 trick、符号与左右作用方向约定、哪些经典反例必须纳入），严禁在未推通证明前就盲写骨架。
+   - **先确认读者默认已有知识**：若用户未明说，动笔前简明确认前置章节去留——熟知的基础可略去，常用的前置知识放入**附录并加交叉引用**，**严禁擅自整章跳过主参考书内容**；
+   - **建立来源覆盖矩阵（范本只多不少）**：若主参考书本身是经典精炼范本（如 Folland、Forster、Rudin），逐节列出全部小节、核心定理、命题与例子，保证讲义内容相对原书**只多不少**，不静默删节。
 2. **阶段 1：模块化大纲规划**
-   - 规划每节的定理/定义/命题/推论/例子/注记清单与交叉引用依赖图；
+   - 优先忠实沿用原书经典章节标题，规划每节的定理/定义/命题/推论/例子/注记清单与交叉引用依赖图；
    - 遇到 8 节以上的整章任务，按逻辑模块拆分为多个 `.tex` 文件（用 `\input{...}` 接入），分批精写，保证前后章节同等深度。
 3. **阶段 2：分批精写正文**
    - 严格遵守 [references/style-guide.md](references/style-guide.md) 与 [references/latex-conventions.md](references/latex-conventions.md)；
    - 关键证明必须完整可复算、分块清晰（`\textbf{第一步}:`、`\textbf{必要性}:` / `\textbf{充分性}:`、`(1)$\implies$(2):`），使用标准数学复句；
    - 全篇英文半角标点（`,` `.` `:` `;` `(...)`），仅并列中文短语用 `、`。
-4. **阶段 3：静态体检与编译验收**
-   - 运行 `python scripts/audit_math_notes.py <target_dir_or_file>`，清零全角标点残留、`ntheorem` 坑点（如 `\qedhere`）、章节标题裸 `$`、未定义 `\ref`、大段散文化与 AI 腔；
+4. **阶段 3：多智能体分轨审查与自动化验收**
+   - 按 [references/multi-agent-review.md](references/multi-agent-review.md) 启动**覆盖度与结构 / 数学严谨性 / 讲义风格与可读性**三轨独立子智能体审查（单智能体环境则分三轮独立自审并输出覆盖核对清单）；
+   - 运行 `python scripts/audit_math_notes.py <target_dir_or_file> --strict`，清零标点、`ntheorem`、标题、引用、无标题环境、机翻怪词与 `proof` 越界问题；
    - 运行 `python scripts/build_and_verify.py <main.tex>`，确保 `xelatex + biber` 零编译错误、零未定义引用/文献、书签干净。
 
 ## 必须守住的六条底线
