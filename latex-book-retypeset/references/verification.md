@@ -45,6 +45,7 @@ xelatex -interaction=batchmode main.tex   # ×4
 | 正文内部引用 | 该链接的引用已链接，显示号和落点与原书相符 | 见下方三项终检 |
 | 中文数学用书标点 | 工程体例一致，未经批准的残留为 0 | 见下方三项终检 |
 | 行间公式 | 关系符和续行位置符合式组结构，编号与标签保真 | 见下方三项终检 |
+| OCR 数学字体 | 普通变量行内/行间均为数学斜体；正体例外逐条登记 | 见 §8 |
 | 习题内容和编号 | 与原书题干、子问、原印编号和共用条件逐项对应 | 见 §4 |
 | CRLF / BOM | 全合规 | 见 §5 |
 
@@ -149,3 +150,19 @@ python scripts/check_link_color.py main.pdf --expect 0,0,178     # 像素采样
 - 颜色不能以源码 `colorlinks` 为准：多处 `\hypersetup` 后者覆盖前者，
   实测曾出现源码写 colorlinks、PDF 却是纯红。`check_link_color.py` 渲染链接矩形、
   统计非白像素直方图，`blue!70!black` = `(0,0,178)`。
+
+---
+
+## 8. OCR 数学字体与成品字形（OCR 转写书）
+
+1. 在行内、行间共用的转换入口把普通变量的单字母正体包装还原为数学斜体；
+   保护 `\mathbb` / `\mathcal` / `\mathfrak`、多字母命名算子和描述性下标。
+2. 列出候选并逐条裁决：`python <skill>/scripts/audit_math_fonts.py <源文件...>`。
+   已核实的原书正体（如 `\mathop{\mathrm{c}\ell}`、篇号 `(\mathrm{V}.x.y)`）写入工程允许清单，
+   以 `--allow <清单> --strict` 回归；未登记候选返回 1。全书替换后比较错误、缺字、
+   未定义引用、overfull 和链接数，不能只看字体候选数量。
+3. 每篇至少取一个行内与一个行间样本，用
+   `python <skill>/scripts/sample_math_glyphs.py main.pdf samples.tsv --out <目录>`
+   渲染局部图与拼图；台账记录篇号、类型、成品物理页、配置、抽取字形、成品哈希和证据图。
+   逐样本核数学斜体、上下标、算子间距与正体例外。重建后刷新页码、裁框和哈希。
+   完整规则与 Deligne 工程的 13 处裁决见 `math-font-retypeset.md`。

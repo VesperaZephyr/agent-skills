@@ -17,6 +17,7 @@
 | 中文书（xeCJK） | TikZ 曲线 `plot[domain]` 失败转 `plot[smooth] coordinates`、Fandol 缺字回退、CJKglue 松排、biber 中文书目 | `references/cjk-retypeset.md` |
 | 分章页码专著 | `\chapcode` 页码机制、`\pagestyle{empty}` 泄漏、`biblatex` sortkey、目录页码超链接 | `references/chapcode-retypeset.md` |
 | 裸编号专著 | 按关键词/按节重启、`\folio` 只锁分部起点、`bib:n`/`exer:` 锚点、`.aux` 配平解析 | `references/samuel-style-retypeset.md` |
+| OCR 数学字体 | 行内/行间统一恢复数学斜体、语义正体保护、允许清单、成品字形证据 | `references/math-font-retypeset.md`、`scripts/audit_math_fonts.py`、`scripts/sample_math_glyphs.py` |
 | 交叉引用补全 | 七轮递进策略 + 习题 label 安全重建；裸编号书（正文以裸 sec.item 引用为主）的键清单驱动链接化 | `references/crossref.md` |
 | 现稿逐句审阅 | 印次核验、正反对读与页内链接语义 | [审阅流程与 Conway 复盘](references/content-audit.md) |
 | 编号一致性审计 | label 名编号 ↔ 渲染号全量核对：抓漏排整条陈述、跳号未实现、计数器多步/少步 | `scripts/audit_label_numbers.py` |
@@ -43,6 +44,7 @@ latex-book-retypeset/
 │   ├── cjk-retypeset.md         中文书专项
 │   ├── chapcode-retypeset.md    分章页码专著专项
 │   ├── samuel-style-retypeset.md 单卷裸编号专著专项
+│   ├── math-font-retypeset.md   OCR 数学字体与行内/行间字形专项
 │   ├── crossref.md              交叉引用七轮 + 习题重建 + 裸编号书链接化 + label 审计
 │   ├── verification.md          构建命令、验收清单、CRLF/BOM 检查
 │   ├── content-audit.md         逐句审阅流程与 Conway 两册复盘
@@ -56,6 +58,8 @@ latex-book-retypeset/
     ├── audit_internal_links.py   内部链接目标对 aux 全量核验
     ├── audit_label_numbers.py    label 名编号 ↔ 渲染号一致性核对（错位即 exit 1）
     ├── audit_log_4pass.py        4-pass 编译日志审计
+    ├── audit_math_fonts.py       单字母正体包装候选 + 允许清单 + strict 回归
+    ├── sample_math_glyphs.py     成品 PDF 行内/行间字形裁样与拼图台账
     ├── rebuild_exercise_labels.py 习题 label 安全重建（默认 dry-run）
     ├── gen_tikz_curve.py         参数/笛卡尔/极坐标曲线 → plot[smooth] coordinates
     ├── verify_cjk_book.py        全书终检（?? / 书签 / 回填落点 / 文献 / 缺字符）
@@ -75,6 +79,8 @@ latex-book-retypeset/
 | `audit_internal_links.py` | 校验 `\ref/\eqref/\pageref/\hyperref` 目标是否存在于 aux | 只读 |
 | `audit_label_numbers.py` | 比对 aux 中 label 名的编号尾段与渲染号；任何错位（漏排/跳号/漂移）exit 1 | 只读 |
 | `audit_log_4pass.py` | 四轮编译日志逐轮判定 | 只读 |
+| `audit_math_fonts.py` | 扫描单字母正体/文字盒包装，支持允许清单和 `--strict`；语义字母表列为 PROTECTED | 只读 |
+| `sample_math_glyphs.py` | 按 TSV 裁取行内/行间字形样本，生成拼图与绑定成品哈希的台账 | 写证据目录 |
 | `rebuild_exercise_labels.py` | 安全重建 `exercise:c.s.i` | 默认 dry-run |
 | `gen_tikz_curve.py` | 生成 `plot[smooth] coordinates` 曲线片段 | 输出片段 |
 | `verify_cjk_book.py` | 全书终检 | 只读 |

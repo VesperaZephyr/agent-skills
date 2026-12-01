@@ -223,6 +223,19 @@ Serre 类原书**每章页码独立起算**且带章前缀（I-1…I-30、II-1�
 正文末尾空白页（`\makebibliography` 内 `\cleardoublepage`，与原书奇偶一致即预期版式）、
 底料 OCR 跨页截断漏题（须对照影印页逐题点数）。
 
+## OCR 数学字体与行内/行间字形专项（Deligne 复盘）
+
+OCR 转写的普通数学变量在行内与行间一律恢复数学斜体；描述性下标、命名算子和语义字母表
+按原书保留正体。完整流程见 `references/math-font-retypeset.md`。
+
+| 症状 | 正解 |
+|---|---|
+| 同一变量被写成 `\mathrm{X}` / `\text{X}` / `\mathbf{X}` / `\hbox{X}` | 在行内、行间共用的 OCR 转换入口还原为数学斜体；描述性下标与命名算子不动 |
+| `\mathbb` / `\mathcal` / `\mathfrak` / 多字母 `\operatorname` 被误当缺陷 | 属语义字母表与命名算子，列为 PROTECTED，不批量改 |
+| `\mathop{\mathrm{c}\ell}`、篇号 `(\mathrm{V}.x.y)` 等原书正体 | 逐处裁决并写入工程允许清单，禁止全书一刀切替换 |
+| 批量替换后声称单字母包装“清零” | 用 `scripts/audit_math_fonts.py <源> --allow <清单> --strict` 做回归，并比较错误/缺字/引用/overfull/链接数 |
+| 成品字形只凭目视、没有证据 | 每篇分别取行内与行间样本，用 `scripts/sample_math_glyphs.py` 渲染局部图并绑定成品哈希与物理页，逐样本核斜体、上下标与算子间距 |
+
 ## 交叉引用补全（七轮递进）
 
 正文硬编码引用（Theorem X.Y / (2.3) / Exercise N / Section N）→ 超链接 `\ref/\eqref` 的完整策略，
@@ -271,6 +284,11 @@ PDF 文本层 `??` 0 处、`Missing character` 0 处、回填后的引用在 PDF
 断言链接颜色（源码里的 `colorlinks` 不算证据）。裸引用扫描用 `scripts/audit_bare_xrefs.py`，
 残留项必须逐条判定是「列表标号/外部文献」而不是引用。
 
+OCR 数学转写书额外两项：`scripts/audit_math_fonts.py <源> --allow <允许清单> --strict`
+确认无未裁决的单字母正体包装（已核实的正体例外登记在允许清单，不批量清除）；
+每篇以 `scripts/sample_math_glyphs.py` 分别取行内与行间样本，台账绑定成品哈希与物理页，
+逐样本目视核数学斜体、上下标、算子间距与正体例外。详见 `references/math-font-retypeset.md`。
+
 ## 关键脚本
 
 - `scripts/figure_page_pair_review.py`：按图号建立原书与重排 PDF 的整页配对，支持实际放置页清单；只提供页面导航，不验证图形内容。
@@ -297,6 +315,10 @@ PDF 文本层 `??` 0 处、`Missing character` 0 处、回填后的引用在 PDF
   默认跳过 verbatim 与 % 注释（`--punctuate-comments` 连注释），映射表可 `--map k=v` 扩充。
   放在合并后、图审前的独立收编遍。千图大章的分片矩阵/缺陷族扫描/字形杆碰撞检测
   见交换图审计技能的 reusable-tools.md。
+- `scripts/audit_math_fonts.py`：列出单字母正体/文字盒包装候选（默认 REVIEW/ALLOW，
+  `--show-protected` 列出语义字母表），支持允许清单与 `--strict`；只读，不改源文件。
+- `scripts/sample_math_glyphs.py`：按 TSV 在最终 PDF 上裁行内/行间字形样本，
+  生成逐样本 PNG、按篇拼图与绑定成品哈希的台账；只生成证据，不判定正确性。
 
 ## Resources
 
@@ -309,6 +331,7 @@ PDF 文本层 `??` 0 处、`Missing character` 0 处、回填后的引用在 PDF
 - `references/discipline.md` — 文档类 / 计数器速查、页码映射、文献区排印参数
 - `references/pitfalls.md` — 西文书全部坑位（OCR / 编号公式 / Claim / 环境标签 / overfull / 交叉引用 A–E）
 - `references/cjk-retypeset.md` — **中文书专项**（TikZ 曲线 / 缺字回退 / CJKglue 松排 / 标签重叠 / extref 回填 / memory exhausted / biber 书目 / 单一落盘出口）
+- `references/math-font-retypeset.md` — **OCR 数学字体专项**（行内/行间统一转换入口 / 语义正体保护 / 命令边界与允许清单 / 编译回归 / 成品字形证据台账）
 - `references/chapcode-retypeset.md` — **分章页码专著专项**（`\chapcode` 页码机制 / `\pagestyle{empty}` 泄漏 / 四类页眉约定 / 手工编号陈述 / biblatex sortkey 锁定 / 目录页码超链接）
 - `references/samuel-style-retypeset.md` — **单卷裸编号专著专项**（按关键词/按节重启编号、`\folio` 只锁分部起点、页眉节号区间、外部文献章号排除、`bib:n` 与 `exer:` 锚点、列表条目引用、`.aux` 配平解析、链接颜色像素验收）
 - `references/handwritten-notes-retypeset.md` — **手写笔记重排专项**（扫描 PDF 误报加密 / 手写交换图 OCR 压碎须逐图重画 / 手写 OCR 字符级误识 / 物理页偏移实测 / 手工编号陈述锚点 / 可选参数位置 / plain 页眉 / 记号统一表）
