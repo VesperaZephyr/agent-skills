@@ -16,6 +16,8 @@
 | 冻结、修复与回归 | 冻结目标 PDF、校验精确替换、比较页面并检查标签碰撞 | `references/reusable-tools.md` |
 | 无视觉校验 | 看图失败时改用源栅格 + 边表 + PDF 文本/矢量证据 | `references/no-vision-verification.md` |
 
+对有重复节点、交叉遮挡或绕行边的手绘图，参阅[手绘复杂交换图](references/continuous-review.md#handwritten-diagrams)。从整图和局部证据恢复每条边的端点、头尾、杆型、标签和路由，并在最终 PDF 复核。
+
 ## 核心纪律
 
 - `r/l/u/d` 只描述**位置**，不是数学方向；`hook'` 改的是钩的**侧**，不是边方向。

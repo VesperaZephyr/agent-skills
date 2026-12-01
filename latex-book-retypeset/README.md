@@ -25,6 +25,8 @@
 | 普通数学插图 | 原图保真、图幅可读性、绕排回归与整页对账 | `../mathtranslation/references/illustrations.md`、`scripts/figure_page_pair_review.py`、`scripts/figure_size_review.py` |
 | 对照材料（汇报/审阅） | 无文字层扫描件的单调对页配对、同一内容裁切、墨迹行带量标注坐标 | `references/evidence-comparison.md`、`scripts/pair_page_by_text.py`、`scripts/make_compare_crops.py` |
 
+对手写扫描稿，参阅[手写原稿细读与双向校勘](references/handwritten-notes-retypeset.md#手写原稿细读与双向校勘)。流程涵盖重叠条带取证、淡墨和插写辨认、跨页接续，以及原稿与校样的双向查漏。
+
 ## 核心纪律（红线）
 
 - **0 LaTeX 错误 / 0 缺字符（`Missing character`）/ 0 未定义引用 / 无新增 overfull**。
