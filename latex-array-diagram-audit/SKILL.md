@@ -15,6 +15,7 @@ metadata:
 - **连续审阅/整书终审**：读[覆盖与闭合流程](references/review-workflow.md)，建立源书与构建稿双清单、稳定图ID、独立证据状态，冻结版本后分批推进。
 - **复杂图形陷阱**：重复对象、元素追踪、三维遮挡、端部续线、修改未生效时，读[连续图审细节](references/continuous-review.md)。
 - **取证/执行工具**：读[工具说明](references/reusable-tools.md)，按“盘点→冻结→裁图→精确修复→显式页对回归”选工具，不要求每个单图任务运行全套。
+- **扫描手绘复杂图**：读[手绘复杂交换图](references/continuous-review.md#handwritten-diagrams)，用全图、分层局部和端点裁图恢复重叠、跨框及折返路径。
 - **图片显示失败**：先检查路径和查看工具并重试；仍无法查看时读[无视觉核验](references/no-vision-verification.md)，区分源码结构、PDF几何和实际目视，具体细节保留未决。
 
 翻译和重排技能共用本技能的图审规则；生成器、编码和构建约定仍服从当前项目。不把某本书的页码偏移、固定dpi、列距或构建遍数推广为通则。
