@@ -121,6 +121,8 @@ rather than per source line — that is what localises it to one row.
 
 ## Method
 
+For ambiguous marks, render the physical source page and a high-DPI crop directly from the PDF. Record what the scan prints, what the current text says, and any mathematical basis for correcting a printed error. Re-render from the delivered PDF after recompiling. See the shared [page evidence procedure](../latex-book-retypeset/references/page-evidence-review.md) and [capture tool](../latex-book-retypeset/scripts/render_page_evidence.py).
+
 1. **Locate the reader's complaint by page.** Dump the PDF text
    (`pdftotext main.pdf /tmp/mt.txt`), split on `\f`, and search for the phrases
    around footnote bands. Render each candidate page and actually look at it.
