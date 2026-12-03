@@ -85,6 +85,10 @@ This checklist alone is not evidence that the passes occurred.
 - [ ] Proof boundaries are sound: auxiliary proofs inside a main theorem proof do NOT nest `\begin{proof} ... \end{proof}`, but use `\noindent\textbf{Proof ...} ... \blacksquare`.
 - [ ] High-DPI micro-glyph verification performed: complex conjugation overbars (`\bar{}` vs `\overline{}`), accents, prime symbols, and fine subscripts checked via $\ge 800$ DPI crops with ascender headroom.
 - [ ] Labels are unique and all references resolve to the intended objects.
+- [ ] If printed folios differ from PDF or source page numbers, every \pageref
+      used in scope was checked against the PDF target page label and actual link.
+- [ ] If links are colored, the PDF color was checked separately from whether each
+      link lands on its intended heading/object.
 - [ ] Citation keys and locators match the source.
 - [ ] Suspected source errors are recorded instead of silently altered.
 - [ ] Errata versus the designated printing were checked on the page image and

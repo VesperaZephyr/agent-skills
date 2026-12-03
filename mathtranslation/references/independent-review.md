@@ -74,3 +74,18 @@
 5. 按 `待译 → 已译 → 已独立审阅 → 已修复 → 已复核 → 最终 PDF 已验证` 记录状态；
    无工具、无视觉或缺原书的限制单独记录。每轮必须有具体缺陷、修复或证据进展；
    连续两轮无法推进的争议保留为未决，继续不受影响的工作，不无限互相改稿。
+
+## Complementary final-pass reviewers
+
+For an existing translation with distinct risks, the coordinator may assign
+separate read-only final passes for mathematical closure and remaining editor
+issues, cross-reference destinations and page locators, or Chinese punctuation
+and page appearance. Do not fill every role by default: choose the checks that
+close a concrete gap. Give each reviewer the exact absolute project path, frozen
+source and translation versions, final PDF filename (and hash when available),
+specific scope, and a no-edit instruction. Ask for source locations, labels,
+printed translation folios, PDF physical pages, actual destinations, evidence,
+and explicit coverage limits. A report from another reviewer or an old PDF is
+not evidence for the new pass. The coordinator verifies that the named final
+artifact currently exists, resolves disagreements against source evidence, and
+owns any edits and final rebuild.
