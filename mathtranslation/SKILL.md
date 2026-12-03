@@ -150,6 +150,12 @@ build checkpoint; the final PDF still requires the full build and visual checks.
 See [references/forensic-review.md](references/forensic-review.md) for the
 coverage and evidence requirements and efficient checkpoint rules.
 
+For an existing translation's final pass, use separate read-only peer checks
+for concrete gaps in mathematical closure, cross-reference/page locators, or
+typography when warranted. Give each reviewer the exact project path, PDF
+filename/version, scope, and no-edit boundary. The coordinator integrates findings
+and verifies the exact final artifact; see [complementary final-pass reviewers](references/independent-review.md#complementary-final-pass-reviewers).
+
 For a comprehensive index review, freeze the source and baseline PDFs and register
 the complete source inventory with stable IDs before assigning disjoint reviewer
 shards. Merge evidence in one ledger, batch repairs, then check source coverage
@@ -236,4 +242,4 @@ of model weight training or performance on unseen sources.
   [references/screenshot-audit.md](references/screenshot-audit.md): inspect the
   source page, original asset, and final page separately, including every crop edge,
   dense marks, effective size, and version-bound evidence.
-- For a book-wide source-vs-translation figure audit (逐幅�
+- For a book-wide source-vs-translation figure audit (逐幅�

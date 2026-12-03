@@ -288,3 +288,22 @@ complete” claim. A finding list proves what was found, not that nothing else
 was missed. Report inventory totals by unit type, unmatched and unresolved
 rows, finding dispositions, the exact final artifact checked, and the limits of
 any automated or sampled validation.
+
+## Final artifact and report reconciliation
+
+At handoff, reopen the exact delivery path and confirm the final PDF exists and
+has nonzero size; compare its current hash with the review manifest or report.
+Do not substitute a neighboring PDF because the expected file disappeared or
+because an earlier build succeeded. Rebuild the named artifact and repeat its
+final-PDF checks when it is missing or its version is uncertain. Reconcile page,
+bookmark, link, and page-reference counts across the PDF verification output,
+README, and disposition summary; generated reports should read these values from
+the verification result rather than hard-coding them.
+
+Keep historical finding reports tied to their original frozen snapshot. Record
+later fixes and current validation in a dated regression addendum instead of
+rewriting old findings to make them appear to have been resolved earlier.
+Classify each finding as repaired, confirmed, intentionally retained from the
+source, or unresolved. An author-deferred proof is distinct from an editor TODO;
+state that distinction explicitly and do not call an intentional source
+deferral a completed proof. Report the exact review scope and sampled checks.

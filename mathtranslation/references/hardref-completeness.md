@@ -40,3 +40,22 @@
 枚举项的 AUX 印刷编号可能已经包含括号，例如 \textup{(2)}；显示 \ref*{item} 时不要再包一层括号。链接文本应以实际输出核验，避免把 (2) 变成 ((2))。
 
 更新后的 convert_bare_refs.py 仅在未屏蔽的正文执行通用匹配，数学环境、绘图、已有链接和外部文献定位符受保护；这些区域中的真实引用仍由独立扫描器列出，再经核实用 EXACT 或定点修改补齐。EXACT 计数不符时禁止写回任何文件，不允许带警告继续替换。
+
+## Custom folios, early material, and colored links
+
+For books whose printed translation pages differ from PDF physical pages or
+the source edition, include front matter, plans, comments, and other material
+before the first numbered section in the reference inventory. Resolve section
+references there too; a hand-written section number can be a missing internal
+link even when no \ref command appears. Link a source-section locator to the
+corresponding translated comment when that is the actual destination. Identify
+source objects omitted from the translation as source/external locators rather
+than inventing a target in the book.
+
+Use \pageref or the project's equivalent for the translation's printed
+folio. Keep source physical page numbers as source citations. In the built PDF,
+compare every visible page reference with the target page label and inspect its
+actual link annotation/destination; do not infer correctness from AUX text or
+matching page counts alone. When colored links are required, inspect the
+rendered annotation color separately from its destination: color shows the
+link's presence, not that it points to the intended heading or object.
