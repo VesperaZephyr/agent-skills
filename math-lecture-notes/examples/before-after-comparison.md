@@ -1,6 +1,6 @@
 # 改写前后对照示例：AI 常见毛病 vs 现代数学讲义体
 
-以下示例展示了大模型写中文数学笔记时最常出现的四种问题，以及按 `math-lecture-notes` 规范重构后的标准写法。
+以下示例展示了大模型写中文数学笔记时最常出现的五种问题，以及按 `math-lecture-notes` 规范重构后的标准写法。
 
 ---
 
@@ -56,4 +56,22 @@
 \begin{example}[非完备空间上分别有界但非联合有界的双线性泛函]\label{ex:separately-not-jointly}
 设 $c_{00}$ 为仅有有限项非零的标量序列空间, 配备上确界范数 $\|\xi\|_\infty \coloneqq \sup_n |\xi_n|$. 定义双线性泛函 $\mathcal{R} \colon c_{00} \times c_{00} \to \mathbb{K}$ 为 $\mathcal{R}(\xi, \eta) \coloneqq \sum_{n=1}^\infty n \xi_n \eta_n$. 对任意固定的 $\xi \in c_{00}$ (设 $n > N$ 时 $\xi_n = 0$), 有 $|\mathcal{R}(\xi, \eta)| \le \bigl(\sum_{n=1}^N n |\xi_n|\bigr) \|\eta\|_\infty$, 故 $\mathcal{R}$ 分别有界. 然而对标准基向量 $e_k \in c_{00}$ 有 $\|e_k\|_\infty = 1$ 但 $|\mathcal{R}(e_k, e_k)| = k \to \infty$, 故 $\mathcal{R}$ 不是联合有界的.
 \end{example}
+```
+
+---
+
+## 对照 4：英文原著直译 + 短句堆砌 $\to$ 地道中文复句与清晰模块
+
+### 改写前（参考英文代数拓扑原著时的典型机翻腔）
+> 依 (2), $d_g$ 是把 $\widetilde x_0$ 送到 $g$ 所代表的道路类的唯一覆盖态射. 其在任一道路类上的取值可由 (1) 的提升公式和道路拼接得到. 因而 $d_g\circ d_h=d_{gh}$, 且 $d_{g^{-1}}$ 为其逆. 又 $\pi^{-1}(x_0)$ 恰是 $G$ 的底集, 故 (2) 给出所述群同构. 在 $x_0$ 上的纤维由 $s\mapsto[s,\widetilde x_0]$ 识别为 $S$.
+
+**问题诊断**：直译英文表达（“送到”“底集”“识别为”）；5 个孤立短句缺乏连贯推进；且未写出 $d_g \circ d_h = d_{gh}$ 的显式验证。
+
+### 改写后（地道中文数学复句）
+```latex
+依 (2), 存在唯一的覆盖态射 $d_g \colon \widetilde{X} \to \widetilde{X}$ 使 $d_g(\widetilde{x}_0) = \widetilde{x}_0 \cdot g$. 对任意 $g, h \in G$, 由于 $d_g$ 为覆盖态射而在纤维上 $G$-等变, 有
+\[
+	(d_g \circ d_h)(\widetilde{x}_0) = d_g(\widetilde{x}_0 \cdot h) = d_g(\widetilde{x}_0) \cdot h = (\widetilde{x}_0 \cdot g) \cdot h = \widetilde{x}_0 \cdot (gh) = d_{gh}(\widetilde{x}_0),
+\]
+由提升唯一性即得 $d_g \circ d_h = d_{gh}$, 特别地 $d_{g^{-1}} = d_g^{-1}$, 故 $d_g \in \Aut_X(\widetilde{X})$. 又 $\widetilde{x}_0 \cdot g$ 遍历纤维 $\pi^{-1}(x_0)$ 中的全部元素, 结合 (2) 的双射性可知 $g \mapsto d_g$ 为群同构 $G \xrightarrow{\sim} \Aut_X(\widetilde{X})$.
 ```

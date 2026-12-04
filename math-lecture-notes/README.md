@@ -51,13 +51,15 @@ math-lecture-notes/
 
 两个脚本均仅依赖 Python 3 标准库，无需安装任何第三方包。
 
-**静态体检（标点、散文化、LaTeX 坑点、未定义引用、AI 腔）：**
+**静态体检（标点、散文化、LaTeX 坑点、机翻腔、电报碎句、术语一致、未定义引用）：**
 
 ```bash
 python scripts/audit_math_notes.py path/to/chapter1.tex
 python scripts/audit_math_notes.py path/to/notes_dir --strict
 python scripts/audit_math_notes.py path/to/notes_dir --json
 ```
+
+> 提示：v1.1.0 起内置 14 项静态检测（默认无环境散文阈值为 `--max-prose-lines 8`），新增代数/拓扑高频机翻直译词（如“识别为”“送到”“底集”“有限群完备化”“前/后复合”）、公式间误用顿号、跨文件术语漂移（共变/协变、射影有限/投射有限、原像/原象）以及电报体碎句集群告警。但**脚本零告警只是工程底线，仍须配合母语盲读与三轨审查**。
 
 **一键编译并解析日志验收（`xelatex` + `biber` + `xelatex`）：**
 

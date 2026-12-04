@@ -10,10 +10,14 @@ Checks performed:
   4. Unresolved \\ref / \\eqref targets across the scanned files.
   5. Long unstructured prose blocks outside theorem/proof/example environments.
   6. Common AI defensive / filler phrases.
-  7. Untitled core theorem/definition/example environments (missing [...]).
-  8. Single-line align* environments without alignment (&) or linebreaks (\\\\).
-  9. Multi-item propositions/theorems whose proof lacks explicit item/block markers.
- 10. Pervasive missing spaces between CJK characters and inline $...$ math.
+  7. Awkward literal / machine-translated math terms (Analysis, Algebra, Topology).
+  8. Untitled core theorem/definition/example environments (missing [...]).
+  9. Single-line align* environments without alignment (&) or linebreaks (\\\\).
+ 10. Multi-item propositions/theorems whose proof lacks explicit item/block markers.
+ 11. Pervasive missing spaces between CJK characters and inline $...$ math.
+ 12. Dunhao (、) misused directly between math formulas ($...$、$...$).
+ 13. Cross-file / intra-file terminology inconsistency (e.g. 共变函子 vs 协变函子).
+ 14. Telegraphic choppy prose (consecutive stub sentences lacking logical flow).
 
 Usage:
   python audit_math_notes.py path/to/chapter1.tex
@@ -29,7 +33,7 @@ import re
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Iterable, List, Set
+from typing import Dict, Iterable, List, Set, Tuple
 
 SKIP_FILENAMES = {
     "coverpage.tex",
@@ -115,6 +119,10 @@ BEGIN_ENV_RE = re.compile(r"\\begin\{([^}]+)\}")
 END_ENV_RE = re.compile(r"\\end\{([^}]+)\}")
 BEGIN_ENV_WITH_OPT_RE = re.compile(r"\\begin\{([^}]+)\}(\s*\[)?")
 CJK_MATH_TOUCH_RE = re.compile(r"[\u4e00-\u9fff]\$[^$\n]+\$|\$[^$\n]+\$[\u4e00-\u9fff]")
+MATH_DUNHAO_RE = re.compile(r"\$[^$\n]+\$、\$[^$\n]+\$")
+CJK_CHAR_RE = re.compile(r"[\u4e00-\u9fff]")
+INLINE_MATH_RE = re.compile(r"\$[^$\n]*\$")
+LATEX_CMD_RE = re.compile(r"\\[a-zA-Z]+(?:\[[^\]]*\])?(?:\{[^}]*\})*")
 
 AI_FILLER_PATTERNS = [
     "需要注意的是",
@@ -131,6 +139,7 @@ AI_FILLER_PATTERNS = [
 ]
 
 AWKWARD_MATH_TERMS = [
+    # Analysis / Probability
     ("保存均值", "保持均值"),
     ("保存期望", "保持期望"),
     ("保存测度", "保持测度"),
@@ -140,6 +149,27 @@ AWKWARD_MATH_TERMS = [
     ("保存概率", "保持概率"),
     ("有限可加内容", "有限可加集函数/容度"),
     ("闭单位区间", "闭区间 [0, 1] 或 [0, 1]"),
+    # Algebra / Topology / Geometry
+    ("识别为", "等同于 / 视为 / 给出同构或双射 (避免直译 identify with)"),
+    ("的底集", "作为集合 / 底层集合 (避免生硬直译 underlying set)"),
+    ("有限群完备化", "射影有限完备化 / 投射有限完备化 (避免 profinite completion 歧义)"),
+    ("前复合", "右复合 (或直接写出复合公式)"),
+    ("后复合", "左复合 (或直接写出复合公式)"),
+    ("共同出发对象", "公共出发对象 / 始对象 (或从可表函子表述)"),
+]
+
+AWKWARD_REGEX_TERMS = [
+    (
+        re.compile(r"(?:把|将)[^。\.\n]{1,28}送到"),
+        "直译 'send ... to ...' ('把/将...送到...')；数学讲义请改用 '映到 / 映为 / 对应于'",
+    ),
+]
+
+TERM_CONSISTENCY_PAIRS: List[Tuple[str, str]] = [
+    ("共变函子", "协变函子"),
+    ("反变函子", "逆变函子"),
+    ("射影有限", "投射有限"),
+    ("原像", "原象"),
 ]
 
 PROOF_BLEED_PREFIXES = (
@@ -148,6 +178,10 @@ PROOF_BLEED_PREFIXES = (
     "另一证明",
     "顺便指出",
     "顺带说明",
+)
+
+LOGICAL_CONNECTIVES_RE = re.compile(
+    r"(从而|于是|因此|因而|故|由于|因为|既然|进而|然而|反之|另一方面|特别地|等价地|结合|由此)"
 )
 
 
@@ -205,10 +239,81 @@ def collect_tex_files(paths: Iterable[str]) -> List[Path]:
     return result
 
 
-def audit_files(files: List[Path], max_prose_lines: int = 12) -> List[Issue]:
+def check_telegraphic_paragraph(
+    file_str: str, start_line: int, para_text: str
+) -> List[Issue]:
+    """Detect telegraphic choppy prose (clusters of very short sentences lacking connectives)."""
+    # Replace inline math with a token so math-heavy sentences are weighted fairly
+    cleaned = INLINE_MATH_RE.sub(" <M> ", para_text)
+    cleaned = LATEX_CMD_RE.sub(" ", cleaned)
+    # Split on sentence-ending period followed by space or end-of-string
+    raw_sentences = [s.strip() for s in re.split(r"\.(?:\s+|$)", cleaned) if s.strip()]
+    # Drop trailing clause ending in ':' (introduces a display equation/diagram, not a standalone stub)
+    if raw_sentences and raw_sentences[-1].endswith(":"):
+        raw_sentences.pop()
+    # Keep only sentences containing substantial Chinese prose (>= 3 CJK chars)
+    sentences = [s for s in raw_sentences if len(CJK_CHAR_RE.findall(s)) >= 3]
+    if len(sentences) < 4:
+        return []
+
+    eff_lengths = [
+        len(CJK_CHAR_RE.findall(s)) + 2 * s.count("<M>") for s in sentences
+    ]
+    avg_eff = sum(eff_lengths) / len(eff_lengths)
+    connective_hits = sum(1 for s in sentences if LOGICAL_CONNECTIVES_RE.search(s))
+    connective_ratio = connective_hits / len(sentences)
+
+    # Track longest run of short stub sentences (effective length <= 22)
+    max_short_run = 0
+    cur_run = 0
+    for length in eff_lengths:
+        if length <= 22:
+            cur_run += 1
+            if cur_run > max_short_run:
+                max_short_run = cur_run
+        else:
+            cur_run = 0
+
+    is_choppy_4 = (
+        len(sentences) == 4
+        and max_short_run >= 4
+        and avg_eff <= 18.5
+        and connective_ratio <= 0.30
+    )
+    is_choppy_5plus = (
+        len(sentences) >= 5
+        and (
+            (max_short_run >= 5 and avg_eff <= 22.0 and connective_ratio < 0.55)
+            or (max_short_run >= 4 and avg_eff <= 19.5 and connective_ratio < 0.50)
+        )
+    )
+
+    if is_choppy_4 or is_choppy_5plus:
+        return [
+            Issue(
+                file=file_str,
+                line=start_line,
+                severity="WARNING",
+                code="TELEGRAPHIC_CHOPPY_PROSE",
+                message=(
+                    f"Paragraph contains {len(sentences)} sentences with a run of "
+                    f"{max_short_run} short sentences (avg effective length {avg_eff:.1f}, "
+                    f"connective ratio {connective_ratio:.2f}); "
+                    f"consider merging into natural mathematical compound sentences."
+                ),
+            )
+        ]
+    return []
+
+
+def audit_files(files: List[Path], max_prose_lines: int = 8) -> List[Issue]:
     issues: List[Issue] = []
     defined_labels: Set[str] = set()
     used_refs: List[tuple[str, int, str]] = []
+    # Track term occurrences across all scanned files: term -> (count, first_file, first_line)
+    term_hits: Dict[str, List[Tuple[str, int]]] = {
+        term: [] for pair in TERM_CONSISTENCY_PAIRS for term in pair
+    }
 
     for path in files:
         text = path.read_text(encoding="utf-8", errors="replace")
@@ -232,6 +337,21 @@ def audit_files(files: List[Path], max_prose_lines: int = 12) -> List[Issue]:
         proof_start_line = 0
         proof_lines: List[str] = []
 
+        # Track contiguous prose paragraphs for telegraphic choppy-sentence check
+        para_lines: List[str] = []
+        para_start = 0
+
+        def flush_paragraph() -> None:
+            nonlocal para_lines, para_start
+            if para_lines:
+                issues.extend(
+                    check_telegraphic_paragraph(
+                        str(path), para_start, " ".join(para_lines)
+                    )
+                )
+                para_lines = []
+                para_start = 0
+
         for lineno, raw_line in enumerate(lines, start=1):
             code = strip_comment(raw_line)
             stripped = code.strip()
@@ -241,6 +361,11 @@ def audit_files(files: List[Path], max_prose_lines: int = 12) -> List[Issue]:
                 defined_labels.add(m.group(1).strip())
             for m in REF_RE.finditer(code):
                 used_refs.append((str(path), lineno, m.group(1).strip()))
+
+            # Collect cross-file terminology pair hits
+            for term in term_hits:
+                if term in code:
+                    term_hits[term].append((str(path), lineno))
 
             # 1. Fullwidth Chinese punctuation check
             punct_matches = FULLWIDTH_PUNCT_RE.findall(code)
@@ -307,6 +432,28 @@ def audit_files(files: List[Path], max_prose_lines: int = 12) -> List[Issue]:
                             message=f"Awkward/literal translation '{bad}'; prefer '{good}'.",
                         )
                     )
+            for regex, msg in AWKWARD_REGEX_TERMS:
+                if regex.search(code):
+                    issues.append(
+                        Issue(
+                            file=str(path),
+                            line=lineno,
+                            severity="WARNING",
+                            code="AWKWARD_MATH_TERM",
+                            message=msg,
+                        )
+                    )
+            if MATH_DUNHAO_RE.search(code):
+                issues.append(
+                    Issue(
+                        file=str(path),
+                        line=lineno,
+                        severity="WARNING",
+                        code="MATH_DUNHAO_MISUSE",
+                        message="Dunhao '、' used directly between math formulas; use ', ' or '与' instead.",
+                    )
+                )
+
             if in_proof and stripped.startswith(PROOF_BLEED_PREFIXES):
                 issues.append(
                     Issue(
@@ -382,18 +529,34 @@ def audit_files(files: List[Path], max_prose_lines: int = 12) -> List[Issue]:
                 proof_lines.append(code)
 
             # Track display math & unstructured prose
-            if r"\[" in stripped:
+            has_display_open = r"\[" in stripped
+            has_display_close = r"\]" in stripped
+            if has_display_open:
                 in_display_math = True
-            if r"\]" in stripped:
-                in_display_math = False
 
             for env in begins:
                 env_stack.append(env)
 
             in_structured = any(e in STRUCTURED_ENVS for e in env_stack)
-            is_heading_or_cmd = stripped.startswith(
-                ("\\chapter", "\\section", "\\subsection", "\\subsubsection", "\\input", "\\include", "\\Needspace", "\\source")
+            in_non_prose_env = any(
+                e in {"tikzpicture", "tikzcd", "align", "align*", "equation", "equation*", "table", "exercise", "Exercises"}
+                for e in env_stack
             )
+            in_statement_env = any(e in TITLED_CORE_ENVS and e != "example" for e in env_stack)
+            is_heading_or_cmd = stripped.startswith(
+                ("\\chapter", "\\section", "\\subsection", "\\subsubsection", "\\input", "\\include", "\\Needspace", "\\source", "\\item")
+            )
+
+            # Update paragraph accumulator for telegraphic-prose check (skip statements, exercises & display math delimiters)
+            if not stripped or in_display_math or has_display_close or in_non_prose_env or in_statement_env or is_heading_or_cmd or begins or ends:
+                flush_paragraph()
+            else:
+                if not para_lines:
+                    para_start = lineno
+                para_lines.append(stripped)
+
+            if has_display_close:
+                in_display_math = False
 
             if not stripped or in_structured or in_display_math or is_heading_or_cmd or begins or ends:
                 if prose_run > max_prose_lines:
@@ -451,6 +614,8 @@ def audit_files(files: List[Path], max_prose_lines: int = 12) -> List[Issue]:
                             env_stack.pop(i)
                             break
 
+        flush_paragraph()
+
         if prose_run > max_prose_lines:
             issues.append(
                 Issue(
@@ -479,6 +644,25 @@ def audit_files(files: List[Path], max_prose_lines: int = 12) -> List[Issue]:
                 )
             )
 
+    # Cross-file / intra-file terminology consistency check
+    for term_a, term_b in TERM_CONSISTENCY_PAIRS:
+        hits_a = term_hits[term_a]
+        hits_b = term_hits[term_b]
+        if hits_a and hits_b:
+            first_b_file, first_b_line = hits_b[0]
+            issues.append(
+                Issue(
+                    file=first_b_file,
+                    line=first_b_line,
+                    severity="WARNING",
+                    code="TERM_INCONSISTENCY",
+                    message=(
+                        f"Mixed terminology across scanned files: '{term_a}' ({len(hits_a)}x) "
+                        f"and '{term_b}' ({len(hits_b)}x). Pick one and keep consistent."
+                    ),
+                )
+            )
+
     # Unresolved \ref check
     ref_severity = "ERROR" if len(files) > 1 else "WARNING"
     for file_str, lineno, ref_key in used_refs:
@@ -499,7 +683,7 @@ def audit_files(files: List[Path], max_prose_lines: int = 12) -> List[Issue]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Audit Chinese math lecture notes (.tex).")
     parser.add_argument("paths", nargs="+", help="One or more .tex files or note directories.")
-    parser.add_argument("--max-prose-lines", type=int, default=12, help="Warn on unstructured prose longer than N lines.")
+    parser.add_argument("--max-prose-lines", type=int, default=8, help="Warn on unstructured prose longer than N lines (default: 8).")
     parser.add_argument("--strict", action="store_true", help="Exit with code 1 on warnings as well as errors.")
     parser.add_argument("--json", action="store_true", help="Output JSON report.")
     args = parser.parse_args()
