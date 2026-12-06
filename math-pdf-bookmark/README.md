@@ -8,6 +8,22 @@ PDF 页标签，让阅读器页码等于印刷 folio；并可审计/重做"只�
 
 > 平台无关 Agent Skill：以 `SKILL.md` 为准，`README.md` 仅供人读。
 
+## 快速试用
+
+从 [GitHub](https://github.com/VesperaZephyr/agent-skills/tree/main/math-pdf-bookmark) 下载本仓库，把整个 `math-pdf-bookmark/` 放进助手的技能目录，使 `SKILL.md`、`scripts/` 和 `references/` 保持相对位置。也可以让助手读取这份 `SKILL.md`。使用技能时提供本地 PDF 路径，并说明要处理书签、阅读器页码还是正文引用。
+
+> 使用 $math-pdf-bookmark，给这本扫描版数学书的正文补上定理、节和公式跳转，保留现有书签。链接显示细红框，先输出一份 PDF 副本。
+
+有 PyMuPDF 的环境也可以直接切换已有内部链接的边框。在技能目录执行：
+
+```powershell
+python scripts/xref_link_border.py --pdf book.pdf --out book-red-links.pdf --link-border red
+```
+
+将 `red` 改成 `hidden` 可隐藏边框。通用补链工具 `xref_links.py build` 也提供该选项，新增链接默认无边框。
+
+在一份 433 页的 Rudin《Functional Analysis》扫描版中，专用流程新增 1,149 条跳转，校正 839 条旧链接，保留 110 条书签。可按[英文扫描本补链指南](references/xref-scanned-supplement.md)了解局部公式编号的消歧、旧链接落点修正和验收方法。`xref_rudin.py` 适用于指南所述扫描版本。
+
 ## 能力总览
 
 | 能力 | 说明 |

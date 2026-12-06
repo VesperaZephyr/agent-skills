@@ -51,7 +51,13 @@ description: Add, audit, or repair precise bookmarks and reader page labels in m
 用户若要求把正文里的 "cf. 14.4" / "by th. 12" / "see ex. 3.5" 做成可点击跳转，
 用 `scripts/xref_links.py` 的三子命令：`scan` 清点目标标题 → `build --dry-run`
 看清将写什么 → `build --apply` 产副本 → `audit` 回读核验（`--marks` 另出带红框的验证副本）。
-只写副本，是否写回原件由用户决定。几个硬经验：
+默认只写副本。用户明确授权覆盖原件时，先完成副本核验，再按备份、复核原件哈希及写后重开核验的顺序写回。
+
+**已有链接但仍大量漏连**时，先核对本书的编号语法、作用域及扫描图与文字层坐标。英文通用工具主要识别 `Theorem 12.` 式标题。遇到编号在前的 `1.34 Theorem`、局部重编号的左栏公式 `(1)`、跨行或成组引用、旧链接点击框偏移时，按[英文扫描本补链与旧链接校正](references/xref-scanned-supplement.md)继续。Walter Rudin《Functional Analysis》第二版的已校准 433 页版提供 `scripts/xref_rudin.py`。
+
+边框由用户选择。`xref_links.py build` 和 Rudin 专用工具的 `apply` 接受 `--link-border hidden|red`，默认不为新链接显示边框。已有 PDF 可用 `scripts/xref_link_border.py --pdf 原件.pdf --out 副本.pdf --link-border red` 显示细红框，或用 `hidden` 隐藏框。样式写在 PDF 链接注释中，正文图像和文字层不需要重写。红框是成品可选样式，与为验收绘制的红框副本用途不同。
+
+几个硬经验：
 
 - **标题判据靠排版形式，不靠字体/字号/行距**。OCR 文字层的字体是假的、bbox 重叠
   （相邻行 y0 差可为负）。标题写 `Theorem 12.`（编号后紧随句点），正文句子式引用

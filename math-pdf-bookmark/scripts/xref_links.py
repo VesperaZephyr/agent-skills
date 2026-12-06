@@ -51,6 +51,7 @@ PDF 里却往往没有跳转。2026-11-24 在 Serre《Linear Representations of 
 import argparse
 import collections
 import json
+import locale
 import re
 import shutil
 import sys
@@ -1023,7 +1024,50 @@ def make_link(page0, rect, text, target, how, kind, num):
             'target_text': target.get('text', ''), 'how': how}
 
 
+def filter_overlapping_links(doc, links, args):
+    """Keep an existing annotation when the new rectangle would cover the same ink.
+
+    This only handles geometric overlaps. Scanned pages with a displaced OCR
+    layer also need the row-and-destination reconciliation described in the guide.
+    """
+    kept, skipped = [], []
+    page_links = {}
+    for candidate in links:
+        page = candidate['page0']
+        if page not in page_links:
+            page_links[page] = [(link['from'], link) for link in doc[page].get_links()]
+        rect = fitz.Rect(candidate['rect'])
+        for existing_rect, existing in page_links[page]:
+            overlap = rect & existing_rect
+            if (
+                overlap.is_empty
+                or overlap.width < 0.4 * min(rect.width, existing_rect.width)
+                or overlap.height < 0.4 * min(rect.height, existing_rect.height)
+            ):
+                continue
+            if existing is None:
+                reason = 'overlapping-candidate'
+            elif (
+                existing['kind'] == fitz.LINK_GOTO
+                and isinstance(existing.get('to'), fitz.Point)
+                and existing['page'] == candidate['target_page'] - 1
+                and abs(existing['to'].y - (candidate['target_y'] - args.dy)) < 12
+            ):
+                reason = 'already-linked'
+            else:
+                reason = 'existing-link-conflict'
+            skipped.append({**candidate, 'how': reason})
+            break
+        else:
+            kept.append(candidate)
+            page_links[page].append((rect, None))
+    return kept, skipped
+
+
 def write_links(doc, links, args):
+    old_ids = None
+    if args.link_border == 'red':
+        old_ids = {link['xref'] for page in doc for link in page.get_links()}
     for L in links:
         r = L['rect']
         doc[L['page0']].insert_link({
@@ -1033,6 +1077,7 @@ def write_links(doc, links, args):
             'to': fitz.Point(0, round(L['target_y'] - args.dy, 2)),
             'zoom': 0,
         })
+    return old_ids
 
 
 def roman_to_int(s):
@@ -1155,6 +1200,8 @@ def cmd_build(args):
         targets = scan_targets(doc, args)
         idx = build_index(targets)
         links, skipped = find_mentions(doc, targets, idx, args)
+    links, overlapping = filter_overlapping_links(doc, links, args)
+    skipped.extend(overlapping)
     print('发现引用 %d 条，跳过 %d 条'
           % (len(links), len(skipped)))
     c = collections.Counter((x['kind'], x['num'], x['how']) for x in skipped)
@@ -1165,21 +1212,37 @@ def cmd_build(args):
               'lang': args.lang,
               'links': [{k: v for k, v in L.items() if k != 'page0'} for L in links],
               'skipped': skipped}
-    json.dump(report, open(args.report, 'w'), ensure_ascii=False, indent=1)
+    json.dump(report, open(args.report, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     doc.close()
     if args.dry_run:
         print('[dry-run] 报告:', args.report, '（未写副本）')
         return
     shutil.copyfile(args.pdf, args.out)
     out = fitz.open(args.out)
-    write_links(out, links, args)
+    old_ids = write_links(out, links, args)
     out.saveIncr()
     out.close()
+    if old_ids is not None:
+        from xref_link_border import style_links
+
+        with fitz.open(args.out) as styled:
+            new_ids = [
+                link['xref'] for page in styled for link in page.get_links()
+                if link['xref'] not in old_ids and link['kind'] == fitz.LINK_GOTO
+            ]
+            style_links(styled, 'red', new_ids)
+            styled.saveIncr()
     print('已写副本:', args.out, '（原件未动）')
 
 
 def cmd_audit(args):
-    report = json.load(open(args.report))
+    try:
+        with open(args.report, encoding='utf-8-sig') as handle:
+            report = json.load(handle)
+    except UnicodeDecodeError:
+        # Earlier versions used the system encoding when writing reports.
+        with open(args.report, encoding=locale.getpreferredencoding(False)) as handle:
+            report = json.load(handle)
     links = report['links']
     for L in links:
         L['page0'] = L['page'] - 1
@@ -1238,6 +1301,8 @@ def main():
     p.add_argument('--report', required=True, help='引用报告 JSON')
     p.add_argument('--dry-run', action='store_true', help='只出报告，不写副本')
     p.add_argument('--apply', action='store_true', help='写副本（与 --dry-run 互斥）')
+    p.add_argument('--link-border', choices=('hidden', 'red'), default='hidden',
+                   help='新增链接边框样式（默认隐藏）')
     p.set_defaults(func=cmd_build)
 
     p = sub.add_parser('audit', help='回读核验链接')
@@ -1247,6 +1312,9 @@ def main():
     p.add_argument('--marks', help='另存带红框的验证副本')
     p.set_defaults(func=cmd_audit)
 
+    # Redirected Windows consoles may use GBK even for a UTF-8 PDF report.
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(errors='backslashreplace')
     args = ap.parse_args()
     if args.cmd == 'build' and not (args.dry_run or args.apply):
         ap.error('build 需要 --dry-run 或 --apply 之一')
