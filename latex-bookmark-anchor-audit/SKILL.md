@@ -67,8 +67,11 @@ finding the heading there while the bookmark pointed at the previous page.
 starred-heading entry ends with an anchor of the form `section*.N` (hyperref's
 `\Hy@MakeCurrentHrefAuto{section*}` counter). Anything else is borrowed:
 
-```
+```bash
+# POSIX / Git Bash:
 grep 'contentsline {subsection}{习题}' main.toc
+# PowerShell:
+Select-String -Path main.toc -Pattern 'contentsline \{subsection\}\{习题\}'
 ```
 
 Bad anchors seen in the wild: `theorem.*`, `proof.*`, `subsection.*`, `subparagraph*.*`,
@@ -122,10 +125,7 @@ A clean run reads: *N entries in `.toc` / N bookmarks / 0 mismatches / 100 % `se
 - **Never inline LaTeX regexes in a `bash -c "python -c ..."` one-liner.** Backslash
   collapsing silently turns `\\section\{` into a non-matching pattern and the script reports
   "0 sections" instead of failing. Write the script to a file and run the file.
-- Preserve the source line ending when rewriting: read bytes, decide the separator from
-  `raw.count(b'\r\n')`, join with it, then **assert `LF-only == 0` after writing**. A helper
-  that appends to memory/log files must take the separator from the target file too (some
-  files in the same repo are CRLF, others LF).
+- Preserve each source file's original line ending when rewriting: read bytes, detect the file's EOL (`b'\r\n'` vs `b'\n'`), join with that same separator, and assert zero mixed line endings after writing. A helper that appends to memory/log files must also match the target file's existing EOL (some files in the same repo are CRLF, others LF).
 - Rewriting `.toc`-producing sources requires a full multi-pass rebuild (xelatex ×3 for the
   TOC/anchors to settle), then re-run the checker — a single pass will still show stale
   anchors.

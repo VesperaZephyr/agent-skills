@@ -1,61 +1,128 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Close up spaced hyphens inside \\text{...} compound words (OCR artefact).
+"""Close up spaced hyphens inside \\text{...} compound words (OCR artifact).
 
-    \\text{ are of the Hilbert - Schmidt type }   ->   \\text{ are of the Hilbert-Schmidt type }
+    \\text{ are of the Hilbert - Schmidt type }  ->  \\text{ are of the Hilbert-Schmidt type }
 
-ALWAYS verify the closed form against the original book PDF first, e.g.
-    sum(pdf[i].get_text().count('Hilbert-Schmidt') for i in range(pdf.page_count))  # > 0
-    sum(pdf[i].get_text().count('Hilbert - Schmidt') ...)                           # == 0
+Always verify the closed form against the original book PDF first.
+Skips unescaped `%` comments, handles multiple ` - ` occurrences inside the same
+`\\text{...}`, preserves each file's original line endings (LF or CRLF), and
+creates backups before writing when `--apply` is passed.
 
 Usage:
     python fix_hyphen_spacing.py [chapters_dir] [--apply]
-Without --apply it is a dry run.  Backs up every touched file to
-    <chapters_dir>/../archive/chapters_backup/<date>_before_hyphen_fix/
-and preserves CRLF exactly.
 """
-import re, os, sys, shutil, datetime
+import argparse
+import datetime
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
 
-PAT = re.compile(r'(\\text\{[^}]*?) - ([^}]*?\})')
+TEXT_CMD_RE = re.compile(r"\\text\{([^{}]*)\}")
 
 
-def main():
-    chapters = 'chapters'
-    apply_ = '--apply' in sys.argv
-    args = [a for a in sys.argv[1:] if not a.startswith('--')]
-    if args:
-        chapters = args[0]
-    root = os.path.dirname(os.path.abspath(chapters))
-    bk = os.path.join(root, 'archive', 'chapters_backup',
-                      datetime.date.today().isoformat() + '_before_hyphen_fix')
+def find_comment_start(line: str) -> int:
+    i = 0
+    n = len(line)
+    while i < n:
+        if line[i] == "\\":
+            i += 2
+            continue
+        if line[i] == "%":
+            return i
+        i += 1
+    return -1
+
+
+def fix_text(text: str):
+    """Close spaced hyphens inside `\\text{...}` outside comments.
+
+    Returns (new_text, total_replacements, matched_snippets).
+    """
+    out_lines = []
+    total = 0
+    snippets = []
+
+    def repl(m):
+        nonlocal total
+        inner = m.group(1)
+        if " - " not in inner:
+            return m.group(0)
+        fixed_inner, count = re.subn(r" - ", "-", inner)
+        if count:
+            total += count
+            snippets.append(m.group(0))
+        return r"\text{" + fixed_inner + "}"
+
+    for line in text.splitlines(keepends=True):
+        cut = find_comment_start(line)
+        if cut >= 0:
+            code, comment = line[:cut], line[cut:]
+        else:
+            code, comment = line, ""
+        if " - " in code and r"\text{" in code:
+            code = TEXT_CMD_RE.sub(repl, code)
+        out_lines.append(code + comment)
+    return "".join(out_lines), total, snippets
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "chapters",
+        nargs="?",
+        default="chapters",
+        help="Directory containing .tex files (default: chapters)",
+    )
+    parser.add_argument(
+        "--apply",
+        action="store_true",
+        help="Write fixes in place (creates backup first); omit for dry-run",
+    )
+    args = parser.parse_args(argv)
+
+    chapters_dir = Path(args.chapters)
+    if not chapters_dir.is_dir():
+        parser.error(f"not a directory: {chapters_dir}")
+
+    root = chapters_dir.resolve().parent
+    bk = (
+        root
+        / "archive"
+        / "chapters_backup"
+        / (datetime.date.today().isoformat() + "_before_hyphen_fix")
+    )
 
     total = 0
-    for name in sorted(os.listdir(chapters)):
-        if not name.endswith('.tex'):
+    for path in sorted(chapters_dir.glob("*.tex")):
+        raw = path.read_bytes()
+        if b" - " not in raw:
             continue
-        path = os.path.join(chapters, name)
-        raw = open(path, 'rb').read()
-        if b' - ' not in raw:
-            continue
-        assert raw.count(b'\n') - raw.count(b'\r\n') == 0, '%s is not pure CRLF' % name
-        text = raw.decode('utf-8')
-        new, n = PAT.subn(r'\1-\2', text)
+        had_bom = raw.startswith(b"\xef\xbb\xbf")
+        text = raw.decode("utf-8-sig")
+        new_text, n, snippets = fix_text(text)
         if n == 0:
             continue
-        for m in PAT.finditer(text):
-            print('  %-16s %s' % (name, m.group(0)))
-        if apply_:
-            os.makedirs(bk, exist_ok=True)
-            dst = os.path.join(bk, name)
-            if not os.path.exists(dst):
+        for snip in snippets:
+            print(f"  {path.name:<16s} {snip}")
+        if args.apply:
+            bk.mkdir(parents=True, exist_ok=True)
+            dst = bk / path.name
+            if not dst.exists():
                 shutil.copy2(path, dst)
-            open(path, 'wb').write(new.encode('utf-8'))
-            print('%-16s fixed %d (backup: %s)' % (name, n, bk))
+            out_bytes = (b"\xef\xbb\xbf" if had_bom else b"") + new_text.encode("utf-8")
+            path.write_bytes(out_bytes)
+            print(f"{path.name:<16s} fixed {n} (backup: {bk})")
         else:
-            print('%-16s would fix %d  [dry run]' % (name, n))
+            print(f"{path.name:<16s} would fix {n}  [dry run]")
         total += n
-    print('TOTAL %d%s' % (total, '' if apply_ else '  (dry run — pass --apply to write)'))
+
+    suffix = "" if args.apply else "  (dry run — pass --apply to write)"
+    print(f"TOTAL {total}{suffix}")
+    return 0
 
 
-if __name__ == '__main__':
-    main()
+if __name__ == "__main__":
+    sys.exit(main())

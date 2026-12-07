@@ -432,3 +432,13 @@ A raw `$…$` extractor pulls in prose. Keep a cluster only if:
 - **OCR spaced command args** → normalize whitespace before comparing.
 - **Math-cluster "orig-only" noise** → trust it only as a spot-check, not a verdict.
 - **`\erratum{}` intentionally carries English** → exclude from residual-English scan.
+
+## Alignment With `mathtranslation` Terminology & Prose Standards
+
+When auditing Chinese mathematical prose and terminology alongside structural fidelity, enforce the shared conventions maintained in [mathtranslation](../mathtranslation/SKILL.md):
+
+- **Banana Space priority**: on translation-school conflicts, follow [confirmed-terminology.md](../mathtranslation/references/confirmed-terminology.md) (Banana Space takes precedence over raw external lists).
+- **Universal eponymous-surname rule**: keep all non-Chinese mathematician surnames untranslated in mathematical proper nouns (`Hilbert 空间`, `Banach 空间`, `Riesz 表示定理`, `Grothendieck 群`, `Hodge 猜想`, `Abel 群`, `Noether 环`, etc.; Chinese mathematicians keep Chinese characters like `陈类`/`周群`).
+- **Algebraic `form` dual standard**: both `型` and `形式` are acceptable for algebraic forms (keep consistent per book); differential/modular forms remain `形式`.
+- **Anti-calque prose checks**: run `../mathtranslation/scripts/audit_latex.py` and review against [math-prose-pitfalls.md](../mathtranslation/references/math-prose-pitfalls.md) (`identify` -> 等同于而非「识别为」, `write` -> 记/令/写作而非「我们写」, `vanish` -> 为零/消没/在无穷远处消失或消没且禁「湮没」).
+- **Tests**: run `python -W error -m unittest discover -s tests -v`.

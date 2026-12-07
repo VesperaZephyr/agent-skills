@@ -5,61 +5,76 @@ metadata:
   agent_created: true
 ---
 
-# 交换图绘制与保真审校
+# Commutative & Arrow-and-Node Diagram Audit
 
-核对原书与译稿的节点出现位置、有向边、头/尾/杆及完整标签，再检查最终书页。编译成功、图形像方框、数学上等价，都不能单独证明保真。
+Verify node positions, directed edges, arrowheads/tails/shafts, and full labels independently against the published source PDF, then verify on the final compiled pages. Successful compilation, "box-shaped" appearance, or mathematical equivalence alone never certifies diagram fidelity.
 
-## 入口与分工
+## Routing & Scope
 
-- **单图绘制/修复**：先从原书建立节点和边规格，按下节实施；复杂布局读[布局审阅](references/layout-review.md)。
-- **连续审阅/整书终审**：读[覆盖与闭合流程](references/review-workflow.md)，建立源书与构建稿双清单、稳定图ID、独立证据状态，冻结版本后分批推进。
-- **复杂图形陷阱**：重复对象、元素追踪、三维遮挡、端部续线、修改未生效时，读[连续图审细节](references/continuous-review.md)。
-- **取证/执行工具**：读[工具说明](references/reusable-tools.md)，按“盘点→冻结→裁图→精确修复→显式页对回归”选工具，不要求每个单图任务运行全套。
-- **扫描手绘复杂图**：读[手绘复杂交换图](references/continuous-review.md#handwritten-diagrams)，用全图、分层局部和端点裁图恢复重叠、跨框及折返路径。
-- **图片显示失败**：先检查路径和查看工具并重试；仍无法查看时读[无视觉核验](references/no-vision-verification.md)，区分源码结构、PDF几何和实际目视，具体细节保留未决。
+- **Single diagram authoring/repair**: establish source node grid and edge specification first; read [references/layout-review.md](references/layout-review.md) for complex layouts.
+- **Continuous or whole-book review**: read [references/review-workflow.md](references/review-workflow.md) to build dual source/target inventories, stable diagram IDs, independent evidence states, and frozen-PDF batch review.
+- **Complex diagram traps** (repeated objects, element chases, 3D crossings/occlusions, outer continuations, ineffective column-spacing edits): read [references/continuous-review.md](references/continuous-review.md).
+- **Evidence & repair tooling**: read [references/reusable-tools.md](references/reusable-tools.md) and select tools along `inventory -> freeze -> crop -> exact repair -> explicit page-pair regression` (single-diagram jobs need not run the whole pipeline).
+- **Scanned handwritten complex diagrams**: read [references/continuous-review.md#handwritten-diagrams](references/continuous-review.md#handwritten-diagrams) (full diagram + layered crops + endpoint crops).
+- **Image display failures**: verify the path and viewer once and retry; if still unavailable, follow [references/no-vision-verification.md](references/no-vision-verification.md) to report structural, PDF-geometric, and direct-visual checks separately and mark unviewed details unresolved.
 
-翻译和重排技能共用本技能的图审规则；生成器、编码和构建约定仍服从当前项目。不把某本书的页码偏移、固定dpi、列距或构建遍数推广为通则。
+Translation (`mathtranslation`) and re-typesetting (`latex-book-retypeset`) share these rules while keeping each project's own generator, encoding, EOL, and build conventions. Never generalize one book's folio offset, DPI, column spacing, or pass count into a universal rule.
 
-## 从源图到边表
+## Source-First Node & Edge Specification
 
-原书出版版PDF的可见内容是权威，原始TeX/OCR和数学语义辅助定位、发现疑点。先看原书，再独立检查冻结译稿；不能从译稿生成“原图真值”。同名对象按出现位置编号。
+The published source PDF is the visible ground truth; original TeX/OCR and mathematical semantics assist location and triage only. Inspect the source before opening the frozen target; never infer "source truth" from the draft. Index repeated occurrences of the same object by position.
 
-逐图核对：
+Check every diagram across five dimensions:
 
-|对象|必查内容|
+| Dimension | Mandatory Checks |
 |---|---|
-|节点|每个出现位置、上下标、空格位、零、完整行列、直和/省略标记；元素点图不能换成对象复形|
-|边|起点与靶点、实际方向、钩尾/双头/等号/无头线、实虚杆、平行/外弧、交叉是否相连|
-|标签|文字和TeX完整结构、负号、0/id/+1、次数/滤过标记、帽号、复合、问号、存在/唯一性、侧别|
-|边界|首末零、上下/左右省略区、最外端斜续接、非节点边界短段；逐一检查每个面板|
-|呈现|局部和全局样式叠加、标签与节点/头/尾碰撞、成品字号、分页、裁切和相邻图|
+| Nodes | Every occurrence, scripts, empty cells, zeros, full rows/columns, direct-sum/ellipsis markers; never swap element-chase diagrams for object complexes |
+| Edges | Exact source and target cells, geometric direction, hook tail / double head / equal / headless dash, solid vs. dashed shaft, parallel/curved arrows, crossings vs. junctions |
+| Labels | Full text and TeX structure, minus signs, `0`/`id`/`+1`, degree/filtration markers, hats, compositions, `?`, existence/uniqueness markers, label side (`'` swap) |
+| Boundaries | Leading/trailing zeros, vertical/horizontal ellipsis bands, outermost diagonal continuations, non-node boundary stubs; check every panel separately |
+| Rendering | Local + global style overrides, label collisions with nodes/heads/tails, final font size, page breaks, clipping, and neighboring diagrams |
 
-原书和构建稿分别记录物理页，用临近文字与节点确认身份。AUX陈述页不保证证明中的图就在该页。环境/箭头命中数、相同图数或被分派的范围都不是实际审完数量。
+Record physical pages separately for source and built PDF using nearby prose/nodes (AUX statement pages do not guarantee a proof's diagram lands on the same page). Environment counts, arrow counts, matching totals, or assigned ranges never establish completed review coverage.
 
-## 选择绘法与确认生效样式
+## Drawing Method & Effective Style Verification
 
-一般节点—态射图优先`tikzcd`，保留源网格、空位、零行列。不要默认用`array`拼图，也不要因环境名把普通公式矩阵强行迁移。实际编译链中的`array/aligned/matrix/CD/xymatrix`、TikZ、自定义宏和环境外箭头都应分类。
+Prefer `tikzcd` for general arrow-and-node diagrams, preserving source grid, empty cells, and zero rows/columns. Do not build diagrams out of `array` by default, and do not mechanically rewrite ordinary formula matrices or tables. Classify every candidate in the actual compiled chain: `array`/`aligned`/`matrix`/`CD`/`xymatrix`, TikZ, custom macros, and stray arrows.
 
-`r/l/u/d`是从当前单元格到几何目标的位移；检查`from/to`、反向选项和命名节点，不能用阅读顺序猜方向。复杂图可用显式`from=1-1,to=2-2`，且先确认这些位置真实存在；phantom标记也有起点/靶点，不能引用不存在的单元格。
+`r/l/u/d` express geometric displacement from the current cell; check explicit `from`/`to`, reversal options, and named nodes rather than guessing from reading order. Verify that every explicit `from=1-1,to=2-2` cell exists (including for `phantom` arrows).
 
-|原图样式|常见实现|注意|
+| Source Style | Standard `tikz-cd` Form | Watch-outs |
 |---|---|---|
-|单射|`\arrow[r,hook]`|源端钩、目标端头；`hook'`只换钩侧，不反向|
-|满射|`\arrow[r,two heads]`|双头必须实际渲染|
-|双线等同|`\arrow[r,equal]`|核对是否无头，不擅改为双向箭头|
-|无头线|`\arrow[r,dash]`|不要和`dashed`混淆|
-|有向虚线|`\arrow[r,dashed]`|分别检查杆和箭头头|
+| Injection | `\arrow[r,hook]` | Hook at source, head at target; `hook'` flips hook side only, NOT direction |
+| Surjection | `\arrow[r,two heads]` | Confirm double head actually renders |
+| Equality | `\arrow[r,equal]` | Confirm headless double line; do not turn into double-headed arrow |
+| Headless line | `\arrow[r,dash]` | Do not confuse `dash` with `dashed` |
+| Dashed morphism | `\arrow[r,dashed]` | Verify both dashed shaft and arrowhead |
 
-标签中的`\hookrightarrow`不能改变边样式；后置`rightarrow`、`every arrow`或宏可能覆盖`hook`。在真实项目样式和最终PDF中看见头/尾，才能确认其生效。
+A `\hookrightarrow` glyph inside a label does not change edge style; a trailing `rightarrow`, `every arrow`, or project macro can silently override `hook`. Confirm effective heads/tails on the real compiled PDF.
 
-规则网格的矩形截取、谱序列示意或三维透视可用原生TikZ，前提是模型确实符合源图。不要强塞`tikzcd`而删掉边界非节点线段；也不要把“无限网格”当成原书默认模型。见[边界与裁切](references/continuous-review.md#边界裁切与原生tikz)。保持可编辑矢量实现，不以位图截图替代应重绘的态射图。
+Regular rectangular clipped lattices, spectral sequences, or 3D perspective diagrams may use native TikZ when that model genuinely matches the source (never force `tikzcd` by dropping non-node boundary segments, and never assume an infinite grid). See [references/continuous-review.md#边界裁切与原生tikz](references/continuous-review.md#边界裁切与原生tikz). Always keep an editable vector implementation; never substitute raster screenshots for morphism diagrams.
 
-## 最终验收
+## Final Acceptance
 
-1. 源书实际图与编译链候选已对应、分类；明确遗漏图、额外显化和未展开宏的处理。
-2. 节点、边和完整标签逐项有源书证据；表达差异、源书疑误和线型未决分开登记。
-3. 修复已串行合稿，并按项目构建流程成功生成最后PDF；无图相关错误、缺字、新增溢出或未解析引用。
-4. 所有修复图及重排影响的邻图完成最终页检查。旧结论仅经确认页对/像素衔接沿用，变化页重定位并实际打开。
-5. 报告绑定最终PDF哈希、页数和逐图证据，集中汇总全部未决。无待审范围或待验修复方可说“审阅完成”；有原图信息限制时不能说所有细节无疑。
+1. Every source diagram and compiled-chain candidate is mapped and classified (accounting for omitted diagrams, added explicit diagrams, and unexpanded macros).
+2. Every node, edge, and full label has source evidence; notation choices, suspected source errors, and unresolved line styles are logged separately.
+3. Repairs are integrated serially and built via the project's actual build entry with 0 diagram errors, 0 missing glyphs, 0 new overfulls, and 0 undefined references.
+4. Every repaired diagram and pagination-affected neighbor is verified on the final PDF (prior conclusions carry over only via confirmed page-pair/pixel continuity).
+5. The final report binds exact final PDF SHA-256, page count, per-diagram evidence, and all unresolved items. Exported images do not prove visual inspection; 600 DPI adds no detail to low-res scans; preserve failure evidence, backups, and interruption checkpoints.
 
-导出图片不自动代表看过，600dpi不增加低清扫描的原始细节，图面一致不等于再次独立审阅。保留失败证据、备份及中断位置，避免下一轮从聊天猜测状态。
+## Bundled Resources
+
+- `references/review-workflow.md` — dual-inventory coverage and repair-closure workflow.
+- `references/continuous-review.md` — complex diagram traps, same-family defect adjudication, handwritten diagrams (`#handwritten-diagrams`), and clipped-lattice TikZ (`#边界裁切与原生tikz`).
+- `references/layout-review.md` — readable layout, spacing, and multi-panel geometry review.
+- `references/no-vision-verification.md` — honest structural/geometric evidence procedure when image viewing is unavailable.
+- `references/reusable-tools.md` — CLI usage for the bundled review/repair scripts.
+- `scripts/inventory_diagrams.py` — inventory `tikzcd`, `array`/`aligned`/`matrix`/`CD`/`xymatrix`, and macro diagram candidates across compiled sources.
+- `scripts/count_diagrams_by_section.py` — per-section diagram count breakdown.
+- `scripts/freeze_review_pdf.py` — freeze a hashed read-only PDF snapshot for parallel review.
+- `scripts/compare_pdf_pages.py` — hash-bound source vs. final explicit page-pair comparison images.
+- `scripts/apply_exact_repairs.py` — hash-checked, count-verified, backup-first exact text repairs preserving BOM and EOL.
+- `scripts/check_label_collisions.py` — detect label-to-node/arrow bounding-box collisions on rendered PDFs.
+- `scripts/scan_diagram_defect_families.py` — locate candidate same-family diagram patterns for manual verification.
+- `scripts/generate_clipped_lattice.py` — helper for clipped rectangular lattice TikZ diagrams.
+- `tests/test_review_tools.py` — unit tests for the review and repair tools (`python -m unittest discover -s tests -v`).
