@@ -6,6 +6,11 @@
 物理页 = 印刷页 + K (K=10, 由 74 条目录项逐一核对确认)。
 定位: 只在期望页及其相邻页搜索, 按条目类型用不同判据, 全部命中才写。
 """
+import sys
+if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
+    print((__doc__ or __file__).strip())
+    sys.exit(0)
+
 import os
 import re
 import shutil
@@ -14,11 +19,11 @@ import io
 
 import fitz
 
-SRC = r"F:/大学/数字资源/数学/分析学/复分析/工科复变函数/复变函数与积分变换 第5版 (李红).pdf"
-ROOT = r"F:/大学/数字资源/数学"
+SRC = r"./sample_books/complex_var 第5版 (李红).pdf"
+ROOT = r"./sample_books"
 BAKROOT = os.path.join(ROOT, "_bm_rerun_backup")
-TMP = r"C:/Users/asus/_lh_tmp.pdf"
-REP = r"C:/Users/asus/_lh_build.txt"
+TMP = r"./_work/_lh_tmp.pdf"
+REP = r"./_work/_lh_build.txt"
 K = 10
 
 # kind, level, 书签标题, 印刷页, 附加键

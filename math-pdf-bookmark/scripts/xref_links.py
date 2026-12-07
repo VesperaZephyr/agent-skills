@@ -1133,12 +1133,22 @@ def audit_links(doc, links, args):
         if not hit:
             bad.append((L['page'], L['text'], 'link/target/coord'))
             continue
+        if L.get('how') == 'reviewed-bibliography':
+            # The reviewed map already supplies the target when the OCR label is corrupt.
+            ok += 1
+            continue
         # 目标文字校验（补充证据，不替代目视）
         pg = doc[L['target_page'] - 1]
         txt = pg.get_text('text', clip=fitz.Rect(0, L['target_y'] - 3,
                                                 pg.rect.width, L['target_y'] + 18))
         flat = re.sub(r'\s+', ' ', txt.replace(NBSP, ' '))
-        if getattr(args, 'lang', 'en') == 'zh':
+        if L.get('kind') == 'bibliography':
+            from xref_bibliography import normalize
+
+            if not re.search(r'\[\s*'+str(int(L['num']))+r'\s*\]', normalize(txt)):
+                bad.append((L['page'], L['text'], 'target-text(bibliography): ' + flat[:30]))
+                continue
+        elif getattr(args, 'lang', 'en') == 'zh':
             # 中文模式：目标是中文标题或右边缘公式号，OCR 字形不稳。
             # 只校验"编号数字串"是否出现，不要求整段标题吻合。
             key = re.sub(r'\s+', '', L['target_text'])
@@ -1200,6 +1210,13 @@ def cmd_build(args):
         targets = scan_targets(doc, args)
         idx = build_index(targets)
         links, skipped = find_mentions(doc, targets, idx, args)
+    from xref_bibliography import bibliography_candidates
+
+    reviewed_bib = None
+    if args.bibliography_map:
+        with open(args.bibliography_map, encoding='utf-8-sig') as handle:
+            reviewed_bib = json.load(handle)
+    links.extend(bibliography_candidates(doc, parse_pages(args.skip_pages), reviewed_bib))
     links, overlapping = filter_overlapping_links(doc, links, args)
     skipped.extend(overlapping)
     print('发现引用 %d 条，跳过 %d 条'
@@ -1303,6 +1320,7 @@ def main():
     p.add_argument('--apply', action='store_true', help='写副本（与 --dry-run 互斥）')
     p.add_argument('--link-border', choices=('hidden', 'red'), default='hidden',
                    help='新增链接边框样式（默认隐藏）')
+    p.add_argument('--bibliography-map', help='经原页核对的文献编号映射 JSON（编号 → [0-based 页, 距页顶 pt]）')
     p.set_defaults(func=cmd_build)
 
     p = sub.add_parser('audit', help='回读核验链接')

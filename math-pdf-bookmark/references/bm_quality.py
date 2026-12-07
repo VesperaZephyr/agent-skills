@@ -26,7 +26,7 @@ Usage:
     python bm_quality.py ROOT --skip-latex-native  # only if user requests it
 Set ROOT at the top if you copy this into a folder's _build/.
 """
-import os, re, sys, glob, csv as csv_module
+import argparse, os, re, sys, glob, csv as csv_module
 from collections import Counter
 import fitz
 
@@ -35,7 +35,7 @@ try:
 except Exception:
     pass
 
-ROOT = "F:/大学/数字资源/数学/分析学/复分析"
+ROOT = "."
 
 TOP_EPS = 0.5      # dest y at or below this = page-top landing, not a heading
 FLAT_LV1 = 30      # > this many items all at level 1 = no real hierarchy
@@ -264,15 +264,18 @@ def verdict(r, skip_latex_native=False):
     return ','.join(bad) if bad else 'needs-review'
 
 
-def main():
-    root = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else ROOT
-    csv_path = None
-    if '--csv' in sys.argv:
-        csv_path = sys.argv[sys.argv.index('--csv') + 1]
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", nargs="?", default=ROOT, help="Folder to scan recursively for PDFs (default: .)")
+    parser.add_argument("--csv", dest="csv_path", default=None, help="Optional CSV output path")
+    parser.add_argument("--skip-latex-native", action="store_true", help="Skip conservative hyperref-native outlines")
+    args = parser.parse_args(argv)
+    root = args.root
+    csv_path = args.csv_path
     files = sorted(glob.glob(os.path.join(root, '**', '*.pdf'), recursive=True))
     rows = [audit(f) for f in files]
     for r in rows:
-        r['v'] = verdict(r, skip_latex_native='--skip-latex-native' in sys.argv)
+        r['v'] = verdict(r, skip_latex_native=args.skip_latex_native)
 
     def sev(r):
         if r['v'] == 'latex-native-skip':

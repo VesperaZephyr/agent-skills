@@ -93,6 +93,11 @@ jump to a detached mark.  Never gate on the text layer's x -- third-party OCR
 layers truncate x-bboxes (measured up to -174 pt on Ahlfors 中译本) while their
 y values stay trustworthy.
 """
+import sys
+if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
+    print((__doc__ or __file__).strip())
+    sys.exit(0)
+
 
 import sys
 
@@ -110,7 +115,7 @@ if SRC is None:
     print(__doc__)
     sys.exit(1)
 OUT = (sys.argv[sys.argv.index('--out') + 1]
-       if '--out' in sys.argv else r"C:/Users/asus/_ink_audit")
+       if '--out' in sys.argv else r"./_work/_ink_audit")
 DPI = float(sys.argv[sys.argv.index('--dpi') + 1]) if '--dpi' in sys.argv else 200.0
 SC = 72.0 / DPI
 X0 = float(sys.argv[sys.argv.index('--x0') + 1]) if '--x0' in sys.argv else 48.0

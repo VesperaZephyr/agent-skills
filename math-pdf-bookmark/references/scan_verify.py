@@ -7,12 +7,17 @@
 2) contact sheets: one strip per bookmark, cropped around its own y, stacked
    with the bookmark title printed next to it -> read them with your eyes.
 """
+import sys
+if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
+    print((__doc__ or __file__).strip())
+    sys.exit(0)
+
 import sys, fitz
 from PIL import Image, ImageDraw
 
-sys.path.insert(0, r"C:/Users/asus")
+sys.path.insert(0, r"./_work")
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
-SRC = (r"F:/大学/数字资源/数学/分析学/复分析/Conway/"
+SRC = (r"./sample_books/conway/"
        r"GTM159 Functions of One Complex Variable Vol II (J.B.Conway).pdf")
 
 d = fitz.open(SRC)
@@ -86,7 +91,7 @@ for s in range(0, len(strips), PER):
                 fill=(200, 0, 0) if ok else (0, 0, 200))
         sheet.paste(im, (2, yy + 16))
         yy += im.height + 20
-    out = r"C:/Users/asus/_cw_vfy_%d.png" % (s // PER + 1)
+    out = r"./_work/_cw_vfy_%d.png" % (s // PER + 1)
     sheet.save(out)
     print("sheet", out, sheet.size)
 

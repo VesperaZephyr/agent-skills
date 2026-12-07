@@ -8,6 +8,11 @@ Usage:  python shift_probe.py <a.pdf> [b.pdf ...]
 Writes  shift_probe.txt (utf-8) next to nothing -- it prints ASCII only.
 Never touches the originals: each file is copied to a scratch PDF first.
 """
+import sys
+if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
+    print((__doc__ or __file__).strip())
+    sys.exit(0)
+
 import os
 import re
 import shutil
@@ -15,8 +20,8 @@ import sys
 
 import fitz
 
-TMP = r"C:/Users/asus/_shiftprobe.pdf"
-REP = r"C:/Users/asus/_shiftprobe.txt"
+TMP = r"./_work/_shiftprobe.pdf"
+REP = r"./_work/_shiftprobe.txt"
 
 
 def probe(src):

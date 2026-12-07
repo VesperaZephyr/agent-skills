@@ -24,7 +24,7 @@ cannot write custom bookmarks. Adobe Acrobat OCR is likewise not scriptable via 
 
 ## 1. Environment (one-time)
 ```bash
-PYV="C:/Users/asus/.workbuddy/binaries/python/envs/default/Scripts/python.exe"
+PYV="python"
 "$PYV" -m pip install -i https://pypi.org/simple --upgrade onnxruntime rapidocr pymupdf
 ```
 - rapidocr 3.x bundles PP-OCRv6 models (`.../rapidocr/models/*.onnx`), fully offline.

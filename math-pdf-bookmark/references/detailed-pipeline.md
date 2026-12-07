@@ -1,12 +1,12 @@
-## Pipeline (per folder, e.g. `F:/.../分析学`)
+## Pipeline (per folder, e.g. `<books_dir>/analysis`)
 工作目录 `_build/`，脚本：`tlbmk.py`(解析引擎) `build_t1.py`(书签生成) `diag.py`(分类)
 `verify.py`(全库校验) `probe_t1.py` `worklist.py` `recover_empties.py`；
 OCR 相关：`wocr_all.py`(多 worker) `winocr.ps1`(WinRT) `render_pages.py` `wocr_build.py`(不可见文字层)
 `copyback.py`；图像目录书专用：`inject_imagetoc.py`(前台 OCR 注入) `build_imagetoc2.py`(标题式抽取)。
 
 **复用纪律（复制到新文件夹后必须重指路径）**：
-- `diag.py`、`worklist.py`、`verify.py` 硬编码 `ROOT`（各自文件顶部）→ 改 `ROOT="F:/.../新文件夹"`。
-- `wocr_all.py`、`copyback.py` 硬编码 `BUILD` → 改 `BUILD="F:/.../新文件夹/_build"`。
+- `diag.py`、`worklist.py`、`verify.py` 硬编码 `ROOT`（各自文件顶部）→ 改 `ROOT="<books_dir>/folder"`。
+- `wocr_all.py`、`copyback.py` 硬编码 `BUILD` → 改 `BUILD="<books_dir>/folder/_build"`。
 - `build_t1.py`/`tlbmk.py`/`recover_empties.py` **不依赖 ROOT**（走 worklist，路径由 worklist 提供），无需改。
 - ⚠️ `verify.py` 的 `ROOT` 极易漏改：漏改会扫描到旧文件夹而误报/漏报，务必每个新文件夹都核对一遍。
 

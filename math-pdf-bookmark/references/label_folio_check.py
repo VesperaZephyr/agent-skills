@@ -33,6 +33,11 @@ failure modes the ink audit cannot see: wrong PAGE and dirty TITLE.
                       while transcribing shows up here as a hole instead of
                       vanishing silently.
 """
+import sys
+if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
+    print((__doc__ or __file__).strip())
+    sys.exit(0)
+
 import collections
 import re
 import sys

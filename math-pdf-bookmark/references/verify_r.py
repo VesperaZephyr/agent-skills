@@ -10,8 +10,13 @@ B) ink       : every entry -- dark pixels just BELOW y (the heading) and clear
 C) sheets    : contact sheets of the anchored crops, 12 per sheet, labelled
                '#idx L<lvl> p<page> y=<y>  <title>'  -> READ THESE WITH YOUR EYES
 
-Writes C:/Users/asus/_vr_<tag>.txt and C:/Users/asus/_vr_<tag>_NN.png
+Writes ./_work/_vr_<tag>.txt and ./_work/_vr_<tag>_NN.png
 """
+import sys
+if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
+    print((__doc__ or __file__).strip())
+    sys.exit(0)
+
 import fitz, os, re, sys
 import numpy as np
 
@@ -87,7 +92,7 @@ def main():
         pg = d[p - 1]
         clip = fitz.Rect(0, max(0, y - 20), pg.rect.width, min(pg.rect.height, y + 62))
         pm = pg.get_pixmap(matrix=fitz.Matrix(2.2, 2.2), clip=clip)
-        fp = r"C:/Users/asus/_vr_%s_c%04d.png" % (tag, i)
+        fp = r"./_work/_vr_%s_c%04d.png" % (tag, i)
         pm.save(fp)
         crops.append((fp, "L%d p%d y=%.0f  %s" % (lvl, p, y, t[:58])))
     per = 12
@@ -102,20 +107,20 @@ def main():
             pg.insert_text((6, y0 + 10), "#%d %s" % (s + j + 1, lab), fontsize=7.5,
                            color=(0.75, 0, 0))
             pg.insert_image(fitz.Rect(6, y0 + 13, w - 6, y0 + h + 10), filename=fp)
-        sp = r"C:/Users/asus/_vr_%s_%02d.pdf" % (tag, sheets + 1)
+        sp = r"./_work/_vr_%s_%02d.pdf" % (tag, sheets + 1)
         doc.save(sp)
         doc.close()
         q = fitz.open(sp)
         q[0].get_pixmap(matrix=fitz.Matrix(1.6, 1.6)).save(
-            r"C:/Users/asus/_vr_%s_%02d.png" % (tag, sheets + 1))
+            r"./_work/_vr_%s_%02d.png" % (tag, sheets + 1))
         q.close()
         os.remove(sp)
         sheets += 1
     for fp, _ in crops:
         os.remove(fp)
-    out.append("sheets=%d (%d rows each, %d entries) -> C:/Users/asus/_vr_%s_NN.png"
+    out.append("sheets=%d (%d rows each, %d entries) -> ./_work/_vr_%s_NN.png"
                % (sheets, per, len(crops), tag))
-    with open(r"C:/Users/asus/_vr_%s.txt" % tag, 'w', encoding='utf-8') as fh:
+    with open(r"./_work/_vr_%s.txt" % tag, 'w', encoding='utf-8') as fh:
         fh.write("\n".join(out) + "\n")
     print("\n".join(out[:6]))
     d.close()

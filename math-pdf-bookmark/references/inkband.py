@@ -4,9 +4,14 @@
    渲染 4x 灰度, 逐行统计 x∈[25,150]pt 的暗像素; 连续暗行合并成带;
    与文字层行 bbox 比对, 打印未被覆盖的带。"""
 import sys
+if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
+    print((__doc__ or __file__).strip())
+    sys.exit(0)
+
+import sys
 import fitz
 
-SRC = r"F:/大学/数字资源/数学/分析学/复分析/工科复变函数/复变函数与积分变换 第5版 (李红).pdf"
+SRC = r"./sample_books/complex_var 第5版 (李红).pdf"
 SC = 4
 XL, XR = 25, 150          # pt: 标题所在左栏
 

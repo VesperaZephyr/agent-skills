@@ -32,6 +32,11 @@ K 定不下来时用①②③的结果反推众数 K 再跑一遍（只有条目
     python heading_scan.py <pdf> --labels              # 只看页码标签建议
     调参：--gap 12 --size-tol 0.8 --bf 0.8 --from 1 --to N --maxhead 340 --tilex1 400
 """
+import sys
+if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
+    print((__doc__ or __file__).strip())
+    sys.exit(0)
+
 import os
 import re
 import sys
@@ -47,7 +52,7 @@ try:
 except Exception:
     pass
 
-INK = r"C:/Users/asus/.qoder/skills/math-pdf-bookmark/references/ink_audit.py"
+INK = r"<skill_dir>/references/ink_audit.py"
 sys.path.insert(0, os.path.dirname(INK))
 # 标题脏物的五类判据**必须和 bm_quality.py 一致**，否则"ROUTE H 说干净、复审说脏"。
 from bm_quality import LEADER_RE, ESCAPE_RE, MOJI_MARKS, CTRL_RE, TEX_RE   # noqa: E402

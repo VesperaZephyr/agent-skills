@@ -3,224 +3,118 @@ name: math-pdf-bookmark
 description: Add, audit, or repair precise bookmarks and reader page labels in mathematics PDFs, including searchable documents and scanned books. Use when asked to add a table of contents, fix missing, inaccurate, or poorly structured PDF bookmarks, or set reader page numbers that match the printed folio. When explicitly requested, also repair the invisible OCR text layer of scanned books, and build clickable in-text cross-references (including in scan-only PDFs with no text layer at all).
 ---
 
-# 数学 PDF 书签
+# Math PDF Bookmark, Page Labels & Optional Cross-References
 
-根据原书目录建立完整、清晰的书签，使每条书签落在对应标题行。先检查现状，选择适合该书的方法；书签存在或自动体检通过都不等于正确。
+Build, audit, and repair accurate, heading-aligned PDF bookmarks (jumping to exact heading `y` coordinates rather than page tops) and reader page labels matching printed folios across searchable and scanned mathematics PDFs. When explicitly requested, also build clickable in-text cross-references (including scan-only PDFs) or repair poor invisible OCR text layers.
 
-## 先判断怎么做
+**Non-negotiable rule:** bookmark existence, item counts, or passing automated checks never prove correctness — every book requires printed-TOC comparison and heading-landing verification.
 
-1. 对文件夹先清点 PDF，用 `references/bm_quality.py` 找出空书签、页顶、乱码、稀疏、层级异常和非单调等候选问题。结果仅用于安排核查优先级；`needs-review` 不是通过或可跳过的结论。书签稀疏、相同纵坐标和编号层级冲突也可能误报，`nonmono` / `top` / `oor` **同样不能单独定罪**：它们必须优先核查，不得用"坐标口径不同"一句话解释掉，也不得直接当成错误去改（见精度规则硬规则 24）。裁决时记录涉及的条目、目录顺序、实际落点与依据；确认是原书合理的非单调编排就保留并写明理由，确认落点或顺序错才修。每本都须对照印刷目录并检查正文标题落点，才能决定跳过或修订。不得以页码标签存在或不存在判断书签质量，也不得据此擅自修改标签。
-2. 查看印刷目录、现有书签、正文文字层及页码标签。优先识别并保护质量可靠的现有书签（包括原生及后期制作）：对照印刷目录的覆盖、顺序和层级，抽查书前、各章、不同层级、习题和附录的实际跳转；完整可信且用户未要求修复时就跳过，不重建或规范化。目录链接和命名目标可提供线索，但不是必要条件。元数据、命名目标或书签数量单独都不能证明质量；有缺漏、异常或用户要求修复时继续核查。记录物理页与印刷页的对应关系；扫描缺页可能使偏移分段变化。
-3. 选择路线：
-   - **文字层部分可用或标题漏读**：从印刷目录建立条目，对缺失或位置可疑的标题渲染原页并做 PDF 外 OCR；以原页图像判定，不因正文文字层有内容就视为标题可读，也不把页眉或误读当作目录页码错误。
-   - **正文文字层可靠，目录可读**：按页缓存文字和位置，建立目录条目表，在候选正文页定位。旧树可提供线索，须逐项核对。可先尝试 `references/heading_scan.py`；其门槛不通过就改用目录转录和定位。
-   - **目录完整、旧树结构可信但落点不准**：保留经核对的结构，逐条重定位；参见 `references/reanchor.py`。
-   - **旧树缺项、层级或标题有误**：以印刷目录重建。扫描本 OCR 不可靠时目视转录目录，文字层只作定位线索。
-   - **纯扫描、无文字层**：只对需要的目录页和目标页渲染/OCR；先读 [扫描目录与定位](references/scanned-bookmark-guide.md)。用户未要求修改正文文字层时，使用 PDF 外的 OCR 证据。OCR 时用 `winocr.ps1 -Dpi` 把渲染 dpi 写进 dump 头，按书选 `-LangCode`，需要行内单词坐标（页眉页码、目录列）时加 `-Words` 交给 `ocr_rows.py` 重组。
-   - **可选任务（用户明确要求才做）**：修正 PDF 内不可见的 OCR 文字层、做正文交叉引用跳转，都是独立可选任务；**不要求就不做**，不得因为"顺手"而改正文文字层或加链接。触发条件与做法见 [修正劣质 OCR 的 invisible 文本层](#修正劣质-ocr-的-invisible-文本层可选任务) 与 [正文交叉引用跳转](#正文交叉引用跳转可选任务)。
-   - **零文字层扫描件要做交叉引用**：不要为了定位去插 invisible 文本层（40 万次 `insert_text` 会假死）。用 `scripts/ocr_cache.py` 存行级 OCR，`scripts/char_ocr.py` 取字符级 bbox，`scripts/xref_ocr.py` 直接写 `/Link`。见 [零文字层的纯扫描件](#零文字层的纯扫描件不要建文本层直接用-ocr-缓存建链接)。
+---
 
-## 页码标签（书签任务常规核对）
+## Fast Task Routing
 
-为新处理书签的书常规核对阅读器页码标签；缺失或与原书不符时同步建立或修正，可靠的现有标签应保留，用户另有要求时依用户要求处理。对照原书实页确认各编号段，包括书前重复编号与无印刷页码的页面；页码标签是阅读器导航信息，不改变页面内容或物理页数。检查实际印刷页码并在分段边界及前、中、后核对；无文字层时渲染页码并人工核查，缺页可能改变偏移。区分自动推算与原页证据，不确定处注明。多组重复罗马数字需明确区分，避免页码输入产生歧义；用户偏好优先。操作前后保护书签及其原始落点，并按备份、候选和写后验证步骤核验。候选副本可使用 `references/page_labels_candidate.py`，输入必须是经原书核对的分段方案；它不负责识别印刷页码、不写回原件。具体用法与验收边界见 [页码标签核对](references/page-label-guide.md)。
-
-## 子代理协作
-
-在支持并允许子代理的环境中，批量处理或复杂单书可按需并行；任务较小或无法使用子代理时由主任务独立完成，不降低核验标准。不同书优先按书分工；单本书可分别委派印刷目录与结构核对、正文目标及页码分段核查、候选结果的独立验收。明确每个子代理的文件、页段、任务范围和独立产物位置，避免同时写同一文件；让核验者依据原书证据独立判断，不把候选结论当作事实；可将目录转录的逐项核对与最终读回落点的逐图核对分开委派，记录各自实际覆盖范围。
-
-子代理报告应包含文件、实际检查范围、目录与书签差异、抽查目标和证据位置、未核实事项；区分自动结果和目视核验。主任务负责合并结果、解决冲突，判断是否保留或重建，并完成整体验收。各代理不得并发写回同一 PDF；由主任务在验收后按本技能的备份与写回步骤统一处理。用户指定审查范围和修复要求优先。
-
-## 执行与验收
-
-1. 整理目录白名单：保留原书标题、编号、顺序和层级，记录印刷页码。另检查目录之前的序、前言、译者序等书前内容以及目录页本身，即使它们未列入印刷目录也要补上；正文项目以目录为准。如目录只列一级，则按其结构处理。旧书签不是权威来源。双语或合订本先辨认各语言或分册的独立目录、正文范围和页码段，分别核对覆盖，另检查目录未列出的补遗等内容。
-2. 根据印刷页码、实测 folio 和已有页码标签找候选物理页；以正文标题确认目标。**建树前先跑 `scripts/bm_locate.py diagnose` 给旧树分型**（页顶／负坐标／页码错段／指向目录页／标题混数字），再按分型决定重建还是微调；定位用 `scripts/bm_locate.py locate`（条目表 → 落点，扫描件加 `--rows`，合订本用条目自带 `offset`），它已内置聚行、精确节号锚、粗体与长度门槛。分型与 MISS 都是待核查信号，不是判决。目录页码可能印错，逐条核实并记录例外。扫描件可能缺叶，使 `物理页 - 印刷页` 分段变化：批量任务先扫描全书页眉/页脚 folio 定出分段，再逐条定位；缺页导致标题页不存在时，落点写该节现存首页并在汇报中注明。排除同名页眉、正文引用及目录页。批量任务应缓存页面文字和坐标，避免每条重复扫描整本书。
-3. 目标坐标落在标题上沿或紧上方，使完整标题和编号可见。`set_toc` 的页码为 1-based；目标坐标不能跨书套用固定偏移。**落点参数（数字 `y` 或 `to.y`）的语义一律是「距页顶磅数」，工具内部自己会翻成 PDF 原生坐标，绝不要再按页高减一次**；dict 形式须写全 `{'kind': LINK_GOTO, 'to': Point(x, y), 'zoom': 0.0}`，漏 `kind` 会让目标丢失。用两个不同输入探针标定 `landing = k*input + b`，断言 `|k|≈1`，反算写入值（探针只消除"写入时再翻一次"这类口径错误，不消除探针位置测错或计划本身错）；目标页 `rotation≠0` 时该标定退化（实测 `k=0`），**不要硬换公式，直接拒绝处理这些页并单列汇报**。⚠️ **`get_toc` 回读的 `to.y` 不是独立证据**：多数书里它恒等于你传入的值，拿它断言"误差 <0.05 pt"是循环验证；而 `cropbox.y0 ≠ mediabox.y0` 的书里它还带固定偏移（实测 −60pt），拿它做探针会二次补偿（规则 27）。落点必须用 `references/landing_audit.py` 从原始 `/XYZ` 反算（`view_top = crop.y1 − top`）并与计划值比对，两探针标定也必须读原始 `/XYZ`。**并且要分清两问**：这一项只证明"写入 = 计划"，不证明"计划压对了标题"；后者的证据只能是落点下方的文字层比对或逐格拼版目视，工具末尾的覆盖范围（`口径可反算 x/n`、`目标自动可验 y/n`、`目标需目视`）必须原样写进汇报。**扫描件不得报"自动验证通过"**（自动证据 0/n）；做完逐格拼版人工验收后，可报"人工验收通过（自动证据 0/n）"，两者不得合并成一句"已验证"。具体陷阱见 [精度规则](references/detailed-rules.md) 硬规则 20、23、26、27、28。
-4. 在候选副本逐条核对标题、层级、页码和落点。先依据每个目标页的页面尺寸和版心设置 `references/ink_audit.py` 的 `--x0`、`--x1`、`--tilex1`，使用 `--every 1` 检查墨迹；工具会拒绝越出页面的窗口。**人工查看覆盖全部条目的拼版，确认完整标题和编号可见**；巨幅页面可用 `--tileheight` 增高条带，仍看不清时另看原页。拼版由 `landing_audit.py --sheet` 生成，红线从 PDF 原始 `/XYZ` 反算，不得拿规划阶段 JSON 的 `y` 画线——那只是在验证自己的中间文件。**有文字层时可先用 `landing_audit.py` 的编号/标题文字比对缩小范围，但它只是补充证据，不能替代拼版**：它只能说明"落点下方文字与标题相符"，不能说明排版上恰好压在标题上沿，扫描件更是 0 条可验。墨迹通过不代表命中的是标题；未通过也可能是正确落点与检测间距不符，需结合图像说明。修改目标后重新读回并复查受影响条目；若批量调整坐标，重新验收全量落点。局部改动重出拼版后，用 `scripts/bm_locate.py chunks --a 旧拼版 --b 新拼版` 逐块哈希比对，只重看变了的块（未变块不必重看，但首轮必须全量）。对于缺页、定位失败或目录/正文不一致的条目，记录证据，不猜测落点。
-5. 写回原件前确认原件自核查以来未变化，建立字节一致的备份并验证，避免覆盖既有备份；写后重开核对书签、落点、页数、页面几何及内容、元数据和页码标签。**写回后的验收用 `references/verify_writeback.py --new 写回后.pdf --orig 备份.pdf --items 条目.json --sheet 拼版目录 [--manual-review 验收记录.json]` 一次跑完**：它依次做内容完整性比对与落点审计，**把"自动化检查"与"人工验收"当两层证据分别汇总**，结论只有四种：
-- `FAIL`（硬失败）；
-- `INCOMPLETE`（缺 `--orig` / `--items`，或有读取失败项——自动层自己就没覆盖全）；
-- `AUTO-PASS`（自动层完整通过，但人工验收未记录）；
-- `PASS`（自动层通过 **且** `--manual-review` 记录覆盖全部条目）。
-
-所以**不给 `--orig` / `--items` 永远不会 PASS**，文字层命中也不升级为 PASS——它只是补充证据。`--manual-review` 是一份 JSON：`{"reviewed": 553, "total": 553, "sheets": 18, "method": "逐格拼版目视", "by": "...", "date": "..."}`，`reviewed` 不足或 `method` 缺失按"未完成/记录无效"处理。两个子项也可以单独跑：落点用 `landing_audit.py`（原始 `/XYZ` 口径），**"正文无损"用 `pdf_integrity.py`**——它逐页比几何、内容流（原始+解码）、文字层、逐词坐标、图像、字体、矢量、链接（含网址/目标页/命名目标）、注释、控件（含字段值），分为 `CONTENT_DIFF`（硬失败）、`RECOMPRESSED`（字节变而解码一致）、`UNVERIFIED`（某 facet 读取失败，退出码 2，**不许当作"两侧都空=相等"**）。它的覆盖仍是"能读到的 facet"：不比对控件外观流与 JavaScript 动作，也不枚举 launch/remote 等动作，通过只能表述为"逐页 facet 比对未见差异"，不能表述为"所有内容与交互均无损"。只比图像流 md5 不足以证明正文无损——文字层、矢量、字体都可能被动而图像全等；**不要拿 xref 编号当比较键**，重写后必变，会报出"每页都有差异"的假警报。已有标签先核实，除非任务要求或明确有误，不要随意重写。失败时恢复备份。候选副本通过不等于原件已写回。
-6. 汇报已处理文件、书签数量与层级、修正或无法定位的项目、验收结果及备份位置；标明候选与已写回状态。**验收结果必须分两行写**：自动化检查（内容完整性、`Q1 口径 x/n`、`Q2 文字层证据 y/n`，含 `UNVERIFIED` 项）与人工验收（逐格拼版 n/n、方法、日期）；只有两层都成立才可写"已验收"，否则按 `AUTO-PASS`/`INCOMPLETE` 如实表述。不要将自动检测结果表述为人工已确认。若用户指定了交接文档，按要求记录完成状态与未解决事项。
-
-## 正文交叉引用跳转（可选任务）
-
-**触发条件：仅当用户明确要求做正文交叉引用跳转时才做；不要求就不加任何链接。**
-
-**交叉引用默认包含参考文献。** 用户要求做交叉引用时，正文的 `[12]`、成组引文等也要检查，并链接到书末该编号的文献条目。先按印刷页确认参考文献范围和编号作用域。通用 `xref_links.py build` 会从唯一的参考文献书签范围识别数字编号。没有书签、多套书目、纯扫描件或 OCR 误读较多时，按原书建立经核对的目标表并补扫正文；可用 `--bibliography-map` 提供全书唯一的编号映射，分章重用编号时按章匹配。方括号中的区间、数学下标和外部书籍的章、节号需要排除。成组编号取各自印刷位置，区间只对可点击的端点落框。验收须包含参考文献类别的目标数、已添加数及未确认的候选。
-用户若要求把正文里的 "cf. 14.4" / "by th. 12" / "see ex. 3.5" 做成可点击跳转，
-用 `scripts/xref_links.py` 的三子命令：`scan` 清点目标标题 → `build --dry-run`
-看清将写什么 → `build --apply` 产副本 → `audit` 回读核验（`--marks` 另出带红框的验证副本）。
-默认只写副本。用户明确授权覆盖原件时，先完成副本核验，再按备份、复核原件哈希及写后重开核验的顺序写回。
-
-**中文扫描本首轮识别**：文字层缺失、坐标失真或定理与公式按节重编时，首轮用 `winocr.ps1 -Words -Dpi` 生成外置词框，再跑 `xref_ocr.py scan-words`。先从印刷目录和正文标题核对节号坐标，再按本书编号作用域传入该表。首轮直接处理同印刷行的拆词、带小节前缀和成组引用，词内边界不清的条目输出待定位坐标。调用示例和调参见[中文扫描本补链与红框复查](references/xref-zh-rescan.md)。
-
-**中文扫描本的漏链与红框复查**：首轮有结果也要回看低覆盖类别。发现漏识别、红框截断，或全书只有部分页有文字层时，按[中文扫描本补链与红框复查](references/xref-zh-rescan.md)补扫，并核对引用两端及正文落点。
-
-**已有链接但仍大量漏连**时，先核对本书的编号语法、作用域及扫描图与文字层坐标。英文通用工具主要识别 `Theorem 12.` 式标题。遇到编号在前的 `1.34 Theorem`、局部重编号的左栏公式 `(1)`、跨行或成组引用、旧链接点击框偏移时，按[英文扫描本补链与旧链接校正](references/xref-scanned-supplement.md)继续。Walter Rudin《Functional Analysis》第二版的已校准 433 页版提供 `scripts/xref_rudin.py`。
-
-边框由用户选择。`xref_links.py build` 和 Rudin 专用工具的 `apply` 接受 `--link-border hidden|red`，默认不为新链接显示边框。已有 PDF 可用 `scripts/xref_link_border.py --pdf 原件.pdf --out 副本.pdf --link-border red` 显示细红框，或用 `hidden` 隐藏框。样式写在 PDF 链接注释中，正文图像和文字层不需要重写。红框是成品可选样式，与为验收绘制的红框副本用途不同。
-
-几个硬经验：
-
-- **标题判据靠排版形式，不靠字体/字号/行距**。OCR 文字层的字体是假的、bbox 重叠
-  （相邻行 y0 差可为负）。标题写 `Theorem 12.`（编号后紧随句点），正文句子式引用
-  写 `Theorem 12 shows...`（无句点），靠这一条就能干净选出标题行；再用左边距 x0 和
-  页眉剔除 `--ymin` 收紧。
-- **先 scan 看 `scope` 判定编号作用域**。Theorem/Proposition/Lemma 常全书唯一；
-  Corollary 常只有 1..3 却出现几十次（按命题重编）。`cor. 2 to prop. 5` 可精确配对，
-  孤立的 `cor. 2` 只有在校准的节里唯一时才敢连，否则跳过。
-- **消歧**：裸 `N.N` 取节标题；`ex. N.N` / `exercise N.N` 取习题标题（本书节号与
-  习题号大量同名，如 14.4 两者都有）。同名节标题取离引用最近且在其之前的那个。
-- **目录/索引页是最大假阳性源**（目录行 "8.4 Sylow's theorem 65" 会被读成
-  "theorem 65"）。必须用 `--skip-pages` 排除封面目录与索引/广告页，且要先确认正文
-  真实起止页，别把正文首页也排掉。
-- **复数普通词不是引用**：OCR 把 "EXERCISES"/"Remarks" 后的页码读成编号，
-  工具已内置排除表，遇到新书要按实际补。
-- 落点语义与书签一致（距页顶磅数）。`audit` 只证明写入=计划，仍需 `--marks` 出带框
-  副本目视确认框压在引用文字上；`pdf_integrity.py` 比对应只见 `links` 一项差异。
-
-### 零文字层的纯扫描件：不要建文本层，直接用 OCR 缓存建链接
-
-扫描件 `get_text()` 为空时，`xref_links.py` 拿不到词级坐标，但它**不需要**文本层：
-`/Link` 是独立注解，只要 OCR 给出「引用文字」和「目标定义点」的页面坐标即可。
-把整书 OCR 结果存成缓存，直接算矩形写链接，比先插 invisible 文本层快得多。
-
-**先别做的那件事**：`insert_text` 逐 token 插文本层。405 页要 40 万次调用 + 整书
-`doc.save(garbage=3)` 重压缩，实测十几分钟不落盘，输出永远是 0 字节，极易被误判成卡死。
-
-| 步骤 | 工具 | 说明 |
+| Task / Route | Required References | Primary Scripts / Tools |
 |---|---|---|
-| 1 行级 OCR 缓存 | `scripts/ocr_cache.py --pdf b.pdf --cache ocr.pkl` | 6 worker × 2 thread，约 3.6s/页；可续跑 |
-| 2 清点目标+引用 | `scripts/xref_ocr.py scan --cache ocr.pkl` | 出 `index.json` `report.json` `skipped.json` |
-| 3 字符级精定位 | `scripts/char_ocr.py --pages <引用页>` | 只跑含引用的页（本次 123 页 ≈ 2 分钟） |
-| 4 重扫取字符框 | `xref_ocr.py scan`（自动读 `char.pkl`） | 行文本含 `char-exact rects` 计数 |
-| 5 写链接 | `xref_ocr.py build --pdf b.pdf --out c.pdf --dy 10` | 只写副本 |
-| 6 验收 | `xref_ocr.py audit` + `render_links.py` + `render_targets.py` | 前者自洽，后两者出拼版图目视 |
+| Folder triage & quality screening | [detailed-rules.md](references/detailed-rules.md), [bookmark-tools-guide.md](references/bookmark-tools-guide.md) | `references/bm_quality.py`, `scripts/bm_locate.py diagnose` |
+| Searchable PDF bookmark build / re-anchor | [routes-english-and-fast.md](references/routes-english-and-fast.md), [routes-chinese-and-scan.md](references/routes-chinese-and-scan.md) | `references/heading_scan.py`, `references/reanchor.py`, `scripts/bm_locate.py locate`, `scripts/bookmark_candidate.py` |
+| Pure-scan PDF bookmarks (external OCR) | [scanned-bookmark-guide.md](references/scanned-bookmark-guide.md), [scanned-ocr-pipeline.md](references/scanned-ocr-pipeline.md) | `references/winocr.ps1`, `scripts/ocr_rows.py`, `scripts/bm_locate.py locate --rows` |
+| Reader page labels (routine check) | [page-label-guide.md](references/page-label-guide.md) | `references/page_labels_candidate.py`, `references/label_folio_check.py`, `references/folio_runs.py` |
+| Final write-back verification & integrity | [verification-and-cases.md](references/verification-and-cases.md), [detailed-rules.md](references/detailed-rules.md) | `references/verify_writeback.py`, `references/landing_audit.py`, `references/pdf_integrity.py`, `references/ink_audit.py` |
+| Optional: in-text cross-references (with text layer) | [xref-scanned-supplement.md](references/xref-scanned-supplement.md), [xref-zh-rescan.md](references/xref-zh-rescan.md) | `scripts/xref_links.py`, `scripts/xref_bibliography.py`, `scripts/xref_link_border.py`, `scripts/xref_word_scan.py`, `scripts/xref_rudin.py` |
+| Optional: scan-only cross-references (no text layer) | [xref-zh-rescan.md](references/xref-zh-rescan.md) | `scripts/ocr_cache.py`, `scripts/char_ocr.py`, `scripts/xref_ocr.py`, `scripts/render_links.py`, `scripts/render_targets.py` |
+| Optional: invisible OCR text-layer repair | [detailed-rules.md](references/detailed-rules.md), [verification-and-cases.md](references/verification-and-cases.md) | `scripts/fix_ocr.py` |
+| Case lessons & staged pipelines | [detailed-pipeline.md](references/detailed-pipeline.md), [ode-lessons.md](references/ode-lessons.md), [pde-lessons.md](references/pde-lessons.md) | `references/size_census.py`, `references/toc_zoom.py`, `references/shift_probe.py`, `references/render_range.py` |
 
-**行内 x 定位必须用字符级 bbox**。只靠「全角 1.0 / ASCII 0.55」宽度插值，ASCII 密集行
-（`(定理 7.1)`、`Goursat 定理(参见命题 19.1)`）会偏 1~2 个字符，框只到 `7.` 而丢掉 `1)`。
-RapidOCR 要 **同时** 传 `return_word_box=True` 和 `return_single_char_box=True`，
-只传后者 `word_results` 为空；返回的四点框换算 pt 后精确到字。缓存里存
-「去空白文本」与 chars 的逐字对齐，检索也改在去空白文本上做，索引直接就是 chars 下标。
+---
 
-**中文书的两条词形坑**：
+## 1. Triage & Route Selection
 
-- **定义点与引用写法不同**：本书例题标题是 `例题 11.1`，正文引用写 `例 11.1`。
-  必须归一（`例题→例`），否则 11 条 `例` 引用全部 no-target。
-- **同编号候选里取「最早出现」**。OCR 会把正文提及句也判成行首标题：
-  `定理 8.3的一个推论是…`、`命题3.4的一个直接应用是:`、`定理 35.1 是一个颇具…`。
-  按 `(page, y)` 最小取定义点即可全部排除，比"像不像标题"打分稳健。
+1. **Folder screening**: run `references/bm_quality.py <dir>` to flag candidate issues (`EMPTY`, `page-top`, `dirty-title`, `sparse`, `flat`, `nonmono`, `oor`, `number-hierarchy`, `repeated-y`). Flags set inspection priority only — `needs-review` is never a pass, and `nonmono`/`top`/`oor` cannot be dismissed or blindly edited without checking the printed TOC and actual body landings (Rule 24 in [detailed-rules.md](references/detailed-rules.md)). Never judge bookmark quality from page-label presence.
+2. **Protect sound existing outlines**: compare printed TOC coverage, order, and hierarchy plus sampled body landings across front matter, chapters, subsections, exercises, and appendices. If an existing outline is complete and accurate and the user did not ask to rebuild it, skip untouched. Record physical-to-printed folio mappings per segment (missing scan leaves shift offsets).
+3. **Choose the route**:
+   - **Reliable text layer & readable TOC**: cache page text/positions, build the TOC whitelist, and locate headings (`references/heading_scan.py` or `scripts/bm_locate.py locate`).
+   - **Complete structure, inaccurate landings**: preserve verified tree structure and re-anchor landings (`references/reanchor.py`).
+   - **Missing/corrupt outline or partial text layer**: rebuild from the printed TOC; render suspicious pages and run external OCR rather than trusting defective embedded text layers.
+   - **Pure scan (no text layer)**: render/OCR only the TOC and needed target pages (`references/scanned-bookmark-guide.md`); keep OCR outside the PDF unless text-layer modification was requested. Pass `-Dpi`, `-LangCode`, and `-Words` to `references/winocr.ps1` and rebuild rows with `scripts/ocr_rows.py`.
+   - **Optional tasks (explicit user request ONLY)**: never modify the invisible OCR text layer or add in-text cross-reference links unless explicitly requested.
 
-**原书笔误不许猜**。本书 p36/p39 引 `定理 3.1`、p72 引 `命题 8.3`，但第 3 章只有
-命题 3.1–3.5 与定理 3.2/3.3，第 8 章只有命题 8.1/8.2 —— 目标不存在，一律跳过并在
-报告里列 `no-target`。按"最近的同号条目"猜连就是篡改。
+## 2. Reader Page Labels (Routine Bookmark Check)
 
-**验收口径**（本书 405 页 / 220 条）：
+Whenever processing a book's bookmarks, inspect reader page labels routinely: preserve accurate existing labels, or create/fix them to match actual printed folios across every segment (front-matter Roman numerals, unnumbered leaves, missing scan pages, repeated Roman ranges). Page labels affect reader navigation only, not page content or physical page count. Write candidate labels to a copy via `references/page_labels_candidate.py` from a source-verified segment plan (never guesses folios; never writes in place). See [references/page-label-guide.md](references/page-label-guide.md).
 
-- `audit` 220/220：矩形压住的行文本含该编号，且目标行确实有该定义点。
-- 目视 `render_links.py` 19 张拼版逐格看框是否盖住整段编号（含末位与右括号）。
-- 目视 `render_targets.py` 抽 1/8 看跳转落点，红线下方第一行必须是对应标题。
-- 结构对比：页数、书签树 `==`、逐页图像 sha256 全一致，只有 `links` 从 0 变 220。
+## 3. Subagent Collaboration
 
-## 中文劣质 OCR 扫描件（--lang zh）
+For batches or complex books, parallelize across books or split single-book duties cleanly (TOC transcription vs. body/folio verification vs. independent candidate inspection) with disjoint output files. Subagents must judge from source page images rather than trusting candidate metadata, and must **never write concurrently to the same PDF** — only the coordinator backs up and writes back after full acceptance.
 
-`scripts/xref_links.py --lang zh` 面向 Epson 扫描 + 劣质 OCR。识别
-`定理/定义/引理/命题/推论/例/习题/注` 与二/三段号，`（1.2)` 公式号、`N.N 节`。
-《101 泛函分析》254 页实测最终 **190 条链接、audit 190/190**；以下是把首版 74 条
-补到 190 条的关键（每一条都是漏检根源，不要回退）：
+## 4. Execution, Coordinate Calibration & Acceptance
 
-- **标题扫描用原始 OCR 行，不用 `zh_vlines()` 聚合行**。同一物理行的标题与后续正文
-  常被拆成两个 y 相差 <1pt 的 line；聚合后出现 `对内积空间 H 中两个元 定理 1.2.2...`
-  这种倒序文本，`^定理` 判定会漏掉标题。结果类标题左边距默认放宽到
-  `--x0-max-zh 150`（"注" 类标题 x≈131）。
-- **触发词只看词尾是类型词**：`见例` / `证明由引理` / `使用定理` / `勾股定理`
-  都覆盖；旧版要求整词恰为 `引导词+类型词`，漏掉大量多引导词和人名前缀。
-  类型词与编号黏成一个词（`定理1.2.3`）也要能从词尾拆出编号。
-- **编号片段最多取三段，且单数字片段也占一段**。否则 `定理 2．2、2，0 是...`
-  会把尾随 `，0` 吃成第四段，整号失效。尾随乱码（`1.6上`、`1.3.2(ii)`）取头部编号即可。
-- **`zh_num()` 先纠形、再把非数字非分隔符全换成空格**。旧版保留未知字符，
-  `1.1.6)` 的末段变成 `6)` 导致整号失效，是最大的漏检源。
-  内建 OCR 数字映射：`L→1, 詵/上/生→4, &/}/該→3, 之/刀→2, G→6, 与→5`。
-- **同号多候选要用"像不像标题"打分后再按页距选**；否则 `定理 3 該 2 说明...`
-  这类正文句会被误当标题目标（真标题是 `定理 ： }.3．2`）。
-- **附录字母号（B.5 / G.11）audit 要按 (字母, 数字) 复核**。OCR 把 `G.11` 读成
-  `G.II`，纯数字串比对会误报；`II` 与 `11` 视为同一号。
-- **公式号 `(N.M)` 几乎总是被 OCR 拆成多词**：`利用等式` + `（` + `4` + `．` +
-  `17` + `）`。旧版只认整词 `(4.17)`，全书 57 处引用只连到 3 处；新版整词与拆词
-  都认，并把右边缘定义点中把 `1.4` 整体读成 `L4` 的形式特判为 `1.4`。
-- `N.N 节` 同样要认拆词 `1` + `．` + `4` + `节`；整词 `1.4节` 也认。
-  词级矩形稳定，直接连（旧版一律 `unreliable-rect` 跳过是过度保守）。
+1. **Printed TOC whitelist**: preserve original titles, numbering, order, and hierarchy; include front-matter items (preface, translator's preface, contents page itself) even if omitted from the printed TOC. For bilingual or multi-volume omnibus PDFs, map each volume/language's TOC and page range separately.
+2. **Diagnose & locate**: run `scripts/bm_locate.py diagnose` to classify an existing outline (`page-top` / negative `y` / wrong page segment / pointing at TOC / noisy digits), then locate targets with `scripts/bm_locate.py locate` (pass `--rows` for scans; per-entry `offset` for multi-volume books). Exclude running headers, in-text citations, and TOC pages; if a scanned leaf is missing, anchor to the first surviving page of that section and report it explicitly.
+3. **Coordinate semantics & two-probe calibration (critical)**:
+   - `set_toc` page numbers are 1-based; **`y` / `to.y` always means points down from the page top** (PyMuPDF converts to PDF native coordinates internally — never subtract from page height a second time). Always populate `{'kind': LINK_GOTO, 'to': Point(x, y), 'zoom': 0.0}`.
+   - Calibrate `landing = k * input + b` with two distinct probes reading **raw `/XYZ`** destinations (`view_top = crop.y1 - top`) and assert `|k| ≈ 1`. **Never treat `get_toc()` read-back `to.y` as independent evidence** (it is circular and carries a fixed shift when `cropbox.y0 != mediabox.y0`, Rule 27). On rotated pages (`rotation != 0`), calibration degenerates (`k = 0`) — reject and report those pages separately instead of guessing a formula.
+   - Distinguish two separate questions: (Q1) raw `/XYZ` back-calculation proves only `written == planned`; (Q2) proving `planned == actual heading top` requires text-layer comparison below the landing or full tile-sheet visual inspection. **Pure scans have 0/n automatic Q2 coverage and must never be reported as "automatically verified"** — report `manual acceptance passed (auto Q2 evidence 0/n)` only after inspecting all contact-sheet tiles.
+4. **Candidate visual review**: run `references/ink_audit.py` with page-appropriate `--x0`/`--x1`/`--tilex1` (`--every 1`), and generate contact sheets from **raw `/XYZ`** via `references/landing_audit.py --sheet` (never draw red lines from intermediate planning JSON). Visually inspect 100% of tiles on the first pass; after local edits, use `scripts/bm_locate.py chunks --a old --b new` to re-inspect only changed chunks.
+5. **Safe write-back & four-tier verdict**: verify the original PDF hash has not changed, create a byte-verified backup without overwriting prior backups, write back, and re-verify via:
+   ```bash
+   python references/verify_writeback.py --new <written.pdf> --orig <backup.pdf> --items <items.json> --sheet <sheet_dir> [--manual-review <review.json>]
+   ```
+   Verdicts are strictly: `FAIL` (hard failure), `INCOMPLETE` (missing `--orig`/`--items` or any `UNVERIFIED` facet), `AUTO-PASS` (auto layer green without full manual review JSON), and `PASS` (auto layer green **and** `--manual-review` covers 100% of entries with valid `reviewed == total` and `method`).
+   - Content integrity (`references/pdf_integrity.py`) compares geometry, content streams (raw + decoded), text layer, word coordinates, images, fonts, vectors, links (URLs/targets/named dests), annotations, and widgets (`CONTENT_DIFF` = fail, `RECOMPRESSED` = decoded match, `UNVERIFIED` = exit 2, never treated as equal). Report passing integrity honestly as "no per-page facet diffs observed" (does not inspect JS actions or widget appearance streams; never use xref IDs as comparison keys).
+6. **Two-line reporting**: report automated evidence (integrity, Q1 `x/n`, Q2 `y/n`, any `UNVERIFIED`) and manual visual review (`n/n`, method, date) on separate lines; never conflate candidate status with written-back status.
 
-详见 `references/detailed-rules.md` 规则 31、`references/bookmark-tools-guide.md`
-中文小节与 `references/verification-and-cases.md` 案例。
+## 5. Optional: Clickable In-Text Cross-References
 
-## 修正劣质 OCR 的 invisible 文本层（可选任务）
+**Trigger ONLY on explicit user request.**
 
-**触发条件：仅当用户明确要求"修 OCR / 改文字层 / 让编号可搜索 / 能复制正确"，
-或明确要求做正文交叉引用且必须先修文本层时才做；否则一律不碰 PDF 内文字层。**
-书签任务本身不自动触发本任务——扫描件做书签时把 OCR 放在 PDF 外面
-（ROUTE P-IMG）即可，见"先判断怎么做"。这是与"正文交叉引用跳转"并列的可选任务。
+- **Default includes bibliography citations** (`[12]`, grouped citations): confirm bibliography page range and numbering scope (`--bibliography-map` when needed; exclude math intervals/subscripts and external-book references).
+- **Searchable PDFs (`scripts/xref_links.py`)**: `scan` -> `build --dry-run` -> `build --apply` (writes to a copy by default) -> `audit` (`--marks` renders red verification boxes). Link border style (`--link-border hidden|red`, default `hidden`) can also be toggled cleanly on existing PDFs via `scripts/xref_link_border.py`.
+  - Distinguish headings by typographical form (`Theorem 12.` with trailing period + left margin + `--ymin` header exclusion), not fake OCR fonts. Check numbering `scope` (global vs. per-proposition `cor. 2 to prop. 5`); disambiguate bare `N.N` (section) vs. `ex. N.N` (exercise); exclude TOC/index pages via `--skip-pages`; skip plural non-references (`EXERCISES`, `Remarks`).
+  - See [references/xref-scanned-supplement.md](references/xref-scanned-supplement.md) (and `scripts/xref_rudin.py` for Rudin *Functional Analysis* 2nd ed. 433p) for numbered-prefix headings (`1.34 Theorem`), local `(1)` equations, and shifted legacy boxes.
+  - See [references/xref-zh-rescan.md](references/xref-zh-rescan.md) for Chinese scans (`winocr.ps1 -Words -Dpi` + `xref_ocr.py scan-words` + `xref_links.py --lang zh`: raw OCR lines instead of merged `zh_vlines()`, `--x0-max-zh 150`, suffix-based type triggers, 3-segment max numbers, OCR digit maps, appendix letter-number pairs `G.II == G.11`, split formula tokens `（4．17）` and `1．4 节`).
+- **Zero-text-layer pure scans (do NOT insert an invisible text layer just for linking)**: inserting ~400k text tokens + `garbage=3` hangs for 10+ minutes. Instead write `/Link` directly from cached OCR + character-level bounding boxes:
+  1. `scripts/ocr_cache.py --pdf b.pdf --cache ocr.pkl` (resumable line-level OCR cache)
+  2. `scripts/xref_ocr.py scan --cache ocr.pkl` (`index.json`, `report.json`, `skipped.json`)
+  3. `scripts/char_ocr.py --pages <ref_pages>` (RapidOCR with **both** `return_word_box=True` and `return_single_char_box=True`)
+  4. `scripts/xref_ocr.py scan` (uses `char.pkl` for exact character boxes)
+  5. `scripts/xref_ocr.py build --pdf b.pdf --out c.pdf --dy 10`
+  6. `scripts/xref_ocr.py audit` + `scripts/render_links.py` + `scripts/render_targets.py`
+  - Normalize Chinese aliases (`例题` -> `例`), pick earliest `(page, y)` occurrence for duplicate candidates, and **never guess targets for original-book typos** (log as `no-target`).
 
-交叉引用/搜索依赖文本层，但劣质 OCR 把编号写成 `1.2．1`（全角点）、
-`I.I.IO`（字母替身）、附录 `B.I`（罗马数字）。`scripts/fix_ocr.py` 按确认过的
-清单把错误编号字符级抹掉、原位重写标准编号（render_mode=3，肉眼不可见）。
+## 6. Optional: Invisible OCR Text-Layer Repair (`scripts/fix_ocr.py`)
 
-- **扫描件文本层是 `3 Tr`（invisible），图像才是肉眼所见**；redact 必须
-  `images=fitz.PDF_REDACT_IMAGE_NONE`，否则底图擦出白洞；插入文本必须
-  `render_mode=3`，否则页面冒出可见错版字；矩形取 `get_text('rawdict')` 的
-  **char bbox**，不是 span/行 bbox。
-- **redaction 会删除与修正矩形相交的 `/Link` 注释**（实测掉 1 条），写回前必须
-  备份全库链接、redact 后原样重建；否则交叉引用会静默丢链。
-- **附录 B/C/D/E/F/G 的字母号不可当 OCR 错误**：`B.I=B.1` 不是 `8.1`、
-  `G.II=G.11` 不是 `6.2`；罗马数字 `II` 要按"两个 1"拼，不是罗马计数 2。
-- **判不准不猜**：只写标题行；吞点字符（`4．L10`=4.1.10 的 L、`1.上2` 的上）
-  第一批跳过；第二批必须**逐条渲染底图放大核对**后才能写回。
-- **第二批吞点字符映射（《101 泛函分析》40 条逐页核对）**：
-  `L` 多为 `1` 并吞掉小数点（`2∙L10`=2.1.10），有时是正文 `L²/L¹` 首字符
-  （`1.3．6L2`=1.3.6、`2．5．4LI`=2.5.4）；`上/生→4`、`&/}/之/刀→3/3/2/2`、
-  `与→5`、`」/』/]→1`、`I` 夹在数字段中→1、`G` 夹在数字段中→6
-  （附录开头的 B/G 仍是字母）。
-- **尾随正文字符保留**：误吞字符若是正文首字（如 `4，2．1上` 的"上"来自"上述"、
-  `C[0,1]上` 被读成 `00，1]上`），`fixed` 要把它保留（写 `4.2.1上`、
-  `C[0,1]上`），不能删掉文本层里的正文字符。
-- **编号被拆到独立文本行**：若 OCR 把 `例 4.1.5` 的编号写成独立行、类型词后
-  只剩正文（p155），只修该行可见字符，不要凭猜测重排结构；搜索仍能命中独立行编号。
-- 《101 泛函分析》第一批写回 **324 条**（309 普通 + 15 附录）、第二批 **40 条**
-  （吞点/歧义字符），verify 324/324 + 40/40，底图逐页哈希一致、逐像素渲染相同，
-  190 链接 + 57 书签不变、交叉引用 audit 仍 190/190。
-- 用法：`fix_ocr.py apply --pdf book.pdf --candidates fix.json --out fixed.pdf`
-  然后 `fix_ocr.py verify --pdf fixed.pdf --candidates fix.json`。
-  候选清单由项目内的 `ocr_fix_candidates.py` 生成后**人工确认**，不可直接套纠形表；
-  吞点候选用 `ocr_batch2_prepare.py` 渲染 contact sheet 逐条核对，再由
-  `ocr_batch2_makefix.py` 生成确认清单。
+**Trigger ONLY when explicitly requested** (or required as a prerequisite for requested cross-references). Bookmarking alone never needs OCR text-layer edits — keep OCR external.
 
-### 工作流决策：劣质 OCR 扫描书，先修 OCR 还是先做书签
-- **两者几乎正交**：书签落点只依赖扫描图像/目录页视觉解析，不依赖文字层；
-  OCR 修正只改 `3 Tr` 不可见文本层，不碰图像。实测《101》57 条书签在 OCR
-  修正前后完全一致。所以**只做书签时不要先修 OCR**——多花时间，书签质量不涨。
-- **交叉引用才依赖文本层**：若还要做正文交叉引用/让编号可搜索，OCR 修正是
-  必需前置。此时"先修 OCR"能多得一项能力且质量不降，但速度不会更快；
-  修正范围应限定在书签/交叉引用实际用到的标题行与引用编号，不要全书盲修。
-- **推荐顺序（实测可行）**：先做书签并锁定质量 → 再修 OCR（备份链接/书签）→
-  最后加交叉引用。修 OCR 放在书签之后也不返工，只要写回时重建链接；
-  这样先交付书签，再把 OCR 修正作为独立可回退步骤。
-- 一句话判据：**「要书签」→直接做；「要书签+交叉引用」→先修 OCR 是质量不降的
-  加分项，不是提速项**。不能兼得的是速度，能保证的是质量持平且多一项能力。
+- Use `images=fitz.PDF_REDACT_IMAGE_NONE` when redacting and `render_mode=3` (invisible) when reinserting at `get_text('rawdict')` **character bboxes**.
+- **Back up and restore all `/Link` annotations** across redaction (redacting intersecting rects silently deletes links).
+- Never misclassify appendix letter numbers (`B.I` = `B.1`, `G.II` = `G.11`); preserve trailing body characters swallowed into OCR numbers (`4.2.1上`); require manual zoomed contact-sheet verification for ambiguous swallowed-dot glyphs before applying.
+- **Recommended multi-task order**: finalize bookmarks first -> repair OCR text layer (preserving bookmarks & links) -> build cross-references.
+- CLI: `fix_ocr.py apply --pdf book.pdf --candidates fix.json --out fixed.pdf` -> `fix_ocr.py verify --pdf fixed.pdf --candidates fix.json`.
 
-## 按需查阅
+---
 
-- [工程工具与候选生成器](references/bookmark-tools-guide.md)：工具清单、输入格式、写入边界与使用方法。
-- [偏微分方程实战经验](references/pde-lessons.md)：目录版本不一致、用户要求页码对齐、旋转页面与图像核验。
-- [常微分方程实战经验](references/ode-lessons.md)：书前内容、无页码目录、同名页眉和页顶书签的处理边界。
+## 7. Bundled Resources
 
-- [精度规则与常见误判](references/detailed-rules.md)：坐标变换、页眉、OCR、页码标签及审计盲区。旧的单点 shift 经验有反例，以两探针实测为准。
-- [分阶段处理与扫描案例](references/detailed-pipeline.md)：诊断、OCR、精修及中文扫描教材实例。
-- [中文目录与扫描路线](references/routes-chinese-and-scan.md)：目录转录、脏文字层、目标页定位和中文案例。
-- [英文目录与快速路线](references/routes-english-and-fast.md)：英文书、纯扫描、重锚和排版识别案例。
-- [验收、页码标签与实战记录](references/verification-and-cases.md)：读回、无损写入、视觉验收和 2026-10-28 表示论文件夹经验。
-- [页码标签核对](references/page-label-guide.md)：阅读器页码标签的分段方案、候选写入与验收边界；页码标签是书签任务的常规核对项。
+### Scripts (`scripts/`)
+- `scripts/bm_locate.py` — `diagnose` existing outline, `locate` TOC entries (`--rows` for scans), and `chunks` contact-sheet diff.
+- `scripts/bookmark_candidate.py` — two-probe raw-`/XYZ` calibrated candidate bookmark writer.
+- `scripts/ocr_rows.py` — rebuild reading lines from `winocr.ps1 -Words` dumps.
+- `scripts/xref_links.py` — in-text cross-reference `scan` / `build` / `audit` (English & `--lang zh`).
+- `scripts/xref_bibliography.py` — bibliography citation matching and target mapping helper.
+- `scripts/xref_link_border.py` — toggle internal link borders (`red` / `hidden`) without rewriting page content.
+- `scripts/xref_word_scan.py` — word-level cross-reference candidate scanner.
+- `scripts/xref_rudin.py` — calibrated cross-reference pipeline for Rudin *Functional Analysis* (2nd ed., 433p).
+- `scripts/ocr_cache.py` — resumable line-level RapidOCR cache builder for scan-only PDFs.
+- `scripts/char_ocr.py` — character-level bounding box OCR for exact link rectangles.
+- `scripts/xref_ocr.py` — direct `/Link` builder and auditor for scan-only PDFs (`scan` / `scan-words` / `build` / `audit`).
+- `scripts/fix_ocr.py` — character-level invisible OCR text-layer `apply` / `verify` (preserves images and links).
+- `scripts/render_links.py` — contact sheets showing red `/Link` source rectangles.
+- `scripts/render_targets.py` — contact sheets showing red landing lines at jump destinations.
 
-上述详细资料保留了历史流程与案例；其中的工具路径以本技能目录为根。案例数字、路径和参数应结合当前书实际核对，不要机械套用。
+### Reference Guides (`references/*.md` & `winocr.ps1`)
+- `references/bookmark-tools-guide.md`, `references/detailed-rules.md`, `references/detailed-pipeline.md`, `references/page-label-guide.md`, `references/scanned-bookmark-guide.md`, `references/scanned-ocr-pipeline.md`, `references/routes-chinese-and-scan.md`, `references/routes-english-and-fast.md`, `references/verification-and-cases.md`, `references/ode-lessons.md`, `references/pde-lessons.md`, `references/xref-scanned-supplement.md`, `references/xref-zh-rescan.md`, `references/winocr.ps1`.
+
+### Reference Audit, Label & Template Scripts (`references/*.py`) & Tests (`tests/`)
+- **Core audit & verification**: `references/bm_quality.py`, `references/landing_audit.py`, `references/pdf_integrity.py`, `references/verify_writeback.py`, `references/ink_audit.py`, `references/heading_scan.py`, `references/reanchor.py`, `references/page_labels_candidate.py`, `references/label_folio_check.py`, `references/folio_runs.py`, `references/shift_probe.py`, `references/size_census.py`, `references/toc_zoom.py`, `references/render_range.py`, `references/scan_toc_data.py`.
+- **Route templates & diagnostic helpers** (adapt parameters to the target book): `references/cn_build.py`, `references/cn_verify.py`, `references/crop_reanchor.py`, `references/dirtytext_build.py`, `references/pureimage_build.py`, `references/scan_build.py`, `references/scan_verify.py`, `references/routeP_cn_lihong.py`, `references/routeP_schiff.py`, `references/inkband.py`, `references/missdiag.py`, `references/sheet.py`, `references/verify_r.py`.
+- **Unit tests**: `tests/test_bookmark_tools.py` (`python -W error -m unittest discover -s tests -v`).

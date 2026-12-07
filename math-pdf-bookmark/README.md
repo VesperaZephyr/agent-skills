@@ -1,130 +1,89 @@
 # 数学 PDF 批量精确书签 / math-pdf-bookmark
 
-给大文件夹的数学 PDF 加**精确、可点击**的书签——跳转到标题的 y 坐标，而不是页面顶端。
-处理两类藏书：有文字层的 PDF（目录需从 span 几何解析），以及纯扫描件（需先 OCR：批量
-做不可见文字层；单本精修则把 OCR dump 放在 PDF **外面**，即 ROUTE P-IMG）。还能设置
-PDF 页标签，让阅读器页码等于印刷 folio；并可审计/重做"只跳页顶、扁平、缺条、标题脏"
-的旧书签。已在数论 / 拓扑 / 代数学 / 分析学等 **1000+ PDF** 上验证。
+给数学 PDF（单本或整个文件夹）添加、审计或修复**精确、可点击**的书签——跳转到标题的精确 `y` 坐标而非页顶，并同步校准阅读器页码标签使其等于原书印刷页码；在用户明确要求时，还支持为含文字层或纯扫描 PDF 添加正文交叉引用跳转，以及字符级修复劣质不可见 OCR 文字层。
 
-> 平台无关 Agent Skill：以 `SKILL.md` 为准，`README.md` 仅供人读。
+> 平台无关 Agent Skill：以英文主文件 [SKILL.md](SKILL.md) 为准，`README.md` 供人快速查阅。
 
 ## 快速试用
 
-从 [GitHub](https://github.com/VesperaZephyr/agent-skills/tree/main/math-pdf-bookmark) 下载本仓库，把整个 `math-pdf-bookmark/` 放进助手的技能目录，使 `SKILL.md`、`scripts/` 和 `references/` 保持相对位置。也可以让助手读取这份 `SKILL.md`。使用技能时提供本地 PDF 路径，并说明要处理书签、阅读器页码还是正文引用。
+将整个 `math-pdf-bookmark/` 目录放入 Agent 的技能目录，保持 `SKILL.md`、`scripts/`、`references/`、`tests/` 相对位置不变，使用时提供本地 PDF 路径并说明要处理书签、阅读器页码还是正文引用：
 
-> 使用 $math-pdf-bookmark，给这本扫描版数学书的正文补上定理、节和公式跳转，保留现有书签。链接显示细红框，先输出一份 PDF 副本。
+> 使用 `$math-pdf-bookmark`，给这本扫描版数学书的正文补上定理、节和公式跳转，保留现有书签。链接显示细红框，先输出一份 PDF 副本。
 
-有 PyMuPDF 的环境也可以直接切换已有内部链接的边框。在技能目录执行：
+已有内部链接的 PDF 可直接切换边框样式（不重写正文图像与文字层）：
 
 ```powershell
 python scripts/xref_link_border.py --pdf book.pdf --out book-red-links.pdf --link-border red
 ```
 
-将 `red` 改成 `hidden` 可隐藏边框。通用补链工具 `xref_links.py build` 也提供该选项，新增链接默认无边框。
-
-在一份 433 页的 Rudin《Functional Analysis》扫描版中，专用流程新增 1,149 条跳转，校正 839 条旧链接，保留 110 条书签。可按[英文扫描本补链指南](references/xref-scanned-supplement.md)了解局部公式编号的消歧、旧链接落点修正和验收方法。`xref_rudin.py` 适用于指南所述扫描版本。
+将 `red` 改为 `hidden` 可隐藏边框。通用补链工具 `xref_links.py build` 也提供 `--link-border`，默认无边框。
 
 ## 能力总览
 
 | 能力 | 说明 |
 |---|---|
-| 分类诊断 | 先分文字层 / 扫描件 / 图像目录书，再选路线 |
-| 批量 OCR | 给纯扫描件加不可见文字层（批量、可续跑） |
-| 书签生成 | 从文字层 span 或印刷目录重建多层精确书签树 |
-| 精确落点 | 跳到标题 y 坐标，而非页顶 |
-| 页标签 | 让阅读器页码 == 原书印刷页码；候选副本用 `page_labels_candidate.py` 写入经原书核对的分段方案 |
-| 质量复审 | 找"页顶式/扁平/缺条/脏标题"并重做 |
-| 可选：修 OCR 文字层 | 用户明确要求才做；字符级修正劣质扫描件的不可见文本层，不动底图 |
-| 可选：正文交叉引用 | 用户明确要求才做；把 "cf. 14.4" 等引用做成可点击跳转 |
-| 可选：零文字层扫描件交叉引用 | 不插文本层，用 OCR 缓存 + 字符级 bbox 直接写 `/Link`（`ocr_cache.py` → `char_ocr.py` → `xref_ocr.py`） |
+| 分类诊断 | 先按文字层 / 扫描件 / 图像目录书分型，再选路线 |
+| 书签生成与精确落点 | 从文字层 span 或印刷目录重建多层书签，两探针读原始 `/XYZ` 标定落到标题上沿 |
+| 页码标签 | 常规核对阅读器页码，候选副本用 `page_labels_candidate.py` 写入经原书核对的分段方案 |
+| 质量复审与无损验收 | `bm_quality.py` 筛查异常，`verify_writeback.py` 分自动层/人工层出四档结论（`PASS`/`AUTO-PASS`/`INCOMPLETE`/`FAIL`） |
+| 可选：修 OCR 文字层 | 用户明确要求才做；字符级修正劣质扫描件的不可见文本层（`render_mode=3`），保护底图与链接 |
+| 可选：正文交叉引用 | 用户明确要求才做；覆盖定理/节/公式与参考文献 `[12]`，支持英/中文扫描件及零文字层直接写 `/Link` |
 
 ## 核心纪律（不可让步）
 
-- 书签必须落到**标题 y 坐标**；只跳到页顶视为未完成。
-- 印刷目录是**白名单**：不得把正文/习题/公式误当条目录入。
-- 页码用原书 folio 校验，不靠"估计偏移"。
+- 书签必须落到**标题 `y` 坐标**；只跳页顶视为未完成。
+- 印刷目录是**白名单**；页码须对照原书 folio 实测分段。
 - 单本精修的 OCR dump 放在 PDF **外面**（ROUTE P-IMG），不污染原文件。
-- 改完必须用 `landing_audit.py` 从原始 `/XYZ` 反算落点核对标题，不能只读 `get_toc` 的回读值
-  （它通常只是写入值的另一种表示，属循环验证；crop/media 不一致时还带固定偏移），也不能只看条数。
-- **两问要分清**：反算落点只证明"写入 = 计划"；"计划压对了标题"必须另有证据
-  （文字层比对或逐格拼版目视）。扫描件没有文字层，只能逐格看，不许报"自动验证通过"。
-- **两层验收不许合并**：`verify_writeback.py` 把"自动化检查"与"人工验收"分栏输出；
-  自动层完整通过只给 `AUTO-PASS`，`PASS` 必须附 `--manual-review` 的全量验收记录。
-  缺 `--orig` / `--items` 或有 `UNVERIFIED` 一律 `INCOMPLETE`，不得报 PASS。
-- **"无损"要说明范围**：`pdf_integrity.py` 逐页比几何/内容流/文字层/逐词坐标/图像/字体/矢量/
-  链接（含网址）/注释/控件（含字段值）；读取失败的 facet 记 `UNVERIFIED`（exit 2），
-  不当作"两侧都空=相等"。通过只能说"逐页 facet 未见差异"，不能说"所有交互均无损"。
-  只比图像流不够；旋转页不套公式，标定退化即拒绝写入。
+- 落点必须用 `landing_audit.py` 从原始 `/XYZ` 反算，绝不拿 `get_toc()` 回读值作独立证据；区分「写入=计划」与「计划压对标题」两问，纯扫描件不得报"自动验证通过"。
+- `verify_writeback.py` 必须同时给 `--orig`、`--items` 与全量 `--manual-review` 才可判 `PASS`；`pdf_integrity.py` 遇 `UNVERIFIED`（exit 2）绝不视作相等。
 
 ## 目录结构
 
-生成与定位类脚本在 `scripts/`（`bookmark_candidate.py`、`bm_locate.py`、`ocr_rows.py`、`xref_links.py`、`xref_ocr.py`、`ocr_cache.py`、`char_ocr.py`、`fix_ocr.py`、`render_links.py`、`render_targets.py`），
-审计与构建脚本历史地放在 `references/`：
-
 ```text
 math-pdf-bookmark/
-├── SKILL.md
+├── SKILL.md                         英文技能主文件（含快速路由与完整资源索引）
+├── README.md                        中文说明
 ├── scripts/
-│   ├── bookmark_candidate.py  候选书签生成（两探针读原始 /XYZ 标定）
-│   ├── bm_locate.py           写回前：locate 定位 / diagnose 旧树分型 / chunks 拼版比对
-│   ├── ocr_rows.py            OCR 词级 dump 重组成行
-│   ├── xref_links.py          正文交叉引用（有文字层）：scan / build / audit
-│   ├── xref_ocr.py            正文交叉引用（零文字层扫描件）：直接写 /Link
-│   ├── ocr_cache.py           整书行级 OCR 缓存（RapidOCR，可续跑）
-│   ├── char_ocr.py            引用页字符级 bbox（链接框精确到字）
-│   ├── fix_ocr.py             劣质 OCR 文本层修正：apply / verify
-│   ├── render_links.py        链接源位置拼版（红框须压住整段编号）
-│   └── render_targets.py      跳转目标拼版（红线下方第一行须是对应标题）
-└── references/
-    ├── bm_quality.py            书签质量复审
-    ├── cn_build.py / cn_verify.py   中文书书签构建 / 校验
-    ├── dirtytext_build.py       脏文字层构建
-    ├── pureimage_build.py       纯图像扫描件构建
-    ├── scan_build.py / scan_verify.py / scan_toc_data.py  扫描件构建/校验/目录数据
-    ├── reanchor.py / crop_reanchor.py   重锚 / 裁切重锚
-    ├── heading_scan.py / ink_audit.py / inkband.py   标题扫描 / 墨迹审计 / 墨带
-    ├── landing_audit.py         落点真值审计（读原始 /XYZ；分口径/目标两问，报覆盖范围）
-    ├── pdf_integrity.py         内容完整性比对（几何/内容流/文字层/图像/字体/矢量…）
-    ├── verify_writeback.py      一键写回验收（自动层 + 人工层，PASS/AUTO-PASS/INCOMPLETE/FAIL）
-    ├── label_folio_check.py     标签-页码核对（另有 .bak_20261011 备份）
-    ├── page_labels_candidate.py 页码标签候选写入（经原书核对的分段方案 → 只写副本）
-    ├── folio_runs.py / shift_probe.py   页码段 / 偏移探测
-    ├── size_census.py / toc_zoom.py     字号普查 / 目录放大
-    ├── routeP_schiff.py / routeP_cn_lihong.py   ROUTE P 模板（Schiff / 李红）
-    ├── missdiag.py / render_range.py / verify_r.py / sheet.py   缺漏诊断/范围渲染/校验/表格
-    ├── winocr.ps1               WinRT OCR 回退
-    └── *.md 说明文档            bookmark-tools-guide / detailed-pipeline / detailed-rules / page-label-guide / scanned-bookmark-guide / scanned-ocr-pipeline / routes-chinese-and-scan / routes-english-and-fast / verification-and-cases / ode-lessons / pde-lessons
+│   ├── bm_locate.py                 旧树分型 diagnose / 定位 locate / 拼版差分 chunks
+│   ├── bookmark_candidate.py        候选书签生成（两探针读原始 /XYZ 标定）
+│   ├── ocr_rows.py                  OCR 词级 dump 重组成行
+│   ├── xref_links.py                正文交叉引用（有文字层，含 --lang zh）：scan / build / audit
+│   ├── xref_bibliography.py         参考文献编号映射与引用匹配辅助
+│   ├── xref_link_border.py          切换已有链接边框样式（red / hidden）
+│   ├── xref_word_scan.py            词级交叉引用候选扫描
+│   ├── xref_rudin.py                Rudin《Functional Analysis》2nd ed. (433p) 专用补链工具
+│   ├── ocr_cache.py                 整书行级 OCR 缓存（RapidOCR，可续跑）
+│   ├── char_ocr.py                  引用页字符级 bbox（链接框精确到字）
+│   ├── xref_ocr.py                  零文字层扫描件直接写 /Link
+│   ├── fix_ocr.py                   劣质不可见 OCR 文本层字符级修正：apply / verify
+│   ├── render_links.py              链接源位置红框拼版图
+│   └── render_targets.py            跳转目标红线拼版图
+├── references/
+│   ├── bm_quality.py                文件夹书签质量筛查（argparse CLI）
+│   ├── landing_audit.py             原始 /XYZ 落点真值审计与拼版生成
+│   ├── pdf_integrity.py             逐页多 facet 内容完整性比对
+│   ├── verify_writeback.py          一键写回四档验收（自动层 + 人工层）
+│   ├── heading_scan.py / ink_audit.py / reanchor.py / page_labels_candidate.py / label_folio_check.py / folio_runs.py / shift_probe.py / size_census.py / toc_zoom.py / render_range.py / scan_toc_data.py
+│   ├── 路线模板与案例辅助脚本         cn_build / cn_verify / crop_reanchor / dirtytext_build / pureimage_build / scan_build / scan_verify / routeP_cn_lihong / routeP_schiff / inkband / missdiag / sheet / verify_r
+│   ├── winocr.ps1                   Windows WinRT OCR 回退脚本
+│   └── *.md 说明文档                bookmark-tools-guide / detailed-rules / detailed-pipeline / page-label-guide / scanned-bookmark-guide / scanned-ocr-pipeline / routes-chinese-and-scan / routes-english-and-fast / verification-and-cases / ode-lessons / pde-lessons / xref-scanned-supplement / xref-zh-rescan
+└── tests/
+    └── test_bookmark_tools.py       全脚本编译、--help、脱敏路径与核心功能回归测试
 ```
 
-> 注意：`SKILL.md` 正文提到的 `diag.py` / `build_t1.py` / `verify.py` / `recover_empties.py`
-> 属于历史管线名，未随包提供；随包的是上表 `references/` 下的工具集。另有一个
-> `label_folio_check.py.bak_20261011` 是遗留备份，可清理。
+## 运行单元测试
 
-## 脚本参考（按功能分组）
-
-| 分组 | 主要脚本 | 用途 |
-|---|---|---|
-| 诊断/分类 | `missdiag.py`、`size_census.py`、`inkband.py` | 判断藏书类型与可疑区域 |
-| 文字层路线 | `heading_scan.py`、`dirtytext_build.py`、`toc_zoom.py` | 解析 span 几何、清理脏 OCR |
-| 扫描件路线 | `scan_build.py`、`scan_toc_data.py`、`pureimage_build.py`、`scan_verify.py` | 扫描件 OCR + 书签 |
-| 重锚/精修 | `reanchor.py`、`crop_reanchor.py`、`shift_probe.py` | 修正整本偏移、裁切重锚 |
-| 质量与验收 | `bm_quality.py`、`landing_audit.py`、`pdf_integrity.py`、`verify_writeback.py`、`verify_r.py`、`ink_audit.py`、`render_range.py` | 复审、**落点真值审计**、**内容完整性比对**、**一键验收**、校验、渲染对照 |
-| ROUTE P 模板 | `routeP_schiff.py`、`routeP_cn_lihong.py`、`folio_runs.py` | 按已知模板批量落条 |
-| 中文书 | `cn_build.py`、`cn_verify.py`、`label_folio_check.py` | 中文扫描教科书专项 |
-| 页码标签 | `page_labels_candidate.py`、`label_folio_check.py`、`folio_runs.py` | 定分段、核对印刷页码、写候选标签副本 |
-| OCR 回退 | `winocr.ps1` | RapidOCR 不可用时用 WinRT |
+```bash
+python -W error -m unittest discover -s math-pdf-bookmark/tests -v
+```
 
 ## 安装与调用
 
-仓库内 `math-pdf-bookmark/` 即本技能目录。注册为 Agent 的 skill，或让 Agent 先读
-`math-pdf-bookmark/SKILL.md`；支持 `$skill` 语法时用 `$math-pdf-bookmark`。
-
 ```text
-使用 $math-pdf-bookmark 给 F:/.../分析学 这个文件夹的 PDF 加精确书签，
+使用 $math-pdf-bookmark 给 <books_dir>/analysis 这个文件夹的 PDF 加精确书签，
 逐本跳到标题位置，并核对印刷页码。
 ```
 
 ## 边界
 
-书签忠实提取原书**正式目录**；误抓正文/习题/公式视为失败。纯扫描件无目录页时，
-需按技能内的 ROUTE P-IMG 流程做定点 OCR，不能凭空编号。
+书签忠实提取原书**正式目录**；误抓正文/习题/公式视为失败。纯扫描件无目录页时按 ROUTE P-IMG 定点 OCR，不能凭空编号。

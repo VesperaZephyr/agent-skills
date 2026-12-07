@@ -124,9 +124,9 @@ Conway `{1,'r',2},{16,'D',1},{410,'a',1}` 三份现存标签都按此读）。
 阿拉伯段＋罗马段一起给，并把出版商已有标签并排打出来供人工核对（只读，不落盘）。
 
 ## 无损写入路径（中文文件名必读）
-`shutil.copy2(SRC, "C:/Users/asus/_x_tmp.pdf")`（ASCII 路径，避开 fitz 的路径编码坑和跨盘
+`shutil.copy2(SRC, "./_work/_x_tmp.pdf")`（ASCII 路径，避开 fitz 的路径编码坑和跨盘
 WinError 17）→ `set_toc` / `set_page_labels` → `doc.saveIncr()` → `shutil.move(tmp, SRC)`。
-写前先 `shutil.copy2` 到 `F:/大学/数字资源/数学/_bm_rerun_backup/<相对路径>/<name>_pre1.pdf`。
+写前先 `shutil.copy2` 到 `./_bm_backup/<相对路径>/<name>_pre1.pdf`。
 写完必须 `fitz.open(SRC).get_toc(simple=False)` 复验条数、dest、页数不变。
 
 ⚠️ **三件写回时的硬坑（Lang 实测，每一条都会静默写坏）**：
@@ -182,8 +182,8 @@ WinError 17）→ `set_toc` / `set_page_labels` → `doc.saveIncr()` → `shutil
 - **`get_toc()` 默认 `simple=True` 只给 3 元组**（没有 dest），所以"看起来这本书没有 y"；
   验 y 一律 `get_toc(simple=False)`，行是 `[lv, title, page, dest]`（page 在 `r[2]`，`dest['to']` 是 Point，
   ⚠️ `to` 是 Point 不是 dict，别写 `to['page']`）。
-- **共享工具的默认输出落在用户主目录**：`ink_audit.py` → `C:/Users/asus/_ink_audit.txt` + `_ink_audit_sheet_*.png`，
-  `shift_probe.py` → `_shiftprobe.txt`。**每轮收尾 `ls C:/Users/asus | grep '^_'` 必须为空**：
+- **共享工具的默认输出落在用户主目录**：`ink_audit.py` → `./_work/_ink_audit.txt` + `_ink_audit_sheet_*.png`，
+  `shift_probe.py` → `_shiftprobe.txt`。**每轮收尾 `ls ./_work | grep '^_'` 必须为空**：
   报告 `.txt` 移进 `_工作产物/<书>/` 并改成自说明的文件名（例：`_旧树ink_audit-12条页眉锚全PASS.txt`
   ——它就是硬规则 11"ink 审计分不清页眉与标题"的证据），截图与 contact sheet 直接删。
 - **⚠️ 大字号标题的 bbox 顶 ≠ 墨顶（`ink_audit` rule 7）**：42–47 pt 章号 / 23.5 pt 粗体大写标题，
@@ -220,13 +220,13 @@ WinError 17）→ `set_toc` / `set_page_labels` → `doc.saveIncr()` → `shutil
 ## 环境差异（Qoder 侧与旧 WorkBuddy 文档不一致，实测为准）
 - Bash **可以**启动 PowerShell：`powershell -NoProfile -ExecutionPolicy Bypass -File winocr.ps1 ...` 正常。
 - F: 盘删除并不慢（实测 0.058 s），但**仍需**先备份、仍**不许**碰 `_bm_rerun_backup`；
-  工程产物归到 `F:/大学/数字资源/数学/_工作产物/`（`ocr/` 存 OCR dump，报告 CSV 同级）。
+  工程产物归到 `./sample_books/_工作产物/`（`ocr/` 存 OCR dump，报告 CSV 同级）。
 - **精品单本的归档单位是"一本书一个目录"**：`_工作产物/<书名>/` 放 ①专用脚本 ②那份**人眼转录的
   条目表**（`_cw_toc.py` / `_lh_build.py` 里的 `E` 表——丢了就要重新盯目录页，比丢 OCR 更贵）
   ③最终 locate/verify 报告 ④旧书签清单（`_old_*.txt`，证明"重做前是什么样"）。
   **contact sheet、页面截图、行级 dump 一律不归档**——它们从 PDF 几秒就能重生成，留着只是占地方。
 - **通用工具（`reanchor / verify_r / sheet / missdiag / bm_quality / inkband / cn_* / routeP_* / scan_*`）
-  只在 skill 的 `references/` 存一份**；`C:/Users/asus/` 里的工作副本做完就删，
+  只在 skill 的 `references/` 存一份**；`./_work/` 里的工作副本做完就删，
   换书时从 references 复制成 `_<书>_xxx.py` 再改顶部常量。
 - 删任何"看起来是中间产物"的 PDF 副本前，先用 fitz 比 **TOC＋page labels＋页数**和库内原件是否一致
   （例：`_narasimhan_tmp.pdf` 26 MB 就是这样核对后才确认是上一轮写回忘了删的副本）。
@@ -261,7 +261,7 @@ WinError 17）→ `set_toc` / `set_page_labels` → `doc.saveIncr()` → `shutil
 - 《群的表示和特征标》405 页：印刷目录 36 项，一级结构；候选审计 36/36。
 - 《模表示论讲义_cde三角》13 页：36 项，L1 15 / L2 21；候选审计 36/36；5 处目录页码偏差逐条留档。
 - 《表示论入门_Muke》49 页：25 项，L1 2 / L2 23；候选审计 25/25；修正旧树 4 条早一物理页，原 3 段 PageLabels 保持。
-- 三份候选均以正文标题为落点，人工审完 8 张拼版。相关转录、定位、校准、ink 与差异文件在 F:/大学/数字资源/数学/_工作产物/ 对应书名目录；目前只有冯克勤教材的原件已写回。
+- 三份候选均以正文标题为落点，人工审完 8 张拼版。相关转录、定位、校准、ink 与差异文件在 ./sample_books/_工作产物/ 对应书名目录；目前只有冯克勤教材的原件已写回。
 
 ## 事故复盘：坐标口径翻反，530 条全错而自检「全对」（2026-11-19，《实分析中的反例》）
 

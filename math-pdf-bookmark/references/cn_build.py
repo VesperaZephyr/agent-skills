@@ -27,6 +27,11 @@ TEMPLATE (Phase 6, 中文教科书扫描本).  Re-point for every new book befor
 Then check the heading signatures (find_section's h/x0/y gates, find_chapter's band)
 against THIS book's probe dump before trusting a single MISS=0.
 """
+import sys
+if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
+    print((__doc__ or __file__).strip())
+    sys.exit(0)
+
 import re, sys, os, shutil, difflib
 import fitz
 
@@ -34,19 +39,19 @@ sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
 DPI = 200
 SC = 72.0 / DPI
-SRC = (r"F:/大学/数字资源/数学/分析学/复分析/"
+SRC = (r"./sample_books/complex_analysis/"
        r"101复变函数 (王晓光).pdf")
-OLD = r"C:/Users/asus/_w101_oldtoc.txt"
-REPORT = r"C:/Users/asus/_w101_locate.txt"
-TMP = r"C:/Users/asus/_w101_tmp.pdf"
-BAK = (r"F:/大学/数字资源/数学/_bm_rerun_backup/复分析/"
+OLD = r"./_work/_w101_oldtoc.txt"
+REPORT = r"./_work/_w101_locate.txt"
+TMP = r"./_work/_w101_tmp.pdf"
+BAK = (r"./_bm_backup/复分析/"
        r"101复变函数 (王晓光)_pre1.pdf")
 K = 16
 
 # ----------------------------------------------------------------- OCR dump
 def load():
     pages, cur = {}, None
-    for fn in (r"C:/Users/asus/_w101_ocr_a.txt", r"C:/Users/asus/_w101_ocr_b.txt"):
+    for fn in (r"./_work/_w101_ocr_a.txt", r"./_work/_w101_ocr_b.txt"):
         for raw in open(fn, encoding='utf-8-sig', errors='ignore'):
             l = raw.rstrip("\n")
             if l.startswith('#####'):

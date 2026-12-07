@@ -3,8 +3,13 @@
 
 Usage: python _missdiag.py <pdf> <report.txt> [max_cases]
 """
+import sys
+if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
+    print((__doc__ or __file__).strip())
+    sys.exit(0)
+
 import fitz, os, re, sys
-sys.path.insert(0, r"C:/Users/asus")
+sys.path.insert(0, r"./_work")
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 from _reanchor import page_lines, probes, clean, nz, body_size
 
@@ -41,7 +46,7 @@ for lvl, p, t in rows[:maxn]:
         for ln in heads[:6]:
             out.append("      *BIG* y=%-6.1f x=%-6.1f sz=%-4.1f b=%d %r"
                        % (ln[0], ln[1], ln[2], ln[3], clean(ln[4])[:66]))
-op = os.path.join(r"C:/Users/asus", "_missdiag_" + os.path.basename(rep))
+op = os.path.join(r"./_work", "_missdiag_" + os.path.basename(rep))
 with open(op, "w", encoding="utf-8") as fh:
     fh.write("\n".join(out) + "\n")
 print("wrote", len(out), "lines ->", op)

@@ -14,6 +14,11 @@
 真 folio 天然满足这个递推（每页恰一个、逐页加一），而 `Part II`、章节号、
 脚注号这类误抓的 token 会打断递推 → 不会形成 ≥3 页的游程。
 """
+import sys
+if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
+    print((__doc__ or __file__).strip())
+    sys.exit(0)
+
 import re
 import sys
 from collections import Counter

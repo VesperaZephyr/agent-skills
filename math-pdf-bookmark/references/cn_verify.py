@@ -8,21 +8,26 @@ C) ink       : per entry, dark pixels in [y+2, y+16] (the heading itself) and
                white in [y-14, y-2] (the gap above it)
 D) sheets    : contact sheets of the anchored crops, 12 per page, labelled #idx p/y
 
-Writes C:/Users/asus/_w101_verify.txt and C:/Users/asus/_w101_sheet_NN.png
+Writes ./_work/_w101_verify.txt and ./_work/_w101_sheet_NN.png
 
 TEMPLATE (Phase 6 acceptance).  Re-point SRC / OUT / the crop+sheet prefixes, and the
 OCR dump used by part B's folio audit.  D is the part you must actually LOOK at:
 read every sheet with the Read tool -- crop filenames have to be unique per entry or
 PyMuPDF's image cache makes all sheets show the same picture.
 """
+import sys
+if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
+    print((__doc__ or __file__).strip())
+    sys.exit(0)
+
 import os, re, sys, glob
 import fitz
 import numpy as np
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
-SRC = (r"F:/大学/数字资源/数学/分析学/复分析/"
+SRC = (r"./sample_books/complex_analysis/"
        r"101复变函数 (王晓光).pdf")
-OUT = r"C:/Users/asus/_w101_verify.txt"
+OUT = r"./_work/_w101_verify.txt"
 DPI = 200
 SC = 72.0 / DPI
 K = 16
@@ -51,7 +56,7 @@ def to_alpha(n):
 
 def load_folios():
     f, cur = {}, None
-    for fn in (r"C:/Users/asus/_w101_ocr_a.txt", r"C:/Users/asus/_w101_ocr_b.txt"):
+    for fn in (r"./_work/_w101_ocr_a.txt", r"./_work/_w101_ocr_b.txt"):
         for raw in open(fn, encoding='utf-8-sig', errors='ignore'):
             l = raw.rstrip("\n")
             if l.startswith('#####'):
@@ -173,12 +178,12 @@ def main():
         fh.write("  INK #%d p%d y=%s ink=%s gap=%s | %s\n" % f)
 
     fh.write("\n=== D. contact sheets ===\n")
-    for old in glob.glob(r"C:/Users/asus/_w101_sheet_*.png"):
+    for old in glob.glob(r"./_work/_w101_sheet_*.png"):
         os.remove(old)
     rows = 12
     per = 6
     sheet, idx = 0, 0
-    tmp = r"C:/Users/asus/_w101_crop.png"
+    tmp = r"./_work/_w101_crop.png"
     cur_sheet = None
     sheet_rows = []
     crops = []
@@ -193,8 +198,8 @@ def main():
             op.insert_text((8, yy + 36), "p%d" % pp, fontsize=7)
             op.insert_text((8, yy + 46), "%.0f" % yv, fontsize=7)
             yy += 66
-        pdfp = r"C:/Users/asus/_w101_sheet_%02d.pdf" % num
-        pngp = r"C:/Users/asus/_w101_sheet_%02d.png" % num
+        pdfp = r"./_work/_w101_sheet_%02d.pdf" % num
+        pngp = r"./_work/_w101_sheet_%02d.png" % num
         out.save(pdfp)
         out.close()
         s = fitz.open(pdfp)
@@ -207,7 +212,7 @@ def main():
         pg = d[p - 1]
         r = fitz.Rect(24, max(0, y - 16), pg.rect.width - 24, y + 24)
         pix = pg.get_pixmap(matrix=fitz.Matrix(1.6, 1.6), clip=r)
-        f = r"C:/Users/asus/_w101_crop_%04d.png" % (i + 1)
+        f = r"./_work/_w101_crop_%04d.png" % (i + 1)
         pix.save(f)
         crops.append(f)
         sheet_rows.append((i + 1, p, round(y, 1), f, 0))

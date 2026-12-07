@@ -16,17 +16,22 @@ Heading geometry (measured, not guessed):
 Usage:  python _sch_build.py            dry run -> _sch_build.txt
         python _sch_build.py --write    back up + set_toc
 """
+import sys
+if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
+    print((__doc__ or __file__).strip())
+    sys.exit(0)
+
 import fitz, os, re, shutil, sys
 
-sys.path.insert(0, r"C:/Users/asus")
+sys.path.insert(0, r"./_work")
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 try:                                   # working copy imports the engine as _reanchor
     from _reanchor import page_lines, clean, nz, score, next_bak, TMP
 except ImportError:                    # this references/ copy
     from reanchor import page_lines, clean, nz, score, next_bak, TMP
 
-SRC = r"F:/大学/数字资源/数学/分析学/复分析/Topics in Complex Analysis (Joel L. Schiff).pdf"
-REP = r"C:/Users/asus/_sch_build.txt"
+SRC = r"./sample_books/topics in Complex Analysis (Joel L. Schiff).pdf"
+REP = r"./_work/_sch_build.txt"
 TOCP = [13, 14, 15, 16]          # physical pages of the printed Contents
 K = 16                          # arabic folio + K = physical page (ch.1 folio 1 -> p17)
 WIN_LO, WIN_HI = -1, 3          # search window around the expected page

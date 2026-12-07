@@ -19,6 +19,11 @@ Usage: fill SRC / E / K / OVERRIDE, then
     python dirtytext_build.py           # dry run -> report, read every line
     python dirtytext_build.py --write   # only if MISS == 0 and nonmono == 0
 """
+import sys
+if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
+    print((__doc__ or __file__).strip())
+    sys.exit(0)
+
 import os
 import re
 import shutil
@@ -31,10 +36,10 @@ try:
 except Exception:
     pass
 
-SRC = u"F:/path/to/book.pdf"
-REPORT = r"C:/Users/asus/_loc.txt"
-TMP = r"C:/Users/asus/_tmp.pdf"
-BAKDIR = u"F:/path/_bm_rerun_backup/subdir"
+SRC = u"./sample_books/book.pdf"
+REPORT = r"./_work/_loc.txt"
+TMP = r"./_work/_tmp.pdf"
+BAKDIR = u"./_bm_backup/subdir"
 K = 10                      # physical(1-based) = printed + K
 WRITE = "--write" in sys.argv
 

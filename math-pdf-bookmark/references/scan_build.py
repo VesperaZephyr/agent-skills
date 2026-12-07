@@ -11,6 +11,11 @@ Usage:
     python _cw_bm.py audit      # running-head folio audit (validates K)
     python _cw_bm.py write      # write bookmarks (+ page labels) into the PDF
 """
+import sys
+if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
+    print((__doc__ or __file__).strip())
+    sys.exit(0)
+
 import os, re, shutil, sys, difflib
 import fitz
 
@@ -19,18 +24,18 @@ try:
 except Exception:
     pass
 
-SRC   = r"F:/大学/数字资源/数学/分析学/复分析/Conway/GTM159 Functions of One Complex Variable Vol II (J.B.Conway).pdf"
-OCRA  = r"C:/Users/asus/_cw_ocr_a.txt"
-OCRB  = r"C:/Users/asus/_cw_ocr_b.txt"
-PNGD  = r"C:/Users/asus/_cw_r72"
+SRC   = r"./sample_books/conway_gtm159 Functions of One Complex Variable Vol II (J.B.Conway).pdf"
+OCRA  = r"./_work/_cw_ocr_a.txt"
+OCRB  = r"./_work/_cw_ocr_b.txt"
+PNGD  = r"./_work/_cw_r72"
 K     = 15                      # physical(1-based) = printed + K
 DPI   = 72                      # render DPI; px -> pt factor = 72/DPI = 1
 SC    = 72.0 / DPI
 WRITE = len(sys.argv) > 1 and sys.argv[1] == 'write'
 AUDIT = len(sys.argv) > 1 and sys.argv[1] == 'audit'
-BACKUP = r"F:/大学/数字资源/数学/_bm_rerun_backup/分析学/复分析/Conway"
+BACKUP = r"./_bm_backup/分析学/复分析/Conway"
 
-sys.path.insert(0, r"C:/Users/asus")
+sys.path.insert(0, r"./_work")
 from _cw_toc import build_toc, K as KT
 assert K == KT, "K mismatch between _cw_toc.py and this script"
 
@@ -247,7 +252,7 @@ def apply_bookmarks(out):
     base = os.path.basename(SRC).replace('.pdf', '_pre1.pdf')
     bk = os.path.join(BACKUP, base)
     if not os.path.exists(bk): shutil.copy2(SRC, bk)
-    tmp = r"C:/Users/asus/_cw_tmp.pdf"
+    tmp = r"./_work/_cw_tmp.pdf"
     shutil.copy2(SRC, tmp)
     doc = fitz.open(tmp)
     doc.set_toc(toc)

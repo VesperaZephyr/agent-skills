@@ -40,6 +40,11 @@ Pipeline
    and the three bookkeeping proofs (title hygiene / label == printed folio /
    numbering holes) -- see label_folio_check.py.
 """
+import sys
+if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
+    print((__doc__ or __file__).strip())
+    sys.exit(0)
+
 import io
 import os
 import re
@@ -53,13 +58,13 @@ try:
 except Exception:
     pass
 
-SRC = u"F:/path/to/book.pdf"
-OCR = [r"C:/Users/asus/_ocr_a.txt", r"C:/Users/asus/_ocr_b.txt"]
+SRC = u"./sample_books/book.pdf"
+OCR = [r"./_work/_ocr_a.txt", r"./_work/_ocr_b.txt"]
 DPI = 228.0                   # NATIVE render dpi of the dump, measured
 SC = 72.0 / DPI
-REPORT = r"C:/Users/asus/_loc.txt"
-TMP = r"C:/Users/asus/_tmp.pdf"
-BAKDIR = u"F:/path/_bm_rerun_backup/subdir"
+REPORT = r"./_work/_loc.txt"
+TMP = r"./_work/_tmp.pdf"
+BAKDIR = u"./_bm_backup/subdir"
 K = 12                        # physical(1-based) = printed + K
 TOC_PAGES = (10, 11, 12)      # the printed Contents itself -> never a match target
 X_MARGIN = (18.0, 450.0)      # pt: text block, measured -- see rule 1 in the docstring

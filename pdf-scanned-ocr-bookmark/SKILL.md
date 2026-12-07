@@ -59,7 +59,7 @@ Also dump a sidecar `.txt` (`===== PAGE n =====` + text) for TOC parsing.
 - Do NOT overwrite the original until the run reports 0 `__OCR_ERROR__`.
 
 ## 3. Rebuild bookmarks from the text layer
-Once the PDF has a text layer, use the normal mathtranslation bookmark workflow:
+Once the PDF has a text layer, use the [math-pdf-bookmark](../math-pdf-bookmark/SKILL.md) workflow (for heading-exact landings, raw-`/XYZ` calibration, and page labels):
 1. Dump the sidecar / `page.get_text()` to find the 目录 / CONTENTS page(s).
 2. Determine the **printed -> PDF page offset**: read the running header/footer
    number on a few body pages, compute `pdf - printed` (usually constant; if it

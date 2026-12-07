@@ -20,6 +20,11 @@ you then use SC = 72/300 on boxes measured at 228 every y is off by a factor of
 1.31 -- "looks right, whole book is wrong".  Also note `get_images()` may list a
 small logo/decoration first; pick the image whose aspect ratio matches the page.
 """
+import sys
+if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
+    print((__doc__ or __file__).strip())
+    sys.exit(0)
+
 import os
 import sys
 

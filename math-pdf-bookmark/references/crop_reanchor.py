@@ -19,6 +19,11 @@ Stages (run in order; --write is the only mutating step):
 RE-POINT THESE CONSTANTS PER BOOK: SRC, WORK, K_BODY_START(only for labels), and the
 label ranges in do_labels().  Everything else is generic.
 """
+import sys
+if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
+    print((__doc__ or __file__).strip())
+    sys.exit(0)
+
 import io
 import os
 import re
@@ -28,10 +33,10 @@ import sys
 
 import fitz
 
-SRC = (u"F:/大学/数字资源/数学/代数学/高等代数/北大高代/"
+SRC = (u"./sample_books/linear_algebra/"
        u"高等代数 第六版 (北京大学数学系前代数小组编,王萼芳,石生明,王立中).pdf")
-WORK = r"C:/Users/asus/_cropfix"          # png/ ocr.txt meta.txt new.tsv reports
-WINOCR = u"F:/大学/数字资源/数学/分析学/_build/winocr.ps1"
+WORK = r"./_work/_cropfix"          # png/ ocr.txt meta.txt new.tsv reports
+WINOCR = u"<skill_dir>/references/winocr.ps1"
 DPI = 200.0
 SC = 72.0 / DPI
 ISC = 4.0                                  # ink measurement dpi = 288

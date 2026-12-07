@@ -19,6 +19,11 @@ sentence that happens to contain the same words:
 accept at score >= 3.0.  A probe list is tried in order:
   full title -> title with the leading number stripped -> first N words.
 """
+import sys
+if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
+    print((__doc__ or __file__).strip())
+    sys.exit(0)
+
 import fitz, os, re, sys, shutil, difflib, statistics, unicodedata
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
@@ -26,8 +31,8 @@ sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 WIN = 2          # page window for sections
 WIN_CH = 3       # window for level-1 items
 ACCEPT = 3.0
-BAKROOT = r"F:/大学/数字资源/数学/_bm_rerun_backup"
-TMP = r"C:/Users/asus/_reanchor_tmp.pdf"
+BAKROOT = r"./_bm_backup"
+TMP = r"./_work/_reanchor_tmp.pdf"
 
 CTRL = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ufffd]')
 # A leading number is only stripped when it is really a section number:
@@ -360,7 +365,7 @@ def left_margin(doc):
 
 
 def next_bak(path):
-    rel = os.path.relpath(path, r"F:/大学/数字资源/数学")
+    rel = os.path.relpath(path, r"./sample_books")
     d = os.path.join(BAKROOT, os.path.dirname(rel))
     os.makedirs(d, exist_ok=True)
     stem = os.path.splitext(os.path.basename(rel))[0]
@@ -374,7 +379,7 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     src = args[0]
     write = '--write' in sys.argv
-    rep = r"C:/Users/asus/_reanchor_%s.txt" % re.sub(r'\W+', '', os.path.basename(src))[:24]
+    rep = r"./_work/_reanchor_%s.txt" % re.sub(r'\W+', '', os.path.basename(src))[:24]
     if '--report' in sys.argv:
         rep = sys.argv[sys.argv.index('--report') + 1]
     doc = fitz.open(src)
