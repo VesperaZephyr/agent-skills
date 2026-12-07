@@ -153,6 +153,15 @@ PHYS_SUBJECT_MARKERS = (
     "理想气体", "简谐", "驻波", "霍尔", "洛伦兹", "玻尔", "普朗克", "德布罗意",
 )
 
+# 计算机 / 工科系统类的强特征词 (408 四科通用). 命中 >= 3 个不同词判为 cs:
+# 数学科目专属的直译微动词与外文人名音译检查不应套在算法 / 系统讲义上.
+CS_SUBJECT_MARKERS = (
+    "时间复杂度", "空间复杂度", "算法", "数据结构", "二叉树", "散列表", "哈夫曼",
+    "进程", "线程", "信号量", "死锁", "页面置换", "虚拟内存", "inode", "文件描述符",
+    "Cache", "指令流水线", "寻址方式", "补码", "浮点数", "总线", "中断",
+    "路由", "拥塞控制", "滑动窗口", "子网掩码", "数据链路层", "传输层", "TCP", "UDP",
+)
+
 SOURCE_RE = re.compile(r"教材|作业|试卷|真题|课件|变式|仿|卷|学年|习题|\bP\.?\s*\d+|\b\d{4}--\d{4}\b")
 LABEL_RE = re.compile(r"\\label\{([^}]+)\}")
 REF_RE = re.compile(r"\\(?:c|C)?ref\{([^}]+)\}|\\eqref\{([^}]+)\}|\\pageref\{([^}]+)\}")
@@ -209,12 +218,15 @@ class Auditor(object):
         self.subject = self._detect_subject()
 
     def _detect_subject(self):
-        """判定科目: 显式 --subject 优先, 否则按 PHYS_SUBJECT_MARKERS 自动识别."""
+        """判定科目: 显式 --subject 优先, 否则按物理 / 计算机强特征词自动识别."""
         want = (self.subject_arg or "auto").strip().lower()
         if want != "auto":
             return want
-        hits = sum(1 for w in PHYS_SUBJECT_MARKERS if w in self.body)
-        return "physics" if hits >= 3 else "math"
+        cs_hits = sum(1 for w in CS_SUBJECT_MARKERS if w in self.body)
+        phys_hits = sum(1 for w in PHYS_SUBJECT_MARKERS if w in self.body)
+        if cs_hits >= 3 and cs_hits >= phys_hits:
+            return "cs"
+        return "physics" if phys_hits >= 3 else "math"
 
     def line_of(self, pos):
         """绝对偏移量 -> 行号."""
@@ -540,13 +552,38 @@ class Auditor(object):
             if n:
                 self.add("INFO", "fullwidth-ideographic-comma",
                          "正文出现顿号「%s」%d 次 (规范允许中文并列词语中保留)" % (ch, n))
-        n = self.body.count('"')
+        # Program-language string delimiters and inline verbatim are literal data.
+        prose = re.sub(
+            r"\\begin\{(verbatim\*?|lstlisting|minted)\}[\s\S]*?\\end\{\1\}"
+            r"|\\verb\*?(?P<delimiter>[^\sA-Za-z])[^\r\n]*?(?P=delimiter)",
+            "", self.body,
+        )
+        n = prose.count('"')
         if n:
             self.add("ERROR", "ascii-quote",
                      "正文出现 ASCII 双引号 %d 处, XeLaTeX 中文下会都排成右引号" % n)
         n = len(re.findall(r"\*\*", self.body))
         if n:
             self.add("ERROR", "markdown-bold", "正文出现 Markdown 加粗标记 %d 处" % n)
+        # 剥离数学环境与 verbatim (等长替换为占位符以保留精确行号) 后检查标点前置空格与裸 Unicode µ
+        def _mask_span(m):
+            return "".join("\n" if ch == "\n" else "X" for ch in m.group(0))
+
+        prose_masked = re.sub(
+            r"\\begin\{(?:verbatim\*?|lstlisting|minted|equation\*?|align\*?|alignat\*?|gather\*?|multline\*?|flalign\*?|tikzpicture|tabularx?)\}[\s\S]*?"
+            r"\\end\{(?:verbatim\*?|lstlisting|minted|equation\*?|align\*?|alignat\*?|gather\*?|multline\*?|flalign\*?|tikzpicture|tabularx?)\}"
+            r"|\\verb\*?(?P<delimiter>[^\sA-Za-z])[^\r\n]*?(?P=delimiter)"
+            r"|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|\$\$[\s\S]*?\$\$|\$(?:\\.|[^$\\\n])*\$",
+            _mask_span, self.body,
+        )
+        sp_hits = [self.bl(m.start()) for m in re.finditer(r"(?:''|\)|[\u4e00-\u9fff])[ \t]+[,.;:?!]", prose_masked)]
+        if sp_hits:
+            self.add("WARN", "space-before-punct",
+                     "标点前出现多余空格 %d 处 (行 %s)" % (len(sp_hits), sp_hits[:8]))
+        micro_hits = list(re.finditer(r"[\u00b5\u03bc]", prose_masked))
+        if micro_hits:
+            self.add("WARN", "unicode-micro",
+                     "正文非数学区出现裸 Unicode 微符号 %d 处 (建议改用 $\\mu\\mathrm{...}$)" % len(micro_hits))
 
     def check_layout(self):
         # 斜杠误写分两类, 严宽不同:
@@ -641,6 +678,58 @@ class Auditor(object):
             if re.search(r"本讲义|知识点整理|以下|本章|编写", m.group(1)):
                 self.add("WARN", "title-meta",
                          "章节标题含编纂说明体: %s" % m.group(1), m.start())
+
+        # 页眉是否与定制标题同步 (如考研讲义仍残留「期末复习」)
+        t_pos = self.preamble.find(r"\title{")
+        if t_pos >= 0:
+            t_groups = self.brace_groups(self.preamble, t_pos + len(r"\title") - 0)
+            title_txt = t_groups[0] if t_groups else ""
+            if title_txt and "[课程名]" not in title_txt and "期末复习" not in title_txt:
+                if "期末复习" in re.findall(r"\\fancyhead[^\n]*", self.preamble).__repr__():
+                    self.add("WARN", "stale-header",
+                             "\\title 已定制但 \\fancyhead 仍残留「期末复习」, 请同步修改左右页眉")
+
+        # method 框体完整性与防缩进错位
+        for s, e in self.env_ranges("method"):
+            _, after_opt = self.optional_arg(self.code, s + len(r"\begin{method}"))
+            blk = self.code[after_opt:e - len(r"\end{method}")]
+            stripped = re.sub(r"^\s*(?:\\label\{[^}]*\}\s*)*", "", blk)
+            ln = self.line_of(s)
+            if stripped.startswith(r"\begin{enumerate}"):
+                self.add("WARN", "method-structure",
+                         "第 %d 行 method 框开头直接接 enumerate (会与标题同行错位), 请先写 \\textbf{适用特征}: ..." % ln, s)
+            elif "适用特征" not in blk or "常见变形" not in blk:
+                missing = [k for k in ("适用特征", "常见变形") if k not in blk]
+                self.add("WARN", "method-structure",
+                         "第 %d 行 method 框缺少 %s (按 spec §1.2 应含「适用特征 + 步骤 + 常见变形」)" % (ln, "与".join(missing)), s)
+
+        # tasks 列宽与选项宽度匹配
+        for m in re.finditer(r"\\begin\{tasks\}\((\d+)\)([\s\S]*?)\\end\{tasks\}", self.body):
+            cols = int(m.group(1))
+            opts = [o.strip() for o in re.split(r"\\task\b", m.group(2))[1:]]
+            max_len = 0
+            for o in opts:
+                plain = re.sub(r"\$[^$]*\$|\\[a-zA-Z]+\s*|\{|\}|\\,", "", o)
+                max_len = max(max_len, len(plain.strip()))
+            if (cols >= 4 and max_len > 12) or (cols == 2 and max_len > 28):
+                self.add("WARN", "tasks-cramped",
+                         "第 %d 行 tasks(%d) 最长选项约 %d 字符, 建议改用更少列数以免多行挤碎" %
+                         (self.bl(m.start()), cols, max_len), self.body_start + m.start())
+
+        # 题干中的 I. II. III. 组合项未用 enumerate
+        for name in PROBLEM_ENVS:
+            for s, e in self.env_ranges(name):
+                blk = self.code[s:e]
+                if "I." in blk and "II." in blk and r"\begin{enumerate}" not in blk:
+                    self.add("WARN", "bare-roman-items",
+                             "第 %d 行 %s 含 I./II. 组合项但未使用 \\begin{enumerate}[I.], 排印会黏连成一行" %
+                             (self.line_of(s), name), s)
+
+        # 连续 keyconclusion 堆叠无正文过渡
+        for m in re.finditer(r"\\end\{keyconclusion\}\s*\\begin\{keyconclusion\}", self.body):
+            self.add("WARN", "consecutive-boxes",
+                     "第 %d 行连续堆叠两块 keyconclusion 且中间无正文过渡" % self.bl(m.start()),
+                     self.body_start + m.start())
 
     def check_voice(self):
         """直陈文体基准 (references/lecture_notes_voice.md §9): 词面只定位, 达标靠连读一章."""
@@ -761,6 +850,33 @@ class Auditor(object):
         self.stats["vector_figures"] = len(re.findall(r"\\begin\{(?:figure|geofig)\}", self.body))
         self.stats["voice_hits"] = stats
 
+        # 分章密度检查: 防止第 1-2 章精写而后续多子节章退化成轻量草稿
+        for idx, m in enumerate(sec_matches):
+            if not m.group(0).startswith(r"\section{"):
+                continue
+            title = m.group(1)
+            if re.search(r"必背|手册|目录", title):
+                continue
+            nxt_start = sec_matches[idx + 1].start() if idx + 1 < len(sec_matches) else len(self.body)
+            chunk = self.body[m.end():nxt_start]
+            subsecs = len(re.findall(r"\\subsection\{", chunk))
+            if subsecs >= 3:
+                probs_n = len(re.findall(r"\\begin\{(?:example|exercise)\}", chunk))
+                kc_n = len(re.findall(r"\\begin\{keyconclusion\}", chunk))
+                if probs_n < 2 or kc_n == 0:
+                    self.add("WARN", "chapter-density",
+                             "第 %d 行章「%s」含 %d 个小节但仅 %d 题 / %d 核心结论, 疑似未展开的轻量草稿" %
+                             (self.bl(m.start()), title, subsecs, probs_n, kc_n), self.body_start + m.start())
+
+        total_probs = self.stats["env_counts"].get("example", 0) + self.stats["env_counts"].get("exercise", 0)
+        if total_probs >= 5 and self.stats["boxed"] == 0:
+            self.add("INFO", "boxed-missing",
+                     "全书共 %d 题但未见 \\boxed{}, 关键最终答案建议加框突出" % total_probs)
+        tasks_n = len(re.findall(r"\\begin\{tasks\}", self.body))
+        if self.subject == "cs" and total_probs >= 10 and tasks_n == total_probs:
+            self.add("INFO", "cs-problem-mix",
+                     "全书 %d 题全部带 tasks 选项, 未见非选择综合应用大题, 请核对大题分值覆盖" % total_probs)
+
         # 数学/推导英文直译微动词与机翻腔检查 (全科目 WARN)
         calque_hits = 0
         for pat, advice in PROSE_CALQUE_PATTERNS:
@@ -878,9 +994,9 @@ def main():
     ap.add_argument("--quiet", action="store_true", help="只输出汇总与 ERROR/WARN")
     ap.add_argument("--eol", choices=("crlf", "lf", "any"), default="crlf",
                     help="期望的行尾格式 (默认 crlf; Linux 项目可用 lf)")
-    ap.add_argument("--subject", choices=("auto", "math", "physics", "chemistry"),
+    ap.add_argument("--subject", choices=("auto", "math", "physics", "chemistry", "cs"),
                     default="auto",
-                    help="科目, 决定斜杠比值记号等规则宽严 (默认 auto 自动识别)")
+                    help="科目, 决定斜杠比值记号、数学直译微动词与人名音译等规则宽严 (默认 auto 自动识别)")
     args = ap.parse_args()
     if not Path(args.tex).is_file():
         raise SystemExit("文件不存在: %s" % args.tex)

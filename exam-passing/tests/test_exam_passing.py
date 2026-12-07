@@ -63,6 +63,55 @@ class ExamPassingTests(unittest.TestCase):
             self.assertEqual(stats["eponymous_transliterations"], 0)
             self.assertFalse(any(i.code == "eponymous-transliteration" for i in issues))
 
+    def test_audit_auto_detects_cs_subject(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tex = Path(tmp) / "cs_notes.tex"
+            tex.write_bytes(
+                (
+                    "\\documentclass{article}\r\n"
+                    "\\begin{document}\r\n"
+                    "该算法的时间复杂度为 $O(n\\log n)$, 散列表用链地址法解决冲突.\r\n"
+                    "进程与线程共享虚拟内存空间, 信号量用于同步与互斥.\r\n"
+                    "TCP 使用滑动窗口与拥塞控制, 数据链路层负责差错控制.\r\n"
+                    "\\end{document}\r\n"
+                ).encode("utf-8")
+            )
+            auditor = AUDIT.Auditor(str(tex), eol_mode="crlf", subject="auto")
+            issues, _stats = auditor.run()
+            self.assertEqual(auditor.subject, "cs")
+            self.assertFalse(any(i.code == "prose-calque" for i in issues))
+            explicit = AUDIT.Auditor(str(tex), eol_mode="crlf", subject="cs")
+            self.assertEqual(explicit.subject, "cs")
+
+    def test_scaffold_init_title_handles_nested_braces(self) -> None:
+        scaffold = load("lecture_notes_scaffold.py")
+        template = (
+            r"\documentclass{article}" "\r\n"
+            r"\title{\Huge\bfseries\color{primary} [课程名]期末复习}" "\r\n"
+            r"\begin{document}" "\r\n"
+            r"\end{document}" "\r\n"
+        )
+        self.assertEqual(
+            scaffold.replace_title(template, "2027 考研 408 数据结构复习讲义"),
+            r"\documentclass{article}" "\r\n"
+            r"\title{2027 考研 408 数据结构复习讲义}" "\r\n"
+            r"\begin{document}" "\r\n"
+            r"\end{document}" "\r\n",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "skeleton.tex"
+            res = subprocess.run(
+                [sys.executable, str(SCRIPTS / "lecture_notes_scaffold.py"), "init",
+                 "--out", str(out), "--course", "数据结构", "--title", "自定义标题"],
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+            lines = out.read_bytes().decode("utf-8").splitlines()
+            title_lines = [ln for ln in lines if ln.startswith(r"\title{")]
+            self.assertEqual(len(title_lines), 1)
+            self.assertEqual(title_lines[0], r"\title{自定义标题}")
+            self.assertNotIn("自定义标题} 数据结构期末复习}", out.read_bytes().decode("utf-8"))
+
     def test_all_scripts_compile_and_support_help(self) -> None:
         scripts = sorted(SCRIPTS.glob("*.py"))
         self.assertGreaterEqual(len(scripts), 8)
@@ -79,6 +128,47 @@ class ExamPassingTests(unittest.TestCase):
                     check=False,
                 )
                 self.assertEqual(res.returncode, 0, res.stderr)
+
+    def test_audit_catches_cs_layout_and_density_defects(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tex = Path(tmp) / "cs_bad.tex"
+            tex.write_bytes(
+                (
+                    "\\documentclass{article}\r\n"
+                    "\\fancyhead[L]{操作系统期末复习}\r\n"
+                    "\\title{2027 考研 408 操作系统复习讲义}\r\n"
+                    "\\begin{document}\r\n"
+                    "\\section{同步与内存}\r\n"
+                    "\\subsection{甲}\r\n\\subsection{乙}\r\n\\subsection{丙}\r\n"
+                    "测试 '' , 以及 28µs.\r\n"
+                    "\\begin{method}[某方法]\r\n"
+                    "\\begin{enumerate}\r\n\\item 第一步\r\n\\end{enumerate}\r\n"
+                    "\\end{method}\r\n"
+                    "\\begin{example}[2024 统考真题 第1题]\r\n"
+                    "下列说法正确的是( ).\r\n"
+                    "I. 第一条描述较长的内容\r\n"
+                    "II. 第二条描述较长的内容\r\n"
+                    "\\begin{tasks}(4)\r\n"
+                    "\\task 这是一个明显超过十二个字的较长中文选项描述\r\n"
+                    "\\task 仅 II\r\n"
+                    "\\end{tasks}\r\n"
+                    "\\end{example}\r\n"
+                    "\\begin{solution}\r\n选 A.\r\n\\end{solution}\r\n"
+                    "\\end{document}\r\n"
+                ).encode("utf-8")
+            )
+            auditor = AUDIT.Auditor(str(tex), eol_mode="crlf", subject="cs")
+            issues, _ = auditor.run()
+            codes = {i.code for i in issues}
+            for expected in (
+                "stale-header",
+                "method-structure",
+                "tasks-cramped",
+                "bare-roman-items",
+                "chapter-density",
+                "unicode-micro",
+            ):
+                self.assertIn(expected, codes)
 
 
 if __name__ == "__main__":

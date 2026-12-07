@@ -44,6 +44,13 @@ SRC_KEY_RES = (
 )
 
 # 自标「变式 / 改编 / 仿」的题目与原题的差异是设计要求, 不属于题面失真, 单列 VARIANT
+EXAM_TAG_RE = re.compile(r"(?P<year>20\d{2})\s*统考真题\s*第\s*(?P<number>\d+)\s*题")
+EXAM_RECORD_RE = re.compile(r"(?m)^\[\[(20\d{2}-\d+)\]\][ \t]*$")
+NON_PROSE_RE = re.compile(
+    r"\\begin\{(tikzpicture|verbatim\*?|lstlisting|minted)\}[\s\S]*?\\end\{\1\}"
+    r"|(?ms:^ *([~]{3,}|\x60{3,})[^\n]*\n.*?^ *\2[ \t]*$)"
+    r"|!\[[^\]\n]*\]\([^\n]*\)"
+)
 VARIANT_RE = re.compile(r"变式|改编|仿")
 
 
@@ -129,6 +136,8 @@ def main():
     ap.add_argument("tex", help="讲义 .tex 文件")
     ap.add_argument("--source", action="append", required=True,
                     help="题源文本/OCR/真题文件 (可多次指定)")
+    ap.add_argument("--indexed-exams", action="store_true",
+                    help="按独立行 [[YYYY-N]] 定位统考真题, 图或代码另列人工核对")
     ap.add_argument("--threshold", type=float, default=0.95,
                     help="汉字覆盖率告警阈值 (默认 0.95)")
     ap.add_argument("--show-ok", action="store_true",
@@ -151,6 +160,17 @@ def main():
     corpus_norm = re.sub(r"\s+", "", corpus_raw)
     corpus_flat = corpus_norm.lower()
 
+    indexed = {}
+    if args.indexed_exams:
+        for source in args.source:
+            records = EXAM_RECORD_RE.split(Path(source).read_text(encoding="utf-8-sig"))
+            for key, record in zip(records[1::2], records[2::2]):
+                if key in indexed:
+                    ap.error("重复的题源键 [[%s]]" % key)
+                indexed[key] = record.strip()
+        if not indexed:
+            ap.error("--indexed-exams 要求题源包含独立行 [[YYYY-N]]")
+
     def key_known(keys):
         return any(k in corpus_norm or k.lower() in corpus_flat for k in keys)
 
@@ -166,6 +186,20 @@ def main():
         cov, snip = best_coverage(q_chars, chunks)
         keys = extract_keys(opt)
         covered = key_known(keys)
+        manual_review = False
+        exam = EXAM_TAG_RE.search(opt) if args.indexed_exams else None
+        if exam:
+            key = f"{exam['year']}-{int(exam['number'])}"
+            keys = [key]
+            covered = key in indexed
+            if covered:
+                source = indexed[key]
+                manual_review = bool(NON_PROSE_RE.search(body) or NON_PROSE_RE.search(source))
+                q_chars = cjk_chars(strip_latex_noise(NON_PROSE_RE.sub("", body)))
+                clean = NON_PROSE_RE.sub("", source)
+                cov, snip = best_coverage(q_chars, [(clean, cjk_chars(clean))])
+            else:
+                cov, snip = 0.0, ""
         # 未提供对应题源时覆盖率没有意义, 不判改写 (旧版在这里刷出大量假警报)
         if not covered:
             status = "NO-SOURCE"
@@ -189,6 +223,7 @@ def main():
             "coverage": round(cov, 4),
             "status": status,
             "flagged": status == "LOW",
+            "manual_review": manual_review,
             "matched_preview": snip[:80],
         })
 
@@ -220,6 +255,9 @@ def main():
                       "键 %s 不在本次题源中" % "/".join(r["source_keys"])
                 print("  [SKIP] L%d %s [%s] %s" %
                       (r["line"], r["env"], r["source_tag"] or "无出处", why))
+    for r in results:
+        if r["manual_review"]:
+            print("  [人工核图/代码] L%d [%s]" % (r["line"], r["source_tag"]))
     if args.json_out:
         Path(args.json_out).write_text(
             json.dumps({"threshold": args.threshold, "total": len(results),

@@ -9,6 +9,10 @@
 \usepackage{fontspec}
 \usepackage{amsmath,amssymb,amsthm,mathtools,bm,enumerate,indentfirst}
 \usepackage{booktabs,tabularx,xcolor,fancyhdr,hyperref}
+% 选择题选项用 tasks 分栏排列 (A/B/C/D); 解题步骤每步换行用 enumerate.
+% 键名是 column-sep (不是 col-spaceX); label=(\Alph*) 给出 (A)(B)(C)(D).
+\usepackage{tasks}
+\settasks{label=(\Alph*), label-width=2em, column-sep=2em}
 \usepackage[most]{tcolorbox}
 \usepackage{aliascnt}
 \usepackage[nameinlink,capitalize]{cleveref}
@@ -35,6 +39,7 @@
 \fancyhf{}
 \fancyhead[L]{\textcolor{primary}{\small\textbf{[课程名]期末复习}}}
 % 连续排版 (voice §7) 下 \leftmark 会提前显示下一章名; \topmark 实测取不到值, 故用固定文本.
+% 定制 \title 时 (如考研讲义), 务必同步更新左右页眉中的课程与文档名.
 \fancyhead[R]{\small [课程名]期末复习讲义}
 \fancyfoot[C]{\thepage}
 \renewcommand{\headrulewidth}{0.5pt}
@@ -182,7 +187,7 @@
 
 % ---- 原生矢量示意图 (voice §7.1) ----
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,calc}
+\usetikzlibrary{arrows.meta,calc,positioning,fit,shapes.geometric}
 \definecolor{geoline}{HTML}{2C5AA0}
 \definecolor{geoaug}{HTML}{8FA0B6}
 \definecolor{geofill}{HTML}{E7F0FB}
@@ -193,8 +198,11 @@
   hidden/.style={line width=0.6pt, color=geoaug, dashed},
   aux/.style={line width=0.5pt, color=geoaug},
   vec/.style={->, >=stealth, line width=1.1pt, color=geohi},
-  lbl/.style={font=\small, color=geoline, inner sep=1.5pt}
+  lbl/.style={font=\small, color=geoline, inner sep=1.5pt},
+  csbox/.style={draw=geoline, fill=geofill, rounded corners=2pt, minimum height=6mm, font=\small},
+  csnode/.style={circle, draw=geoline, fill=geofill, minimum size=6mm, inner sep=1pt, font=\small}
 }
+% CS 时序图注意: 从右向左画斜向箭头 (如确认/响应报文) 时, 禁用 node[above,sloped] (会压线), 改用 below,sloped 或水平偏移标签.
 % 图与图注同处一个 minipage, 不浮动; 按章编号, 可 \ref 引用; 禁用位图.
 \newcounter{geofig}[section]
 \renewcommand{\thegeofig}{\thesection.\arabic{geofig}}

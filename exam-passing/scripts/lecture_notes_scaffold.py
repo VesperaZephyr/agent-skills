@@ -43,13 +43,33 @@ def read_tex(path):
               .replace("\r\n", "\n").replace("\r", "\n")
 
 
+def replace_title(text, title):
+    """替换 \\title{...} 的整个花括号组 (模板内含 \\color{primary}, 不能用 [^}]*)."""
+    marker = r"\title{"
+    start = text.find(marker)
+    if start < 0:
+        return text
+    i = start + len(marker)
+    depth = 1
+    while i < len(text) and depth:
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+        i += 1
+    if depth:
+        return text
+    # i 已越过闭合的 '}', 用 text[i - 1:] 保留该右花括号.
+    return text[:start] + marker + title + text[i - 1:]
+
+
 def cmd_init(args):
     if not TEMPLATE.is_file():
         raise SystemExit("找不到模板: %s" % TEMPLATE)
     text = read_tex(TEMPLATE)
     text = text.replace("[课程名]", args.course).replace("[编写者]", args.author)
     if args.title:
-        text = re.sub(r"\\title\{[^}]*\}", lambda m: "\\title{%s}" % args.title, text, count=1)
+        text = replace_title(text, args.title)
     text = text.replace(PLACEHOLDER_NOTE, "[考点或方法名]")
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
