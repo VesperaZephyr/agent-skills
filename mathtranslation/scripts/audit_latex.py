@@ -67,6 +67,72 @@ FULLWIDTH_PUNCTUATION_RE = re.compile("[，。．、；：！？（）［］【�
 CURLY_QUOTE_RE = re.compile("[“”‘’]")
 CONSECUTIVE_DISPLAY_MATH_RE = re.compile(r"\\\]\s*\\\[")
 MANUAL_NUMBERING_LINE_RE = re.compile(r"^\s*\d+[.、)]\s+\S")
+PROSE_CALQUE_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (
+        re.compile(r"(?:将|把).{1,25}识别为|与.{1,25}识别"),
+        "possible calque of 'identify with'; prefer '等同于 / 视作'",
+    ),
+    (
+        re.compile(r"(?:我们写|下面写|可以写)\s*\$"),
+        "possible calque of 'write'; prefer '记 / 令 / 写作 / 写下'",
+    ),
+    (
+        re.compile(r"湮没"),
+        "calque '湮没' for 'vanish'; prefer '为零 / 消没 / 消失' (e.g. '在无穷远处消失/消没')",
+    ),
+    (
+        re.compile(r"(?:把|将).{1,20}送到"),
+        "possible calque of 'send ... to ...'; prefer '映到 / 映为'",
+    ),
+    (
+        re.compile(r"保存(?:测度|均值|内积|定向|范数|距离|结构|乘法|加法)"),
+        "possible calque of 'preserve'; prefer '保持'",
+    ),
+    (
+        re.compile(r"尊重(?:乘法|加法|结构|分次|序|拓扑|作用)"),
+        "possible calque of 'respect'; prefer '保持 / 与……相容'",
+    ),
+    (
+        re.compile(r"表现良好"),
+        "possible calque of 'well-behaved'; prefer '性质良好 / 良态'",
+    ),
+    (
+        re.compile(r"直到一个(?:同构|常数|符号|同伦|单位|标量)"),
+        "possible calque of 'up to'; prefer '在……意义下唯一 / 相差……'",
+    ),
+    (
+        re.compile(r"观察到"),
+        "possible calque of 'observe'; mathematical Chinese usually prefers '注意到'",
+    ),
+    (
+        re.compile(r"虐待记号|虐待符号"),
+        "calque of 'abuse of notation'; prefer '滥用记号'",
+    ),
+    (
+        re.compile(r"在.{1,15}的条款中"),
+        "calque of 'in terms of'; prefer '用……表示 / 依……表出'",
+    ),
+    (
+        re.compile(r"不损失一般性|没有一般性损失"),
+        "calque of 'without loss of generality'; prefer '不失一般性 / 不妨设'",
+    ),
+    (
+        re.compile(r"承认(?:一个)?(?:分解|剖分|度量|结构|扩张|提升|表示)"),
+        "possible calque of 'admit'; prefer '允许 / 具有 / 存在'",
+    ),
+    (
+        re.compile(r"享受.{1,12}性质"),
+        "calque of 'enjoy'; prefer '具有 / 满足'",
+    ),
+    (
+        re.compile(r"前复合|后复合"),
+        "possible calque of 'pre/postcomposition'; prefer '右复合 / 左复合' with explicit formula",
+    ),
+    (
+        re.compile(r"它可以被证明|容易被证明|被定义为是"),
+        "literal English passive; prefer '可证 / 易证 / 定义为'",
+    ),
+)
 METADATA_DEFAULTS = {
     "BookTitleCN": "代数学",
     "BookTitleEN": "Algebra",
@@ -481,6 +547,13 @@ def audit(
                 warnings.append(
                     f"{display}:{line_number(active_text, match.start())}: possible "
                     f"hard-coded reference {match.group(0)!r}"
+                )
+
+        for pattern, advice in PROSE_CALQUE_PATTERNS:
+            for match in pattern.finditer(active_text):
+                warnings.append(
+                    f"{display}:{line_number(active_text, match.start())}: prose calque "
+                    f"{match.group(0)!r} ({advice})"
                 )
 
     for bib_file in bibliography_files:

@@ -221,10 +221,12 @@ with the source before accepting it.
 Check that every `\includegraphics` target resolves with the project's extension
 and search-path rules. Do not redraw or replace mathematical diagrams unless
 the user requests it or the source asset cannot legally or technically be used.
-When the MathTranslations template is selected, follow its figure priority:
-re-render the figure region at 400 DPI from a clean vector source PDF with
-`pymupdf` and autocrop for clear figures, redraw simple figures with TikZ, and
-rebuild arrow-and-node diagrams with `tikz-cd`. When recreating a diagram,
+When the MathTranslations template is selected, follow its figure priority
+([illustrations.md](illustrations.md), [figure-capture.md](figure-capture.md)):
+preserve clean source vectors as cropped PDF (a 400-DPI PNG is a raster
+preview, not lossless vector reuse), redraw geometric figures or translated
+labels with native TikZ/PGFPlots, and rebuild arrow-and-node diagrams with
+`tikz-cd`. When recreating a diagram,
 compare geometry, labels, orientation, and semantic relationships, not just
 visual style.
 
@@ -267,11 +269,11 @@ only when `tikz-cd` would lose essential geometry or visual meaning.
    - **Never use `\begin{center} ... \end{center}` inside `figure`**: it introduces unwanted top and bottom vertical whitespace that disrupts document rhythm. Always declare `\centering`.
 
 2. **Proportional Sizing Hierarchy**:
-   - **Never use hard-coded physical units** (`width=8cm`, `height=120pt`). Always use fractional `\textwidth` or `\linewidth`.
-   - **Compact / Detail / Coordinate System**: `width=0.40\textwidth` ~ `0.48\textwidth`.
-   - **Standard Geometric / Manifold / Single-step derivation**: `width=0.55\textwidth` ~ `0.65\textwidth`.
-   - **Composite Multi-panel / Global comparison diagram**: `width=0.72\textwidth` ~ `0.80\textwidth`.
-   - Always omit explicit `height` parameters so the image preserves its natural aspect ratio.
+   - Prefer relative `\linewidth` / `\textwidth` chosen from final label readability, aspect ratio, and available page height (source PDF coordinates and native TikZ geometry may still use physical units; do not enforce a rigid universal 0.40–0.80 range). Typical starting points:
+   - **Compact / Detail / Coordinate System**: ~`0.40\linewidth`–`0.48\linewidth`.
+   - **Standard Geometric / Manifold / Single-step derivation**: ~`0.55\linewidth`–`0.65\linewidth`.
+   - **Composite Multi-panel / Global comparison diagram**: ~`0.72\linewidth`–`0.95\linewidth` (enlarge or reflow if labels become too small).
+   - Preserve aspect ratio (omit explicit `height`, or pass `keepaspectratio` when bounding both width and height).
 
 3. **Captions and Cross-References**:
    - **Strict Sequence**: `\caption{...}\label{fig:...}`. Placing `\label` before `\caption` causes `\ref` to bind to the outer section counter instead of the figure counter.
@@ -283,8 +285,7 @@ only when `tikz-cd` would lose essential geometry or visual meaning.
      * Hard clash with display math: display math (`\[ \]`, `align`, `gather`) inside or adjacent to `wrapfigure` produces line overlaps or crashes paragraph wrapping.
      * CJK hyphenation breakdown: `\parshape` forces unnatural word spacing and massive `Underfull \hbox` in Chinese paragraphs.
      * Indent pollution: wrapping leaks into theorem, proof, and enumerate environments.
-   - *The Rule (Option A Standard)*: **Upgrade all text-wrapped figures to standalone centered floating figures** (`\begin{figure}[htbp] \centering ... \end{figure}`) with standard widths (`0.45\textwidth` ~ `0.62\textwidth`). This guarantees clean, uncompromised typography and natural mathematical reading flow.
-   - *Alternative for Tight Coupling (Option B)*: If a figure must appear directly alongside a short deduction or table, use a non-floating side-by-side `minipage` grid with `\captionof{figure}{...}` instead of `wrapfigure`:
+   - *The Rule*: Decide case by case from the published page and Chinese context (`SKILL.md`). Avoid `wrapfigure` near display math, lists, theorem environments, or page breaks — in those contexts, promote the figure to a standalone centered floating figure (`\begin{figure}[htbp] \centering ... \end{figure}`) or use a non-floating side-by-side `minipage` grid with `\captionof{figure}{...}`:
      ```latex
      \noindent
      \begin{minipage}[c]{0.48\textwidth}
@@ -304,7 +305,7 @@ only when `tikz-cd` would lose essential geometry or visual meaning.
   *Symptom*: LaTeX's proof environment closes internal theorem stack hooks; nesting `\end{proof}` prematurely triggers `! LaTeX Error: \begin{document} ended by \end{proof}.`
   *Fix*: Format the inner proof as an inline block with explicit tombstone:
   ```latex
-  \noindent\textbf{Proof of Lemma \ref{lem:inner}.} ... $\blacksquare$
+  \noindent\textbf{引理~\ref{lem:inner} 的证明.} ... $\blacksquare$
   ```
 - **Named Theorems (`[Title]`)**: Pass theorem titles as the optional third parameter (`\begin{theorem}[Cantor's Theorem]\label{thm:...}`). Never wrap theorem names in fragile macros or `\texorpdfstring` which may break capitalization headers.
 

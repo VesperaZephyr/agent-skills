@@ -8,8 +8,8 @@
 
 本项目的组织方式参考
 [MathTranslations 数学翻译指南](https://mathtranslations.org/guide/)，
-并经 MathTranslations 创始人及版权所有者授权，内置 MIT 许可的模板与 logo。
-在线术语表保持外部引用，不在仓库内固定可能过期的数据。
+经 MathTranslations 创始人及版权所有者授权，内置 MIT 许可的模板与 logo，
+并在本地维护了一份**以香蕉空间（Banana Space）为准**、经过全量纠错审定的中文数学术语基线（`references/confirmed-terminology.md`，3,141 条）及数学行文防机翻指南（`references/math-prose-pitfalls.md`）。
 
 ---
 
@@ -22,9 +22,11 @@
 | 编译与可视化验证 | `xelatex + biber + texindy` 五步构建，并从渲染 PDF 证明正确 | `references/build-verify.md`、`scripts/build_and_check.py` |
 | 交叉引用 | `定理 3.4` / `(2.3)` / `见 3.25` / 索引页码 → `\ref` / `\eqref` / `\hyperpage` | `references/hardref.md`、`references/hardref-completeness.md` |
 | 模板迁移 | 旧 ctexart 单文件模板 → `mathtranslation.cls` v3.3（ctexbook） | `references/cls-v33-upgrade.md` |
-| 术语治理 | 已确定译名表（含人名对照）+ 疑点与命名边界 | `references/confirmed-terminology.md`、`references/terminology-exceptions.md` |
+| 术语治理 | 已审定译名表（3,141 条，香蕉空间优先，含代数 `form` 型/形式候选与人名表）+ 疑点边界 + 全书术语一致性审计 | `references/confirmed-terminology.md`、`references/terminology-exceptions.md`、`references/terminology-review.md` |
+| 行文防机翻 | 高频数学英/法假朋友动词与句式陷阱（`identify`/`write`/`vanish`/`send to`/`up to` 等）+ 自动化扫描 | `references/math-prose-pitfalls.md`、`scripts/audit_latex.py` |
 | 交换图 | 一律 `tikz-cd` 重绘，含逐边规格与独立复核 | `references/diagram-practice.md` |
-| 插图 | 矢量优先、TikZ 重绘、最终页可读性判据 | `references/illustrations.md`、`references/figure-capture.md` |
+| 插图与全书对账 | 矢量 PDF 优先、TikZ 重绘、截图审计与逐幅对账 | `references/illustrations.md`、`references/figure-capture.md`、`references/screenshot-audit.md`、`references/figure-audit.md` |
+| 索引审计 | 索引层级对账、分片台账与最终 PDF 链接批量核查 | `references/index-audit.md`、`references/index-review-ledger.md` |
 | 法语文献 | 法语逻辑构造、前言/简历边界（résumé/préface 与译者新写前言的区分）、多卷术语对账 | `references/french-mathematics.md`、`references/french-calibration.json` |
 | 独立审阅 | 译者/审阅者上下文隔离，避免自审闭环 | `references/independent-review.md` |
 
@@ -106,7 +108,7 @@ git clone https://github.com/VesperaZephyr/agent-skills.git
 |---|---|---|
 | 1. 建立事实基准 | 盘点 PDF / TeX / 文献 / 图 / 字体 / 模板 / 已有译文 | `SKILL.md`「Establish The Source Of Truth」 |
 | 2. 准备项目 | 决定模板路线、建术语表、确定分章方式 | `references/workflow.md`、`references/mathtranslations-template.md` |
-| 3. 译名对齐 | 查已定译名与例外，避免跨章漂移 | `references/confirmed-terminology.md`、`references/terminology-exceptions.md` |
+| 3. 译名对齐与防机翻 | 查香蕉空间优先定译表与未决边界；避开 `identify`/`write`/`vanish` 等机翻腔 | `references/confirmed-terminology.md`、`references/terminology-exceptions.md`、`references/math-prose-pitfalls.md` |
 | 4. 翻译 / 独立复核 | 译者与审阅者上下文隔离，各自独立清单 | `references/independent-review.md` |
 | 5. 编译与渲染验证 | 五步构建 + PDF 逐页比对 + 编号实抽 | `references/build-verify.md` |
 | 6. 交叉引用收敛 | 盘点 → 分类 → 转换 → 验证锚点 | `references/hardref.md`、`references/hardref-completeness.md` |
@@ -132,17 +134,33 @@ mathtranslation/
 ├── agents/
 │   └── openai.yaml                  可选：OpenAI/Codex 界面元数据
 ├── assets/
+│   ├── template-v3.3/               当前主线 mathtranslation.cls v3.3 完整项目模板
+│   │   ├── mathtranslation.cls
+│   │   ├── main.tex
+│   │   ├── preface.tex
+│   │   ├── chapters/chapter01.tex
+│   │   ├── appendices/answers.tex
+│   │   ├── references.bib
+│   │   ├── graphics/logo.pdf
+│   │   └── tools/build.sh
 │   ├── mathtranslations-translation-template.tex   旧版单文件 ctexart 模板（legacy）
-│   └── logo.pdf                     封面 logo（mathtranslation.cls 亦使用）
+│   └── logo.pdf                     封面 logo（SHA-256 受测试保护）
 ├── references/
 │   ├── workflow.md                  新译本分阶段工作流
-│   ├── latex-quality.md             TeX 编辑 / OCR / 引用修复质量规则
-│   ├── mathtranslations-template.md mathtranslation.cls v3.x 模板说明（主路径）
+│   ├── latex-quality.md             TeX 编辑 / OCR / 公式间距与对齐 / 标点细则
+│   ├── mathtranslations-template.md mathtranslation.cls v3.3 模板说明（主路径）
 │   ├── review-checklist.md          完工前审查清单
 │   ├── forensic-review.md           全稿证据驱动审校标准
+│   ├── batch-review-import.md       审校台账批量导入说明
+│   ├── fidelity-patterns.md         结构/图注/记号/OCR 保真扫描模式
+│   ├── overbar-review.md            上划线/闭包记号原页先行复核
 │   ├── independent-review.md        译者/审阅者上下文隔离与交接
-│   ├── confirmed-terminology.md     已确定译名（含人名对照，约 2200 行）
-│   ├── terminology-exceptions.md    术语疑点与命名边界
+│   ├── confirmed-terminology.md     已审定译名（3,141 条，香蕉空间优先，含人名对照）
+│   ├── terminology-exceptions.md    术语疑点与命名边界（93 条）
+│   ├── math-prose-pitfalls.md       数学行文高频机翻陷阱与假朋友动词指南
+│   ├── terminology-review.md        全书术语一致性审计与脚本修复规程
+│   ├── index-audit.md               索引层级与排序/显示路径审计
+│   ├── index-review-ledger.md       索引分片台账与最终 PDF 链接批查
 │   ├── build-verify.md              五步构建 + 渲染级验证完整配方
 │   ├── hardref.md                   硬编码引用 → 可点击（cls 路径）
 │   ├── hardref-completeness.md      引用完整性：防「编译通过但普遍漏链」
@@ -150,17 +168,32 @@ mathtranslation/
 │   ├── diagram-practice.md          交换图规格、练习与独立复核
 │   ├── illustrations.md             数学插图：来源保真与最终页可读性
 │   ├── figure-capture.md            PDF 裁切 / 截图 / TikZ 重绘实操
+│   ├── screenshot-audit.md          扫描件/截图插图边缘与实效尺寸审计
+│   ├── figure-audit.md              全书逐幅对账与修复闭环
 │   ├── french-mathematics.md        法语数学文献翻译与校准
 │   └── french-calibration.json      法语校准样例（源定位、可回归）
 ├── scripts/
-│   ├── audit_latex.py               确定性审计（标签/引用/资源/模板 profile）
-│   ├── build_and_check.py           五步构建驱动 + 结论报告
+│   ├── audit_latex.py               确定性审计（标签/引用/资源/模板/机翻腔）
+│   ├── build_and_check.py           五步构建驱动 + build3 结论报告
 │   ├── audit_bare_references.py     裸编号引用盘点（只盘点，不改写）
 │   ├── convert_hardrefs.py          cls 路径硬引用转换（dry-run / --apply）
 │   ├── convert_bare_refs.py         book 类裸编号转换（dry-run / --go）
-│   └── capture_pdf_region.py        PDF 区域导出 PDF+PNG+来源信息
+│   ├── capture_pdf_region.py        PDF 区域导出 PDF+PNG+来源信息
+│   ├── figure_page_pair_review.py   全书图注盘点与原书/译稿全页对照
+│   ├── figure_size_review.py        最终 PDF 矢量插图尺寸测量与候选清单
+│   ├── review_ledger.py             长篇审校页码覆盖与单元台账管理
+│   ├── import_review_units.py       审校台账批量导入工具
+│   ├── inventory_overbars.py        TeX 显式上划线命令盘点
+│   ├── audit_related_indexes.py     术语更名后关联索引定位
+│   ├── index_review_ledger.py       索引审校分片台账与双端校验
+│   ├── index_records.py             索引记录解析模块
+│   └── audit_index_pdf_links.py     最终 PDF 索引超链接批量核查
 └── tests/
-    └── test_audit_latex.py          审计脚本单元测试
+    ├── test_audit_latex.py          审计脚本（含机翻腔检测与母本哈希）单元测试
+    ├── test_capture_pdf_region.py   PDF 裁切脚本单元测试
+    ├── test_import_review_units.py  批量导入脚本单元测试
+    ├── test_index_records.py        索引解析单元测试
+    └── test_inventory_overbars.py   上划线盘点单元测试
 ```
 
 ---
@@ -169,12 +202,16 @@ mathtranslation/
 
 | 脚本 | 用途 | 是否写盘 |
 |---|---|---|
-| `scripts/audit_latex.py` | 确定性审计（标签 / 引用 / 资源 / 模板 profile） | 只读 |
+| `scripts/audit_latex.py` | 确定性审计（标签 / 引用 / 资源 / 模板 profile / 数学机翻腔） | 只读 |
 | `scripts/build_and_check.py` | 五步构建 + 结论 | 只写 `_build_report.txt` |
 | `scripts/audit_bare_references.py` | 裸编号引用盘点 | 只写 JSON 清单 |
 | `scripts/convert_hardrefs.py` | cls 路径硬引用转换 | 默认 dry-run，`--apply` 写盘 |
 | `scripts/convert_bare_refs.py` | book 类裸编号转换 | 默认 dry-run，`--go` 写盘 |
 | `scripts/capture_pdf_region.py` | PDF 区域导出 + 来源信息 | 直接产出 PDF / PNG |
+| `scripts/figure_page_pair_review.py` / `figure_size_review.py` | 全书图注对照与矢量尺寸候选生成 | 写审阅报告/图像 |
+| `scripts/review_ledger.py` / `import_review_units.py` | 全稿审校覆盖台账与批量导入 | 写台账 JSON |
+| `scripts/index_review_ledger.py` / `audit_index_pdf_links.py` / `audit_related_indexes.py` | 索引分片台账、PDF 链接批查与关联索引追踪 | 台账/报告 |
+| `scripts/inventory_overbars.py` | TeX 显式上划线记号候选盘点 | 只读/写清单 |
 
 ### `audit_latex.py` — 确定性审计
 
@@ -239,8 +276,11 @@ python scripts/capture_pdf_region.py book.pdf --page 42 --bbox 80 120 500 640 \
 
 ---
 
-## 术语约定（摘要）
+## 术语与行文约定（摘要）
 
+- **香蕉空间（Banana Space）优先**：当外部词库与香蕉空间存在流派分歧时，以香蕉空间译名为准（如 `topos` → 意象、`operad` → 算畴、`anima` → 生象、`perverse sheaf` → 错致层、`double category` → 双范畴、`bicategory` → 弱 $2$-范畴）。
+- **代数 `form` 双标准**：`bilinear form`、`quadratic form` 等代数语境中，「型」与「形式」均为通行译名，全书选定一种保持一致即可；微分形式与模形式固定用「形式」。
+- **高频行文防机翻**（详见 `references/math-prose-pitfalls.md`）：`identify with` → 等同于/视作（禁用「识别为」）；`write` → 记/令/写作（禁用「我们写 $f=...$」）；`vanish` → 为零/消没/在无穷远处消失或消没（**禁用「湮没」**）；`send to` → 映到（禁用「送到」）；`up to` → 在……意义下/相差……（禁用「直到一个同构」）。
 - 中文行文写 **Abel 群 / Abel 范畴 / Abel 簇**，不写 Abelian 群或阿贝尔群；
   英文列、英文引文与文献标题保留 `abelian group/category/variety` 原形。
 - 以下固定用姓氏形式：Lie 群／Lie 代数、Galois 群、Noether 环、Boole 代数、
@@ -249,21 +289,20 @@ python scripts/capture_pdf_region.py book.pdf --page 42 --bbox 80 120 500 640 \
 - 未在表内的术语不强行统一；先提出具体疑点，不把不确定的译法静默提升为定案。
 - 用户当轮的显式指令优先于以上默认。
 
-完整表在 `references/confirmed-terminology.md`，边界与未决项在
-`references/terminology-exceptions.md`。
+完整表在 `references/confirmed-terminology.md`（3,141 条），边界与未决项在
+`references/terminology-exceptions.md`（93 条）。
 
 ---
 
 ## 排版与图表约定
 
-- 行间公式统一 `align` / `aligned` / `align*`；不得并排放多个 `\[ \]`。
+- 行间公式按数学结构选用环境（单式用 `equation` / `\[...\]`，推导链用 `align` 并以主关系符对齐，无对齐关系用 `gather`）；不得并排放多个 `\[ \]`，且承接同段正文时不留空行或 `\par`。
 - 有序列表用 `enumerate`，不手写编号。
 - 中文双引号用 TeX 连字：开引号两个反引号，闭引号两个直撇号；不用 Unicode 弯引号。
-- 图：`\begin{figure}[htbp] \centering ... \caption{...} \label{fig:...} \end{figure}`，
+- 图：`\begin{figure}[htbp] \centering ... \caption{...}\label{fig:...} \end{figure}`，
   `\caption` 必须在 `\label` 之前；`\caption` 内不得手写「图 3.1:」。
 - 宽度优先用 `\linewidth` 比例，按最终标签字号、纵横比与可用页高决定，不强套固定区间。
-- **不使用 `wrapfigure`**：中文（xeCJK）下环绕图会破坏行间公式、标题缩进并造成
-  overfull；一律改为独立居中图，或并排 `minipage` + `\captionof`。
+- **小型/环绕图逐案处理**：连续纯正文段落中的小图可测试图文环绕或采用并排 `minipage`；邻近行间公式、列表、定理环境或分页边界时避免使用 `wrapfigure`，改为独立居中图并在成页上核查版面。
 - 矢量清晰的原图优先裁切 PDF 复用；重绘用原生 TikZ/PGFPlots；
   **400 DPI PNG 是位图，不是无损矢量化**。
 - 编辑 TeX、处理 OCR 歧义记号、修复引用结构时，先读
@@ -273,18 +312,18 @@ python scripts/capture_pdf_region.py book.pdf --page 42 --bbox 80 120 500 640 \
 
 ## 与 `mathtranslation.cls` 的关系
 
-当前书籍项目实际使用的模板是 **`mathtranslation.cls`**（基于 ctexbook 的类文件，
-由用户维护，**不在本仓库内捆绑**），与 `assets/` 里那份单文件 ctexart 模板同源但不同线。
+当前书籍项目实际使用的模板是 **`mathtranslation.cls` v3.3**（基于 `ctexbook` 的类文件），
+完整起手项目已内置于本仓库 **`assets/template-v3.3/`** 中；`assets/` 根目录下的单文件 `ctexart` 模板仅作历史参考。
 
-- `references/mathtranslations-template.md` 以 `mathtranslation.cls` v3.x 为主路径，
+- `references/mathtranslations-template.md` 以 `mathtranslation.cls` v3.3 为主路径，
   单文件 ctexart 模板仅作历史参考。
-- 使用该类时按其公开接口：`\makecover`、`\frontmatter`、`\makecontents`、
-  `\makebibliography`、`\printterminology`；构建用项目自带的 `tools/build.sh full`
+- 使用该类时按其公开接口：`\makecover`（或 `\maketitle`）、`\frontmatter`、`\makecontents`、
+  `\makebibliography`、`\printterminology`（v3.3 新增 `ShowCompileDate=true` 封面编译日期及末尾公式自动 QED 归位）；构建用项目自带的 `tools/build.sh full`
   （xelatex ×2 → biber → xelatex ×2）。
 - biblatex 由类文件按 `BibStyle` / `BibFile` 选项加载，因此只调 `\addbibresource`，
   **不要**再 `\usepackage{biblatex}`。
 - `assets/` 中仍保留 `mathtranslations-translation-template.tex` 与 `logo.pdf`
-  （封面 logo 仍被 `mathtranslation.cls` 使用）。
+  （SHA-256 受单元测试保护，切勿直接编辑母本）。
 
 ---
 

@@ -233,6 +233,34 @@ class AuditLatexTests(unittest.TestCase):
             self.assertEqual([], errors)
             self.assertEqual([], warnings)
 
+    def test_flags_math_prose_calques_without_false_positives(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "main.tex").write_text(
+                "我们将 $V$ 识别为 $V^{**}$.\n"
+                "我们写 $f = u + iv$.\n"
+                "函数 $f$ 在无穷远处湮没.\n"
+                "该映射将 $x$ 送到 $x^2$, 且保存测度.\n"
+                "该对象直到一个同构是唯一的. 我们观察到这很显然.\n"
+                "% 注释里的湮没与识别为应忽略.\n"
+                "若函数 $f$ 在无穷远处消失或在无穷远处消没, 记 $g = f$, 将 $V$ 与 $V^{**}$ 等同.\n",
+                encoding="utf-8",
+            )
+
+            errors, warnings = AUDIT.audit(root)
+
+            self.assertEqual([], errors)
+            calque_warnings = [w for w in warnings if "prose calque" in w]
+            self.assertEqual(len(calque_warnings), 7)
+            self.assertTrue(any("识别为" in w for w in calque_warnings))
+            self.assertTrue(any("我们写 $" in w for w in calque_warnings))
+            self.assertTrue(any("湮没" in w for w in calque_warnings))
+            self.assertTrue(any("送到" in w for w in calque_warnings))
+            self.assertTrue(any("保存测度" in w for w in calque_warnings))
+            self.assertTrue(any("直到一个同构" in w for w in calque_warnings))
+            self.assertTrue(any("观察到" in w for w in calque_warnings))
+            self.assertFalse(any("消失" in w and "main.tex:7" in w for w in calque_warnings))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -45,15 +45,14 @@ Preserve local conventions unless they prevent a correct result.
 
 For a new project:
 
-- review the current resources linked from
-  <https://mathtranslations.org/guide/>;
 - when using the MathTranslations template, read
   [mathtranslations-template.md](mathtranslations-template.md), preserve an
   untouched copy, and compile the unchanged template as a baseline;
 - if the user did not supply template files, copy the skill's bundled
-  `assets/mathtranslations-translation-template.tex` and `assets/logo.pdf`
-  into the project for the legacy ctexart variant, or the maintained
-  `mathtranslation.cls` + `logo.pdf` for the current ctexbook variant;
+  `assets/template-v3.3/` starter (`mathtranslation.cls`, `graphics/logo.pdf`,
+  `main.tex`, `tools/build.sh`) for the current `ctexbook` variant, or
+  `assets/mathtranslations-translation-template.tex` and `assets/logo.pdf` only
+  when the legacy `ctexart` variant is explicitly requested;
 - otherwise choose a Unicode-capable Chinese TeX setup appropriate to the
   environment;
 - keep source assets and generated build artifacts separate;
@@ -79,13 +78,16 @@ Create a project glossary with at least:
 |---|---|---|---|
 | compact | 紧 | topology; not everyday "compact" | current glossary/textbook |
 
-Use the bundled [confirmed terminology](confirmed-terminology.md) as the
-user's adopted default, and consult [exceptions](terminology-exceptions.md)
-before assigning disputed terms. Match the exact mathematical sense. Current
-explicit user instructions and deliberate, documented project overrides take
-precedence. For terms absent from the snapshot, consult MathTranslations and
+Use the bundled [confirmed terminology](confirmed-terminology.md) (Banana
+Space priority on school conflicts; algebraic `form` accepts both 「型」 and
+「形式」 provided one choice is kept consistent per book) as the user's adopted
+default, and consult [exceptions](terminology-exceptions.md) before assigning
+disputed terms. Match the exact mathematical sense. Current explicit user
+instructions and deliberate, documented project overrides take precedence. For
+terms absent from the snapshot, consult Banana Space, MathTranslations, and
 the field's established Chinese literature together with the local definition;
-do not treat a source's doubtful entry as a confirmed preference.
+do not overwrite Banana Space defaults with raw external exports or treat a
+source's doubtful entry as a confirmed preference.
 
 For a new or disputed term:
 
@@ -113,7 +115,10 @@ Work by a coherent unit such as a section or subsection:
 
 1. map source and translation headings, environments, numbered items,
    exercises, citations, figures, diagrams, footnotes and their page spans;
-2. translate the prose while preserving all mathematical dependencies;
+2. translate the prose while preserving all mathematical dependencies and
+   following [math-prose-pitfalls.md](math-prose-pitfalls.md) (avoiding
+   calques such as `identify` → 识别为, `write` → 我们写, `vanish` → 湮没,
+   `send to` → 送到, `up to` → 直到);
 3. compile the unit;
 4. compare each source paragraph, displayed formula, exercise and footnote
    against the translation and source page image; mark each unit as matched,
@@ -158,7 +163,7 @@ alignment, tags, cases, punctuation, and surrounding grammatical connections.
 Compare every symbol, subscript, superscript, delimiter, and quantifier.
 Align related rows at the principal relation and choose the environment
 according to the formula structure. Check each multi-line display in the
-final PDF using [display alignment](latex-quality.md#display-alignment).
+final PDF using [display alignment](latex-quality.md#display-alignment-and-acceptance).
 
 ### Figures And Tables
 

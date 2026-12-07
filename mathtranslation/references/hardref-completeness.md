@@ -47,12 +47,12 @@ For books whose printed translation pages differ from PDF physical pages or
 the source edition, include front matter, plans, comments, and other material
 before the first numbered section in the reference inventory. Resolve section
 references there too; a hand-written section number can be a missing internal
-link even when no \ref command appears. Link a source-section locator to the
+link even when no `\ref` command appears. Link a source-section locator to the
 corresponding translated comment when that is the actual destination. Identify
 source objects omitted from the translation as source/external locators rather
 than inventing a target in the book.
 
-Use \pageref or the project's equivalent for the translation's printed
+Use `\pageref` or the project's equivalent for the translation's printed
 folio. Keep source physical page numbers as source citations. In the built PDF,
 compare every visible page reference with the target page label and inspect its
 actual link annotation/destination; do not infer correctness from AUX text or

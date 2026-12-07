@@ -14,9 +14,10 @@ LaTeX template. There are two related templates in circulation, and they are
   bundles this file under `assets/` as a historical reference; prefer the
   maintained `mathtranslation.cls` for new work.
 
-The class file is maintained by the user (canonical copy lives in the user's
-template directory), so inspect the *supplied* `mathtranslation.cls` instead of
-relying on memory. The profile below was derived from `mathtranslation.cls` v3.x.
+A maintained `mathtranslation.cls` v3.3 starter project is bundled under
+`assets/template-v3.3/` inside this skill. If the user supplies a newer
+`mathtranslation.cls`, inspect that supplied file instead of relying on memory.
+The profile below was derived from `mathtranslation.cls` v3.3.
 
 ## Authority
 
@@ -97,7 +98,8 @@ Minimal `main.tex` shape:
 Set metadata through the `\documentclass` options (the class defines
 `\BookTitleCN`, `\BookTitleEN`, `\OriginalAuthor`, `\OriginalEdition`,
 `\OriginalPublisher`, `\OriginalYear`, `\Translator`, `\ModelUsed`,
-`\TranslationDate`; you can also `\renewcommand` them). Cover logo is the
+`\TranslationDate`, plus v3.3's `ShowCompileDate=true` / `\CompileDate`
+defaulting to `\today`; you can also `\renewcommand` them). Cover logo is the
 `LogoFile` option (default `logo.pdf`, searched in `graphics/` then the project
 root). The cover prints the publisher line followed by a
 `\Translator\ 翻译及重排` credit line. Keep provenance accurate.
@@ -166,7 +168,7 @@ Verify the *actual* rendered numbers by extracting text from the compiled PDF
 Apply the following conventions to the project copy:
 
 - group and align related display rows according to their mathematical
-  structure; see [display alignment](latex-quality.md#display-alignment);
+  structure; see [display alignment](latex-quality.md#display-alignment-and-acceptance);
 - every ordered list uses `enumerate`; manual numbering is not accepted;
 - Chinese double quotes use the TeX ligatures — two grave accents for the
   opening quote and two straight apostrophes for the closing quote — never
@@ -180,24 +182,24 @@ manual numbering, full-width punctuation and Unicode curly quotes for review.
 
 ## Figures
 
-Figure handling follows this priority, and the figures must be **clear**:
+Figure handling follows [illustrations.md](illustrations.md) and
+[figure-capture.md](figure-capture.md), and every figure must remain **clear
+at final printed size**:
 
-1. When the source PDF is a clean **vector** PDF, re-render the figure region
-   at high resolution (400 DPI) from the original and autocrop — `pymupdf`
-   (`fitz`) gives perfect clarity with no raster blur. Use the project's
-   `tools/figcrop.py` to locate each `Fig. N.M` caption, crop its bounding box,
-   and autotrim whitespace to `images/fig/fig-X-Y.png`.
-2. Redraw simple figures with ordinary TikZ; rebuild every commutative diagram,
+1. When the source PDF contains a clean **vector** graphic suitable for reuse,
+   preserve it as a **cropped vector PDF** (`scripts/capture_pdf_region.py`
+   exports PDF + PNG preview + provenance). A 400-DPI PNG is rasterized, not
+   lossless vector preservation — never replace a sound vector asset with a
+   raster screenshot merely to standardize the pipeline.
+2. Redraw geometric/schematic figures and figures needing editable Chinese
+   labels with native **TikZ / PGFPlots**; rebuild every commutative diagram,
    morphism diagram, category diagram, pullback/pushout square, and similar
    arrow-and-node diagram in a `tikzcd` environment — never as a screenshot.
-3. For crooched crops (figures whose caption sits *below* the art, or unusual
-   boundaries), feed a hand-verified `bbox` through an override table such as
-   `tools/_figoverride.json` rather than editing the source.
-
-After cropping, repoint every `\includegraphics` with
-`tools/rewire_figures.py` (back up `chapters/` first). Distinguish a real
-figure caption `Fig. N.M` from an explanatory paragraph that merely begins with
-"Figure N.M …".
+3. For tricky crops (figures whose caption sits *below* the art, or unusual
+   boundaries), verify the bounding box visually on the exported preview rather
+   than trusting an automated caption box; distinguish a real figure caption
+   `Fig. N.M` from an explanatory paragraph that merely begins with
+   "Figure N.M …".
 
 ## Common Pitfalls (learned the hard way)
 
@@ -227,14 +229,16 @@ figure caption `Fig. N.M` from an explanatory paragraph that merely begins with
 ## Adoption Procedure
 
 1. Keep an untouched copy of the supplied `mathtranslation.cls` for comparison.
-2. If no class is supplied, copy the maintained `mathtranslation.cls` (and
-   `logo.pdf`) into the project; never edit the class in place for project
-   specifics — use `main.tex` and a `mycommand`-style preamble.
+2. If no class is supplied, copy the bundled `assets/template-v3.3/` starter
+   (`mathtranslation.cls`, `graphics/logo.pdf`, `main.tex`, `tools/build.sh`)
+   into the project; never edit the bundled master or edit the class in place
+   for project specifics — use `main.tex` and a `mycommand`-style preamble.
 3. Compile the unchanged project once to establish a baseline.
 4. Replace all cover metadata and keep the `\Translator 翻译及重排` credit line.
 5. Import the source structure; remap counters (above) to match the edition.
-6. Crop figures with `tools/figcrop.py`, then repoint with
-   `tools/rewire_figures.py` (back up first).
+6. Export clean vector figures as cropped PDF via
+   `scripts/capture_pdf_region.py` (or redraw in TikZ/PGFPlots / `tikzcd`), and
+   verify every asset visually on the compiled page.
 7. Use `\newterm` once per indexed concept; keep long-proof and
    exercise-answer link pairs balanced.
 8. Group and align displays by mathematical structure; use `enumerate`

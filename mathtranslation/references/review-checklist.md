@@ -16,7 +16,12 @@ This checklist alone is not evidence that the passes occurred.
 
 ## Pass 1: Chinese And Terminology
 
-- [ ] The Chinese is natural, concise, and suitable for mathematical writing.
+- [ ] The Chinese is natural, concise, and suitable for mathematical writing;
+      checked against [math-prose-pitfalls.md](math-prose-pitfalls.md) to eliminate
+      recurring calques (`identify` → 等同于而非「识别为」, `write` → 记/令/写作而非「我们写」,
+      `vanish` → 为零/消没/在无穷远处消失而非「湮没」, `send to` → 映到而非「送到」,
+      `up to` → 在……意义下/相差……而非「直到」, `preserve/respect`, `observe` → 注意到,
+      `Indeed`, quantifier/article fidelity, and algebraic `form` 型/形式 consistency).
 - [ ] No source sentence, heading, caption, footnote, or list item is omitted.
 - [ ] Each caption is compared with its source for omissions and added claims;
   generated chapter files and their authoritative generators are synchronized.
@@ -68,11 +73,12 @@ This checklist alone is not evidence that the passes occurred.
 - [ ] Original and translated edge lists were independently established. Each
   head, injection hook, double head, equal/no-head edge and label side is matched;
   global/local style overrides and explicit from/to endpoints were checked.
-- [ ] Other figures follow the template priority: re-rendered at 400 DPI from a
-  clean vector source PDF with `pymupdf` and autocropped (preferred for clarity),
-  ordinary TikZ for simple figures.
-- [ ] Figure environments strictly enforce scheme A: standard floats `\begin{figure}[htbp] \centering ... \end{figure}`; no `\begin{center}` inside `figure`; widths in relative `\textwidth` fractions (`0.40\textwidth` to `0.80\textwidth`), never absolute physical lengths.
-- [ ] No `wrapfigure` used where display math or xeCJK paragraph shaping breaks: wrapped diagrams from the original book are safely promoted to independent centered figures or side-by-side `minipage` blocks.
+- [ ] Other figures follow the vector-first priority ([illustrations.md](illustrations.md),
+  [figure-capture.md](figure-capture.md)): clean source vectors preserved as
+  cropped PDF (never downgraded to 400-DPI raster PNG merely to standardize the
+  pipeline), native TikZ/PGFPlots for redraws and editable translated labels.
+- [ ] Figure environments follow the sizing and placement discipline in `SKILL.md`: standard floats `\begin{figure}[htbp] \centering ... \end{figure}`; no `\begin{center}` inside `figure`; prefer relative `\linewidth` / `\textwidth` chosen from final label legibility, aspect ratio, and available page height (do not force a universal 0.40–0.80 range).
+- [ ] Small/wrapped figures are handled case by case (`wrapfigure` avoided around displays, lists, theorem environments, or page breaks; promoted to centered figures or side-by-side `minipage` blocks where stability requires it).
 - [ ] Figure captions and cross-references are sound: `\caption{...}\label{fig:...}` sequence preserved; no manual numbering prefix (e.g. no `图 3.1:`) inside `\caption`; 100% of defined figures are referenced in prose via `\ref`.
 - [ ] Display paragraph spacing reviewed in the compiled sources and final PDF. Check same-paragraph continuations, list marker to formula gaps, and page breaks. Resolve every candidate in scope or record why the paragraph boundary is intentional. If pagination changes, verify affected TOC, bookmark and index targets. See [display paragraph spacing](latex-quality.md#display-paragraph-spacing).
 
@@ -80,12 +86,12 @@ This checklist alone is not evidence that the passes occurred.
   final PDF. Related rows share a display, principal relation signs align
   where intended, and continuation indentation, spacing, page breaks and
   visible tags fit the mathematical structure. Record coverage and unresolved
-  locations under [display alignment](latex-quality.md#display-alignment).
+  locations under [display alignment](latex-quality.md#display-alignment-and-acceptance).
 - [ ] Numbered equation drift prevented: only formulas explicitly tagged with numbers in the original book use numbering environments; unnumbered displays use an unnumbered environment; alphabetical suffix equations (e.g. 1.19a) use sub-tags without incrementing base counters.
-- [ ] Proof boundaries are sound: auxiliary proofs inside a main theorem proof do NOT nest `\begin{proof} ... \end{proof}`, but use `\noindent\textbf{Proof ...} ... \blacksquare`.
+- [ ] Proof boundaries are sound: auxiliary proofs inside a main theorem proof do NOT nest `\begin{proof} ... \end{proof}`, but use `\noindent\textbf{引理~\ref{lem:...} 的证明.} ... $\blacksquare$` (or the project's Chinese inline-proof heading).
 - [ ] High-DPI micro-glyph verification performed: complex conjugation overbars (`\bar{}` vs `\overline{}`), accents, prime symbols, and fine subscripts checked via $\ge 800$ DPI crops with ascender headroom.
 - [ ] Labels are unique and all references resolve to the intended objects.
-- [ ] If printed folios differ from PDF or source page numbers, every \pageref
+- [ ] If printed folios differ from PDF or source page numbers, every `\pageref`
       used in scope was checked against the PDF target page label and actual link.
 - [ ] If links are colored, the PDF color was checked separately from whether each
       link lands on its intended heading/object.
