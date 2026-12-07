@@ -32,9 +32,14 @@ This checklist alone is not evidence that the passes occurred.
       and translation-only units were both examined, and a challenge pass was
       performed without accepting the first pass's verdict as evidence.
 - [ ] Terms match the project glossary and current authoritative usage.
-- [ ] Chinese names match the adopted [confirmed terminology](confirmed-terminology.md),
-      including Abel 群 rather than Abelian 群／阿贝尔群; original English
-      abelian group and biographical personal names remain distinct.
+- [ ] Eponymous mathematical terms follow the universal rule in
+      [confirmed terminology](confirmed-terminology.md): all non-Chinese
+      mathematicians' surnames stay untranslated in base Latin form (e.g.,
+      `Hilbert 空间`, `Banach 空间`, `Riesz 表示定理`, `Grothendieck 群`,
+      `Hodge 猜想`, `Abel 群`, `Noether 环`, `Cauchy 序列`, never
+      `希尔伯特空间` / `巴拿赫空间` / `阿贝尔群` / `Abelian 群`); Chinese
+      mathematicians keep Chinese characters (`陈类`, `周群`), original English
+      arguments (`abelian group`) and biographical personal names remain distinct.
 - [ ] Terms in [exceptions](terminology-exceptions.md) are resolved from the
       definition or recorded as open choices, not enforced as confirmed defaults.
 - [ ] Pronouns and omitted subjects remain unambiguous.

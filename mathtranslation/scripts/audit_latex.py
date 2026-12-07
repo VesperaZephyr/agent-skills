@@ -133,6 +133,36 @@ PROSE_CALQUE_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
         "literal English passive; prefer '可证 / 易证 / 定义为'",
     ),
 )
+# Transliterated foreign mathematician surnames inside mathematical terms
+# (universal eponymous rule: keep original Latin surname untranslated;
+# biographical mentions not followed by a math noun are intentionally ignored).
+EPONYMOUS_TRANSLITERATION_PATTERNS = (
+    (
+        re.compile(
+            r"(?:阿贝尔|希尔伯特|巴拿赫|黎曼|欧几里得|诺特|阿廷|伽罗瓦|布尔|勒贝格|"
+            r"傅里叶|拉普拉斯|柯西|欧拉|高斯|庞加莱|嘉当|雅可比|狄利克雷|费马|韦伊|"
+            r"塞尔|德拉姆|博雷尔|拉格朗日|哈密顿|埃尔米特|厄米|莫尔斯|舒尔|魏尔斯特拉斯|"
+            r"康托尔|豪斯多夫|乌雷松|蒂茨|里斯|弗雷歇|索伯列夫|施瓦茨|格林|斯托克斯|"
+            r"闵可夫斯基|克罗内克|戴德金|霍普夫|格罗滕迪克|霍奇|弗罗贝尼乌斯|扎里斯基|"
+            r"外尔|卡拉比|阿蒂亚|阿基米德)"
+            r"(?:空间|群|环|域|模|层|簇|概形|流形|范畴|代数|定理|引理|命题|推论|猜想|"
+            r"公式|方程|不等式|算子|矩阵|映射|变换|积分|测度|拓扑|度量|范数|序列|级数|"
+            r"多项式|函数|分解|对偶|上同调|同调|纤维|丛|类|数|特征|结构|核|几何|赋值|"
+            r"理想|整环|子群|自同构|同态|扩张|表示|谱|过程|问题|悖论|原理|判别法|条件|"
+            r"形式|型|括号|导数|乘子|量|曲率|联络|示性数|指标|零点|基|展开|逼近|插值|"
+            r"分布|法则|定律)"
+        ),
+        "transliterated mathematician name in a mathematical term; keep the Latin surname untranslated (e.g., 'Hilbert 空间', 'Banach 空间', 'Riesz 表示定理', 'Grothendieck 群', 'Hodge 猜想', 'Abel 群')",
+    ),
+    (
+        re.compile(r"李(?:群|代数|括号|导数|环|超代数|子代数|双代数|理想)"),
+        "transliterated 'Lie' in a mathematical term; prefer 'Lie 群 / Lie 代数 / Lie 括号 / Lie 导数'",
+    ),
+    (
+        re.compile(r"\bAbelian\s*(?:群|范畴|簇)"),
+        "use base surname form 'Abel 群 / Abel 范畴 / Abel 簇' in Chinese prose (keep 'abelian' in English arguments only)",
+    ),
+)
 METADATA_DEFAULTS = {
     "BookTitleCN": "代数学",
     "BookTitleEN": "Algebra",
@@ -553,6 +583,13 @@ def audit(
             for match in pattern.finditer(active_text):
                 warnings.append(
                     f"{display}:{line_number(active_text, match.start())}: prose calque "
+                    f"{match.group(0)!r} ({advice})"
+                )
+
+        for pattern, advice in EPONYMOUS_TRANSLITERATION_PATTERNS:
+            for match in pattern.finditer(active_text):
+                warnings.append(
+                    f"{display}:{line_number(active_text, match.start())}: eponymous name "
                     f"{match.group(0)!r} ({advice})"
                 )
 

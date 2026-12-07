@@ -261,6 +261,29 @@ class AuditLatexTests(unittest.TestCase):
             self.assertTrue(any("观察到" in w for w in calque_warnings))
             self.assertFalse(any("消失" in w and "main.tex:7" in w for w in calque_warnings))
 
+    def test_flags_transliterated_eponymous_terms_without_false_positives(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "main.tex").write_text(
+                "设 $H$ 为希尔伯特空间, $B$ 为巴拿赫空间.\n"
+                "由里斯表示定理、格罗滕迪克群与霍奇猜想可得结论.\n"
+                "考虑阿贝尔群、李群与 Abelian 范畴.\n"
+                "% 注释中的希尔伯特空间应忽略.\n"
+                "大卫·希尔伯特于 1900 年提出 23 个问题.\n"
+                "设 $H$ 为 Hilbert 空间, $B$ 为 Banach 空间, 满足 Riesz 表示定理、Grothendieck 群与 Hodge 猜想, 记陈类为 $c_1$.\n",
+                encoding="utf-8",
+            )
+
+            errors, warnings = AUDIT.audit(root)
+
+            self.assertEqual([], errors)
+            ep_warnings = [w for w in warnings if "eponymous name" in w]
+            self.assertEqual(len(ep_warnings), 8)
+            for token in ("希尔伯特空间", "巴拿赫空间", "里斯表示", "格罗滕迪克群", "霍奇猜想", "阿贝尔群", "李群", "Abelian 范畴"):
+                self.assertTrue(any(token in w for w in ep_warnings), token)
+            self.assertFalse(any("main.tex:5" in w for w in ep_warnings))
+            self.assertFalse(any("main.tex:6" in w for w in ep_warnings))
+
 
 if __name__ == "__main__":
     unittest.main()

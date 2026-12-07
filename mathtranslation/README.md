@@ -281,11 +281,8 @@ python scripts/capture_pdf_region.py book.pdf --page 42 --bbox 80 120 500 640 \
 - **香蕉空间（Banana Space）优先**：当外部词库与香蕉空间存在流派分歧时，以香蕉空间译名为准（如 `topos` → 意象、`operad` → 算畴、`anima` → 生象、`perverse sheaf` → 错致层、`double category` → 双范畴、`bicategory` → 弱 $2$-范畴）。
 - **代数 `form` 双标准**：`bilinear form`、`quadratic form` 等代数语境中，「型」与「形式」均为通行译名，全书选定一种保持一致即可；微分形式与模形式固定用「形式」。
 - **高频行文防机翻**（详见 `references/math-prose-pitfalls.md`）：`identify with` → 等同于/视作（禁用「识别为」）；`write` → 记/令/写作（禁用「我们写 $f=...$」）；`vanish` → 为零/消没/在无穷远处消失或消没（**禁用「湮没」**）；`send to` → 映到（禁用「送到」）；`up to` → 在……意义下/相差……（禁用「直到一个同构」）。
-- 中文行文写 **Abel 群 / Abel 范畴 / Abel 簇**，不写 Abelian 群或阿贝尔群；
-  英文列、英文引文与文献标题保留 `abelian group/category/variety` 原形。
-- 以下固定用姓氏形式：Lie 群／Lie 代数、Galois 群、Noether 环、Boole 代数、
-  Euclid 空间、Riemann 度量、Banach 空间、Hilbert 空间、Lebesgue 积分、Fourier 变换。
-- 人名译名（如「尼尔斯·亨里克·阿贝尔」）只用于传记/人名语境，不改变 `Abel 群`。
+- **人名专有名词通则（外文数学家人名一律不音译）**：凡涉及外国数学家人名的数学专有名词（空间、群、环、定理、引理、猜想、流形、算子等），**一律保留外文姓氏原形、不作中文音译**，形容词词缀 `-ian`/`-ean` 按惯例回落为姓氏原形——例如 **Hilbert 空间、Banach 空间、Riesz 表示定理、Grothendieck 群、Hodge 猜想、Abel 群 / Abel 范畴 / Abel 簇、Lie 群／Lie 代数、Galois 群、Noether 环、Artin 环、Boole 代数、Euclid 空间、Riemann 度量、Hermite 矩阵、Cauchy 序列、Gauss 曲率、Poincaré 引理、Hausdorff 空间、Lebesgue 积分、Fourier 变换、Nakayama 引理**（不写希尔伯特空间、巴拿赫空间、里斯表示定理、格罗滕迪克群、霍奇猜想、阿贝尔群、Abelian 群、李群）。
+  - *明确例外*：① 华人数学家保留汉字姓氏（如 `陈类`、`周群`、`曾定理`、`华罗庚引理`、`Calabi–丘流形`）；② 人物传记/历史叙述中指代人物本身时可用中文人名（如「尼尔斯·亨里克·阿贝尔」），不影响数学术语写法；③ 汉语已定型的非姓氏意译词保持原样（如 `交换化`、`勾股定理`、`孙子定理`、`辗转相除法`、`两点分布`）；④ 英文列、英文引文、文献标题及 `\newterm` 英文参数一律保留 `abelian group` 等英文原形，不得截断词缀。
 - 未在表内的术语不强行统一；先提出具体疑点，不把不确定的译法静默提升为定案。
 - 用户当轮的显式指令优先于以上默认。
 

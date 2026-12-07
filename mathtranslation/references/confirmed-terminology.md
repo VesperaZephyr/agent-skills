@@ -1788,7 +1788,7 @@
 | algebraic number | 代数数 | 代数数论与算术几何 | 代数数 |
 | algebraic number theory | 代数数论 | 代数数论；义项：代数数论 | 代数数论 |
 | approximation theorem | 逼近定理 | 代数数论与算术几何 | mathtranslations.org (TS-1683) |
-| archimedean valuation | 阿基米德赋值 | 代数数论与算术几何 | mathtranslations.org (TS-1684) |
+| archimedean valuation | Archimedes 赋值 | 代数数论与算术几何 | mathtranslations.org (TS-1684) |
 | arithmetic | 算术 | 代数数论与算术几何 | 数论 |
 | Artin symbol | Artin 符号 | 代数数论与算术几何 | mathtranslations.org (TS-1600) |
 | Artin–Schreier theory | Artin–Schreier 理论 | 代数数论与算术几何 | mathtranslations.org (TS-1601) |

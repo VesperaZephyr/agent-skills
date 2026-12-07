@@ -5,9 +5,9 @@
 ## 使用边界
 
 - 中文数学对象的命名与英语原词分列。abelian group → Abel 群；英语仍写 abelian group，不能“纠正”为 Abel group。
-- 固定搭配采用表内明确给出的姓氏原形：Abel、Boole、Noether、Euclid、Riemann 等。不把 abelianization → 交换化 或 non-abelian Hodge theory → 非交换 Hodge 理论机械改成含 Abel 的新译法。
-- 人物传记、作者信息、参考文献保留相应的原名或人物中文名；人物“阿贝尔”与术语“Abel 群”并不冲突。
-- 陈类、周群等按用户采纳的具体词条处理，不能由“保留姓氏”推导出全局替换规则。
+- **人名专有名词通则**：凡涉及外国数学家人名的数学专有名词（如 Hilbert 空间、Banach 空间、Riesz 表示定理、Grothendieck 群、Hodge 猜想、Abel 群、Boole 代数、Noether 环、Euclid 空间、Riemann 度量等），**一律保留外文姓氏原形、不音译**；形容词词缀（`-ian`/`-ean`）按惯例回落为姓氏原形。但不把已定型的非姓氏意译词（`abelianization` → 交换化、`non-abelian Hodge theory` → 非交换 Hodge 理论、`Euclidean algorithm` → 辗转相除法、`Pythagorean theorem` → 勾股定理）机械改写。
+- 人物传记、作者信息、参考文献保留相应的原名或人物中文名；人物「阿贝尔」与术语「Abel 群」并不冲突。
+- 华人数学家专名（如陈类、周群、曾定理、华罗庚引理、Calabi–丘流形）保留汉字姓氏，不改为拼音。
 - 同一英文有不同译名不必然是错误。stack 的叠／栈、graph 的图／图像、lattice 的格／晶格应按定义区分；未裁定的 scalar product、horn 不能靠出现频次决定默认译名。
 - 已保留在项目总表或香蕉空间中，不等于已进入确定用词表。英语拼写、复制重复字和数学含义疑点不得因来源优先而被提升为强制写法。
 - 遇到不同来源的译名流派冲突时，默认**以香蕉空间（Banana Space）为准**；仅修正客观数学错误、拼写/符号缺陷与明显误分类。
