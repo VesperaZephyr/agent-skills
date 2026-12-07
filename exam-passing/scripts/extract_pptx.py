@@ -19,6 +19,7 @@ extract_pptx.py - 纯标准库 (zipfile + xml.etree.ElementTree) 高保真提取
 
 import sys
 import os
+import argparse
 import zipfile
 import json
 import re
@@ -241,34 +242,28 @@ def convert_to_markdown(slides_data, pptx_name=''):
     return '\n'.join(lines)
 
 
-def main():
-    if len(sys.argv) < 2:
-        print('用法: python extract_pptx.py <input.pptx> [-o output_file] '
-              '[--format md|json] [--media 目录] [--no-notes]')
-        sys.exit(1)
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="从 PPTX 文件提取结构化文本 (Markdown / JSON) 并可选导出媒体图片."
+    )
+    parser.add_argument("input_path", help="输入的 .pptx 文件路径")
+    parser.add_argument("-o", "--output", dest="output_path", default=None, help="输出文件路径")
+    parser.add_argument(
+        "--format",
+        dest="output_format",
+        choices=("md", "json"),
+        default="md",
+        help="输出格式 (默认: md)",
+    )
+    parser.add_argument("--media", dest="media_dir", default=None, help="导出幻灯片图片的目标目录")
+    parser.add_argument("--no-notes", action="store_true", help="跳过演讲者备注")
+    args = parser.parse_args(argv)
 
-    input_path = sys.argv[1]
-    output_path = None
-    output_format = 'md'
-    media_dir = None
-    with_notes = True
-
-    i = 2
-    while i < len(sys.argv):
-        if sys.argv[i] == '-o' and i + 1 < len(sys.argv):
-            output_path = sys.argv[i + 1]
-            i += 2
-        elif sys.argv[i] == '--format' and i + 1 < len(sys.argv):
-            output_format = sys.argv[i + 1]
-            i += 2
-        elif sys.argv[i] == '--media' and i + 1 < len(sys.argv):
-            media_dir = sys.argv[i + 1]
-            i += 2
-        elif sys.argv[i] == '--no-notes':
-            with_notes = False
-            i += 1
-        else:
-            i += 1
+    input_path = args.input_path
+    output_path = args.output_path
+    output_format = args.output_format
+    media_dir = args.media_dir
+    with_notes = not args.no_notes
 
     if not output_path:
         base, _ = os.path.splitext(input_path)

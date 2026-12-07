@@ -163,6 +163,82 @@ AWKWARD_REGEX_TERMS = [
         re.compile(r"(?:把|将)[^。\.\n]{1,28}送到"),
         "直译 'send ... to ...' ('把/将...送到...')；数学讲义请改用 '映到 / 映为 / 对应于'",
     ),
+    (
+        re.compile(r"我们写\s*(?:\\[\(\[]|\$|[A-Za-z])"),
+        "直译 'we write ...'；数学中文请改用 '记 / 令 / 写作 / 写下'",
+    ),
+    (
+        re.compile(r"湮没"),
+        "机翻腔 'vanish'；数学中文请依语境改用 '为零 / 恒为零 / 消没 / 在无穷远处消失(消没)'",
+    ),
+    (
+        re.compile(r"尊重(?:该|这个|此|其|乘法|加法|运算|结构|作用|群作用|度量|拓扑|关系|分次|滤过|相容)"),
+        "直译 'respect'；数学中文请改用 '保持 / 与……相容'",
+    ),
+    (
+        re.compile(r"表现良好"),
+        "直译 'well-behaved'；数学中文请改用 '性质良好 / 良态'",
+    ),
+    (
+        re.compile(r"直到一个(?:同构|常数|符号|同伦|单位|标量)"),
+        "直译 'up to'；数学中文请改用 '在……意义下唯一 / 相差……'",
+    ),
+    (
+        re.compile(r"观察到"),
+        "直译 'observe'；数学中文通常用 '注意到'",
+    ),
+    (
+        re.compile(r"虐待记号|虐待符号"),
+        "直译 'abuse of notation'；请改用 '滥用记号'",
+    ),
+    (
+        re.compile(r"在.{1,15}的条款中"),
+        "直译 'in terms of'；请改用 '用……表示 / 依……表出'",
+    ),
+    (
+        re.compile(r"不损失一般性|没有一般性损失"),
+        "直译 'without loss of generality'；请改用 '不失一般性 / 不妨设'",
+    ),
+    (
+        re.compile(r"承认(?:一个)?(?:分解|剖分|度量|结构|扩张|提升|表示)"),
+        "直译 'admit'；请改用 '允许 / 具有 / 存在'",
+    ),
+    (
+        re.compile(r"享受.{1,12}性质"),
+        "直译 'enjoy'；请改用 '具有 / 满足'",
+    ),
+    (
+        re.compile(r"它可以被证明|容易被证明|被定义为是"),
+        "直译英文被动语态；请改用 '可证 / 易证 / 定义为'",
+    ),
+]
+
+EPONYMOUS_TRANSLITERATION_PATTERNS = [
+    (
+        re.compile(
+            r"(?:阿贝尔|希尔伯特|巴拿赫|黎曼|欧几里得|诺特|阿廷|伽罗瓦|布尔|勒贝格|"
+            r"傅里叶|拉普拉斯|柯西|欧拉|高斯|庞加莱|嘉当|雅可比|狄利克雷|费马|韦伊|"
+            r"塞尔|德拉姆|博雷尔|拉格朗日|哈密顿|埃尔米特|厄米|莫尔斯|舒尔|魏尔斯特拉斯|"
+            r"康托尔|豪斯多夫|乌雷松|蒂茨|里斯|弗雷歇|索伯列夫|施瓦茨|格林|斯托克斯|"
+            r"闵可夫斯基|克罗内克|戴德金|霍普夫|格罗滕迪克|霍奇|弗罗贝尼乌斯|扎里斯基|"
+            r"外尔|卡拉比|阿蒂亚|阿基米德)"
+            r"(?:空间|群|环|域|模|层|簇|概形|流形|范畴|代数|定理|引理|命题|推论|猜想|"
+            r"公式|方程|不等式|算子|矩阵|映射|变换|积分|测度|拓扑|度量|范数|序列|级数|"
+            r"多项式|函数|分解|对偶|上同调|同调|纤维|丛|类|数|特征|结构|核|几何|赋值|"
+            r"理想|整环|子群|自同构|同态|扩张|表示|谱|过程|问题|悖论|原理|判别法|条件|"
+            r"形式|型|括号|导数|乘子|量|曲率|联络|示性数|指标|零点|基|展开|逼近|插值|"
+            r"分布|法则|定律)"
+        ),
+        "数学专有名词中音译了外文数学家姓氏；请保留拉丁姓氏原形 (如 'Hilbert 空间', 'Banach 空间', 'Riesz 表示定理', 'Grothendieck 群', 'Hodge 猜想', 'Abel 群')",
+    ),
+    (
+        re.compile(r"李(?:群|代数|括号|导数|环|超代数|子代数|双代数|理想)"),
+        "数学专有名词中音译了 'Lie'；请改用 'Lie 群 / Lie 代数 / Lie 括号 / Lie 导数'",
+    ),
+    (
+        re.compile(r"\bAbelian\s*(?:群|范畴|簇)"),
+        "中文行文请用姓氏原形 'Abel 群 / Abel 范畴 / Abel 簇'",
+    ),
 ]
 
 TERM_CONSISTENCY_PAIRS: List[Tuple[str, str]] = [
@@ -441,6 +517,18 @@ def audit_files(files: List[Path], max_prose_lines: int = 8) -> List[Issue]:
                             severity="WARNING",
                             code="AWKWARD_MATH_TERM",
                             message=msg,
+                        )
+                    )
+            for regex, msg in EPONYMOUS_TRANSLITERATION_PATTERNS:
+                m_ep = regex.search(code)
+                if m_ep:
+                    issues.append(
+                        Issue(
+                            file=str(path),
+                            line=lineno,
+                            severity="WARNING",
+                            code="EPONYMOUS_TRANSLITERATION",
+                            message=f"'{m_ep.group(0)}': {msg}",
                         )
                     )
             if MATH_DUNHAO_RE.search(code):

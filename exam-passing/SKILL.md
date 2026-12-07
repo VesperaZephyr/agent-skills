@@ -1,82 +1,90 @@
 ---
 name: exam-passing
-description: 面向理工科高校期末考试（重点面向数学、大学物理与推导类工科课程）的通用学业助教技能。支持 PPTX 课件解析、平时作业规范解答、期末复习讲义体系化编写（真题频次驱动重点分级、流畅中文直陈叙述与一句话动机、原题照抄配完整解答、必背公式与题干路由手册收口，配骨架/标点归一化/编译/静态验收/题源与题面保真脚本）、期末模拟卷与评分细则设计。
+description: General academic teaching-assistant skill for university STEM final exams (mathematics, university physics, and derivation-heavy engineering courses). Supports PPTX slide extraction, structured homework solutions, systematic exam-review lecture notes (past-paper-frequency prioritization, fluent Chinese expository prose with one-sentence motivation, verbatim source problems with complete solutions, formula/routing handbook, plus scaffold/normalize/build/audit/fidelity scripts), and mock exam + rubric design.
 agent_created: true
 license: CC-BY-4.0
 ---
 
-# Exam-Passing 理工科期末考试助教技能
+# Exam-Passing — University STEM Final-Exam Assistant
 
-`exam-passing` 面向高校理工科期末备考（特别是数学、大学物理与推导类工科课程），提供从多源资料整合、平时作业求解，到期末复习讲义编写与模拟卷命制的工具链。课程范围、教材、课件与真题一律由当前项目提供，技能不绑定任何教材或课程。
-
----
-
-## 动笔前读什么
-
-| 阶段 | 必读 | 不要读 |
-| :--- | :--- | :--- |
-| 写讲义 / 续写 / 改造 | `references/lecture_notes_spec.md`（结构、重点分级与红线）、`references/lecture_notes_voice.md`（直陈文体、一句话动机与流畅叙述） | — |
-| 含推理 / 建模的解答 | 另读 `references/answer_integrity.md` 五条判据 | — |
-| 分章迭代 / 多源整合 | `references/lecture_notes_workflow.md` | — |
-| **遇到具体故障才查** | `references/lecture_notes_pitfalls.md`、`references/lecture_notes_revision.md` | 动笔前不要通读：这两份是排错索引与复盘记录，先读完会分散注意力、写成防御腔 |
-
-规范冲突裁决链：**spec §3 红线 > voice §8 冲突表 > 其余条款**。半角标点、零元话语、禁考试管理语言三条不让步（半角标点可先自然写中文，交付前由 `scripts/normalize_tex.py` 自动归一化）。
+A course-agnostic toolkit for university STEM exam preparation (especially mathematics, university physics, and derivation-heavy engineering courses), covering multi-source integration, structured homework solutions, exam-review lecture notes, and mock-exam creation. All syllabus scope, textbooks, slides, and past papers come from the current project.
 
 ---
 
-## 讲义五条核心标准
+## Pre-Writing Reading Route
 
-1. **知识点与解题程序并重，重点一眼可见**:
-   - **核心知识点 (`keyconclusion`)**：每节考场直接调用的定理、物理定律、核心公式与判据，用 `keyconclusion` 暖色高光框（标题 `$\bigstar$ 核心结论`）标出；一般支撑命题用 `definition` / `proposition` / `lemma` 蓝色常规框。
-   - **标准解题程序 (`method`)**：对可直接套步骤的高频题型与思想方法，用 `method` 青绿色方法框（标题 `标准方法`）显性固化为「适用特征 → 3–5 步编号动作 → 常见变形/分支」，与 `keyconclusion` 形成“背什么 + 怎么套”的双锚点。
-   - 记忆点、适用近似与易混边界用 `\takeaway{具体标题}{内容}` 或 `\examtip{具体标题}{内容}` 一句话点透；不复述题设前提，不写「适用条件与关键前提」「如何验证」。
-   - 核心结果用 `\boxed{}` 收口；末章设「必背公式与结论手册」，开头配一张「题干特征 → 核心工具 → `\cref`」速查路由表，正文按「适用条件—公式/结论」汇总。
-2. **中文流畅、直陈不设防、关键构造点出动机**:
-   - **正常使用**「于是」「由此可见」「换句话说」「需要注意的是」「反过来」等中文学术衔接词；引入复杂对象或物理模型时，先用一两句讲清它在刻画什么，再落严格符号。禁止「关键词: 公式」电报体。
-   - **区分防御性铺垫与一句话动机**：证明/求解首段直接切入计算或建立物理方程，退化与零情形压进括号；但遇到非显然的辅助函数、换元、高斯面/积分路径或参考系选取时，用**半句自然数学/物理语言点出构造动机**，避免“天降神兵”。解答末尾不写编者点评、复述与复验。
-   - 零元话语（「本讲义按……」「下列三问依次……」），禁考试管理语言（「先遮住答案」「时间分配」「避坑指南」）。
-   - **题面是引文，不受删减判据约束**：前提与定义句、坐标/物理条件约定、`(1)(2)(3)` 分问编号、原问法一律照抄，只做排版符号转换（见 `voice.md` §3.3）。
-3. **结构、母题例题与真题优先**: 目录即考纲（按考点/方法/物理模型命名）；同一个题合并成多问 `example`，同类题聚拢在同小节。**`example` 须有母题风范**（选最具一般性、能覆盖多数情形、承载本节 `method` 通法的题），被它覆盖的具体情形作 `exercise`。**提供往年真题/题库时真题优先**：真题至少占一个 `example` 或 `exercise` 位（足够一般作 `example`，偏特例作 `exercise`）；练习顺位为**真题/题库同类题 > 作业/教材原题 > 有源变式**（`[变式: 仿 原题出处, 改动点]`）。**每道 `example` 与 `exercise` 必须紧跟完整 `solution`**。
-4. **版式与工程**: 最终稿统一半角英文标点（顿号可留）、`\textbf{}` 强调、LaTeX 成对引号；UTF-8 无 BOM + CRLF；XeLaTeX 3 轮；几何与物理类（受力图、场线、光路、相图）配原生 TikZ 矢量图（禁用位图）；连续排版，不强制每章 `\clearpage`；页眉固定文本。
-5. **交付验收**:
+| Task Stage | Read First | Do NOT Pre-Read |
+|---|---|---|
+| Draft / extend / revise lecture notes | [references/lecture_notes_spec.md](references/lecture_notes_spec.md) (structure, priority tiers & red lines), [references/lecture_notes_voice.md](references/lecture_notes_voice.md) (direct prose, one-sentence motivation & fluency; absorbs `references/writing_craft.md`) | — |
+| Solutions with proofs or modeling | Also read [references/answer_integrity.md](references/answer_integrity.md) (five self-sufficiency criteria) | — |
+| Multi-chapter / multi-source project | [references/lecture_notes_workflow.md](references/lecture_notes_workflow.md) | — |
+| **Troubleshooting only** | [references/lecture_notes_pitfalls.md](references/lecture_notes_pitfalls.md), [references/lecture_notes_revision.md](references/lecture_notes_revision.md) | Never read these upfront: they are failure indices and post-mortems that dilute attention and induce defensive prose |
+
+**Conflict precedence:** `spec §3 red lines > voice §8 conflict table > all other rules`. Half-width punctuation, zero meta-talk, and zero exam-admin language are non-negotiable (you may draft naturally and run `scripts/normalize_tex.py` before delivery).
+
+---
+
+## Five Core Standards for Lecture Notes
+
+1. **Dual anchors — Core Knowledge (`keyconclusion`) & Standard Procedures (`method`)**:
+   - Highlight every exam-critical theorem, physical law, formula, and criterion in warm `keyconclusion` boxes (`$\bigstar$ 核心结论`); put supporting results in regular blue `definition` / `proposition` / `lemma` boxes.
+   - Codify recurring step-by-step problem types in teal `method` boxes (`标准方法`: `适用特征 -> 3–5 numbered steps -> common variants/branches`).
+   - State memory hooks, approximations, and boundary distinctions in one crisp sentence via `\takeaway{Specific Title}{Content}` or `\examtip{Specific Title}{Content}` (never repeat problem hypotheses or use generic titles like `适用条件与关键前提` / `如何验证`).
+   - Box key final answers with `\boxed{}`; close the notes with a `必背公式与结论手册` opening with a `题干特征 -> 核心工具 -> \cref` routing table.
+2. **Fluent Chinese, Direct Exposition, Anti-Calque Discipline & One-Sentence Motivation**:
+   - Use natural Chinese academic connectors (`于是`, `由此可见`, `换句话说`, `反过来`); introduce complex objects/models in 1–2 sentences before formal symbols; ban telegraphic `标签: 公式` lists.
+   - Start derivations/solutions directly (fold degenerate/zero cases into parentheses), while giving a **half-sentence mathematical/physical motivation** for non-obvious auxiliary functions, substitutions, Gaussian surfaces, contours, or reference frames. No editorial commentary or restatement after the answer.
+   - Zero meta-talk (`本讲义按……`, `下列三问依次……`) and zero exam-admin language (`先遮住答案`, `时间分配`, `避坑指南`).
+   - **Avoid English-thought-to-Chinese micro-verb calques**: models often think in English before writing Chinese. Never write `识别为` (`identify` -> `等同于 / 视作`), `我们写 $f = ...$` (`write` -> `记 / 令 / 写作 / 写下`), `湮没` (`vanish` -> `为零 / 消没 / 在无穷远处消失`), `把……送到……` (`send to` -> `映到 / 映为`), `保存测度/均值/内积/范数` or `尊重` (`preserve/respect` -> `保持 / 相容`), `直到一个同构` (`up to` -> `在……意义下唯一 / 相差……`), `观察到` (`observe` -> `注意到`), `表现良好` (`well-behaved` -> `性质良好`), `不损失一般性` (`不妨设 / 不失一般性`), or `虐待记号` (`滥用记号`).
+   - **Eponymous names by subject**: in **mathematics** courses, keep foreign mathematician surnames untranslated (`Hilbert 空间`, `Banach 空间`, `Riesz 表示定理`, `Grothendieck 群`, `Hodge 猜想`, `Abel 群`, `Noether 环`, `Cauchy 序列`, `Lie 群` — never `希尔伯特空间`/`阿贝尔群`/`李群`; Chinese mathematicians keep Chinese characters like `陈类`/`周群`). In **physics/chemistry** courses, follow standard Chinese textbook conventions (`洛伦兹力`, `高斯定理`, `麦克斯韦方程组`, `普朗克常量`, `德布罗意波`).
+   - **Problem statements are verbatim quotations**: keep hypotheses, conventions, `(1)(2)(3)` sub-parts, and original wording intact; convert formatting symbols only (`voice.md` §3.3).
+3. **Structure, Mother-Problem Examples & Past-Paper Priority**:
+   - Let the TOC mirror the exam syllabus; merge multi-part versions of the same problem into one `example`; cluster same-method problems in the same section.
+   - Choose `example` as a representative "mother problem" carrying the section's `method`, putting specializations into `exercise`. When past papers exist, prioritize **past exam > homework/textbook original > sourced variant** (`[变式: 仿 原题出处, 改动点]`). Every `example` and `exercise` must be followed immediately by a complete `solution`.
+4. **Typesetting & Engineering**:
+   - Final `.tex` uses English half-width punctuation (`、` allowed), `\textbf{}` emphasis, LaTeX ligature quotes (`` ``...'' ``), UTF-8 without BOM + CRLF, 3 XeLaTeX passes, native TikZ/PGFPlots vector figures only (no raster images), continuous flow (no forced `\clearpage` every chapter), and fixed headers.
+   - **`\idea{}` boxes are permanently removed — never re-add them.** Weave motivation into the opening sentence of the solution instead.
+5. **Delivery Verification Pipeline**:
    ```bash
-   python scripts/normalize_tex.py "<讲义.tex>" --in-place
-   python scripts/lecture_notes_audit.py "<讲义.tex>" --strict      # --subject physics|chemistry 可显式指定科目
-   python scripts/lecture_notes_build.py "<讲义.tex>" --passes 3 --copy-back
-   python scripts/check_problem_fidelity.py "<讲义.tex>" --source "<逐字题源>" --source "<台账/真题库>"
+   python scripts/normalize_tex.py "<notes.tex>" --in-place
+   python scripts/lecture_notes_audit.py "<notes.tex>" --strict      # optional: --subject math|physics|chemistry
+   python scripts/lecture_notes_build.py "<notes.tex>" --passes 3 --copy-back
+   python scripts/check_problem_fidelity.py "<notes.tex>" --source "<verbatim-source>" --source "<ledger>"
    ```
-   静态检查清零不等于好读；另按 `voice.md` §9 连读一章，用 `check_problem_fidelity.py` 抽核题面，并逐张渲染图与高亮框，确认无 `??`、无溢出、无缺字符。
-   **工具报错先查前提再改内容**：保真只改 `LOW`（题源在手且覆盖率低）；`NO-SOURCE`（出处键查不到题源）与 `VARIANT`（自标变式）不进待改清单。物理比值 `C_p/C_V`、`A/Q_1` 不报 `slash-typo`。判错顺序「题源在手 → 科目对 → 分母非 0」见 `references/lecture_notes_pitfalls.md` §23。
-
-**思路框 `\idea{}` 已整体移除，不要补回。** 动机融在解答首句的自然叙述中，不用独立色块；重点结论框与思路框是两类东西，前者必须配，后者禁用。
+   A clean static audit never replaces human-grade chapter reading (`voice.md` §9) or visual inspection of rendered figures and highlight boxes (0 `??`, 0 overfulls, 0 missing glyphs). When diagnosing tool flags, check preconditions first (`LOW` with source in hand only; ignore `NO-SOURCE` and self-marked `VARIANT`; physics ratios like `C_p/C_V`, `A/Q_1` are exempt from `slash-typo`; see `lecture_notes_pitfalls.md` §23).
 
 ---
 
-## 工作流
+## Workflows by Task
 
-| 场景 | 动作 |
-| :--- | :--- |
-| PPTX 课件 | `python scripts/extract_pptx.py <课件.pptx> -o <输出.md> --media <图片目录>`；公式与示意常为图片，导出后须识图补充 |
-| 平时作业 | 按「题目复述 → 前提/模型与符号 → 逐步推导 → 求解 → 量纲/极限/结果检验」组织，套 `assets/homework_template.tex` |
-| 讲义（轻量直出） | 只有主题 / 课件 / 少量题源时：`lecture_notes_scaffold.py init` 生成骨架，按上节五条直接成章，再跑 normalize + audit + build。**不要被繁琐流程卡死直出** |
-| 讲义（完整工程） | 有全书 OCR + 历年真题 + 多章迭代时：先建 `source_ledger.py` 题源台账（含真题频次与重点分级），再按 `lecture_notes_workflow.md` 分章迭代、三层验收 |
-| 模拟卷 | 先确认范围 / 题型 / 题量 / 分值 / 时长 → 双向细目表 → `assets/mock_exam_template.tex` → 分步骤评分细则 |
+| Scenario | Action |
+|---|---|
+| PPTX slides | `python scripts/extract_pptx.py <slides.pptx> -o <out.md> --media <img_dir>`; inspect exported formula/diagram images visually |
+| Homework solutions | Follow `题目复述 -> 前提/模型与符号 -> 逐步推导 -> 求解 -> 量纲/极限/结果检验` with `assets/homework_template.tex` (and `scripts/homework_helper.py` when helpful) |
+| Lecture notes (lightweight) | Run `scripts/lecture_notes_scaffold.py init`, draft directly under the 5 standards above, then run normalize + audit + build |
+| Lecture notes (full multi-source) | Build `scripts/source_ledger.py` ledger (past-paper frequency & priority tiers), then iterate chapter by chapter per `references/lecture_notes_workflow.md` |
+| Mock exam | Confirm scope / item types / counts / points / duration -> blueprint table -> `assets/mock_exam_template.tex` -> step-by-step rubric |
 
 ---
 
-## 资源清单
+## Bundled Resources
 
-| 路径 | 用途 |
-| :--- | :--- |
-| `references/lecture_notes_spec.md` | 结构、重点分级、内容忠实度、语言红线、理工科适配、验收清单 |
-| `references/lecture_notes_voice.md` | 直陈文体、一句话动机、句群承接、题面保真、原生矢量图、冲突裁决、人工连读 |
-| `references/answer_integrity.md` | 论证与求解自足五条判据（含数理/物理/工科映射） |
-| `references/lecture_notes_workflow.md` | 多源资料整合、分章迭代与三层验收 |
-| `references/lecture_notes_pitfalls.md` / `lecture_notes_revision.md` | **排错索引 / 复盘改造 SOP，遇到故障才查** |
-| `references/workflow_guide.md` | PPTX、作业、模拟卷流程 |
-| `assets/lecture_notes_template.tex` | 讲义骨架（含 `keyconclusion` 高光框、`\takeaway`/`\examtip`、路由表与 `aliascnt`） |
-| `assets/source_ledger_template.md` | 题源台账模板（含真题频次与重点分级表） |
-| `scripts/normalize_tex.py` | 标点半角化、引号规范化与编码/行尾后处理 |
-| `scripts/lecture_notes_audit.py` | 源码层静态验收（编码、例解配对、题源、红线、重点密度、电报体与图示） |
-| `scripts/check_problem_fidelity.py` | 讲义题面与原卷/原书的字符覆盖率机械比对 |
-| `scripts/lecture_notes_build.py` / `scaffold.py` / `source_ledger.py` | 多轮编译、骨架生成、题源台账 |
+| Path | Purpose |
+|---|---|
+| `references/lecture_notes_spec.md` | Structure, priority tiers, problem fidelity, language red lines, STEM adaptation, acceptance checklist |
+| `references/lecture_notes_voice.md` | Direct prose, one-sentence motivation, flow, verbatim problems, vector figures, conflict table (supersedes `references/writing_craft.md`) |
+| `references/writing_craft.md` | Legacy pointer stub (merged into `references/lecture_notes_voice.md`) |
+| `references/answer_integrity.md` | Five self-sufficiency criteria for proofs and derivations across math/physics/engineering |
+| `references/lecture_notes_workflow.md` | Multi-source integration, chapter-by-chapter iteration, and three-layer verification |
+| `references/lecture_notes_pitfalls.md` / `lecture_notes_revision.md` | **Troubleshooting index & revision SOP — consult only when diagnosing issues** |
+| `references/workflow_guide.md` | PPTX extraction, homework, and mock-exam workflows |
+| `assets/lecture_notes_template.tex` | Lecture-notes skeleton (`keyconclusion`, `method`, `\takeaway`/`\examtip`, routing table, `aliascnt`) |
+| `assets/homework_template.tex` / `assets/mock_exam_template.tex` | Homework and mock-exam LaTeX templates |
+| `assets/source_ledger_template.md` | Source-ledger template with past-paper frequency and priority tables |
+| `scripts/extract_pptx.py` | PPTX -> Markdown/JSON + slide media extractor (`argparse` CLI) |
+| `scripts/homework_helper.py` | Helper for organizing homework problems and solution scaffolds |
+| `scripts/normalize_tex.py` | Half-width punctuation, TeX quotes, and UTF-8/EOL normalizer |
+| `scripts/lecture_notes_audit.py` | Static source audit (encoding, pairing, sources, red lines, micro-verb calques, math eponyms, figures) |
+| `scripts/check_problem_fidelity.py` | Character-coverage verifier comparing note problem statements against source exams/textbooks |
+| `scripts/lecture_notes_build.py` / `lecture_notes_scaffold.py` / `source_ledger.py` | Multi-pass XeLaTeX builder, scaffold generator, and source-ledger tool |
+| `tests/test_exam_passing.py` | Unit tests (`python -W error -m unittest discover -s tests -v`) |

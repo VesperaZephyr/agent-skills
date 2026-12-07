@@ -107,6 +107,44 @@ SUSPECT_SLASH_RE = re.compile(
 # 现在按科目分流: math 仍报 ERROR, physics / chemistry / 自动识别为理科物理时降为 INFO.
 SUSPECT_SLASH_SUB_RE = re.compile(r"(?<!\\)/(?:Q|Z|R|C|N|F)_")
 
+# 高频数学/推导英文直译微动词与机翻腔 (大模型常先用英文思考再转中文)
+PROSE_CALQUE_PATTERNS = (
+    (re.compile(r"识别为"), "直译 'identify ... with ...'; 数学中文请改用 '等同于 / 视作 / 看作'"),
+    (re.compile(r"我们写\s*(?:\\[\(\[]|\$|[A-Za-z])"), "直译 'we write ...'; 请改用 '记 / 令 / 写作 / 写下'"),
+    (re.compile(r"湮没"), "机翻腔 'vanish'; 请改用 '为零 / 恒为零 / 消没 / 在无穷远处消失(消没)'"),
+    (re.compile(r"(?:把|将)[^。\.\n]{1,28}送到"), "直译 'send ... to ...'; 请改用 '映到 / 映为'"),
+    (re.compile(r"保存(?:测度|均值|期望|内积|范数|定向|概率|结构|运算)"), "直译 'preserve'; 请改用 '保持'"),
+    (re.compile(r"尊重(?:该|这个|此|其|乘法|加法|运算|结构|作用|群作用|度量|拓扑|关系|分次|滤过)"), "直译 'respect'; 请改用 '保持 / 与……相容'"),
+    (re.compile(r"表现良好"), "直译 'well-behaved'; 请改用 '性质良好 / 良态'"),
+    (re.compile(r"直到一个(?:同构|常数|符号|同伦|单位|标量)"), "直译 'up to'; 请改用 '在……意义下唯一 / 相差……'"),
+    (re.compile(r"观察到"), "直译 'observe'; 数学推导通常用 '注意到'"),
+    (re.compile(r"虐待记号|虐待符号"), "直译 'abuse of notation'; 请改用 '滥用记号'"),
+    (re.compile(r"不损失一般性|没有一般性损失"), "直译 'w.l.o.g.'; 请改用 '不失一般性 / 不妨设'"),
+)
+
+# 数学科目外文人名音译检查 (仅在 subject == 'math' 时启用, 豁免物理教材通行译名如洛伦兹力/高斯定理)
+MATH_EPONYMOUS_PATTERNS = (
+    (
+        re.compile(
+            r"(?:阿贝尔|希尔伯特|巴拿赫|黎曼|欧几里得|诺特|阿廷|伽罗瓦|布尔|勒贝格|"
+            r"傅里叶|拉普拉斯|柯西|欧拉|高斯|庞加莱|嘉当|雅可比|狄利克雷|费马|韦伊|"
+            r"塞尔|德拉姆|博雷尔|拉格朗日|哈密顿|埃尔米特|厄米|莫尔斯|舒尔|魏尔斯特拉斯|"
+            r"康托尔|豪斯多夫|乌雷松|蒂茨|里斯|弗雷歇|索伯列夫|施瓦茨|格林|斯托克斯|"
+            r"闵可夫斯基|克罗内克|戴德金|霍普夫|格罗滕迪克|霍奇|弗罗贝尼乌斯|扎里斯基|"
+            r"外尔|卡拉比|阿蒂亚|阿基米德)"
+            r"(?:空间|群|环|域|模|层|簇|概形|流形|范畴|代数|定理|引理|命题|推论|猜想|"
+            r"公式|方程|不等式|算子|矩阵|映射|变换|积分|测度|拓扑|度量|范数|序列|级数|"
+            r"多项式|函数|分解|对偶|上同调|同调|纤维|丛|类|数|特征|结构|核|几何|赋值|"
+            r"理想|整环|子群|自同构|同态|扩张|表示|谱|过程|问题|悖论|原理|判别法|条件|"
+            r"形式|型|括号|导数|乘子|量|曲率|联络|示性数|指标|零点|基|展开|逼近|插值|"
+            r"分布|法则|定律)"
+        ),
+        "数学专名请保留外文数学家姓氏不音译 (如 'Hilbert 空间', 'Banach 空间', 'Riesz 表示定理', 'Grothendieck 群', 'Hodge 猜想', 'Abel 群')",
+    ),
+    (re.compile(r"李(?:群|代数|括号|导数|环|超代数|子代数|双代数|理想)"), "数学专名请改用 'Lie 群 / Lie 代数 / Lie 括号 / Lie 导数'"),
+    (re.compile(r"\bAbelian\s*(?:群|范畴|簇)"), "中文行文请用姓氏原形 'Abel 群 / Abel 范畴 / Abel 簇'"),
+)
+
 # 科目自动识别用的强特征词 (命中 >= 3 个不同词即判为物理; 抽代不会出现这些)
 PHYS_SUBJECT_MARKERS = (
     "eV", "nm", "\\hbar", "\\text{ K}", "\\text{ J}", "\\text{ Pa}", "\\text{ mol}",
@@ -722,6 +760,35 @@ class Auditor(object):
                      (self.line_of(m.start()), m.group(0)[:60]), m.start())
         self.stats["vector_figures"] = len(re.findall(r"\\begin\{(?:figure|geofig)\}", self.body))
         self.stats["voice_hits"] = stats
+
+        # 数学/推导英文直译微动词与机翻腔检查 (全科目 WARN)
+        calque_hits = 0
+        for pat, advice in PROSE_CALQUE_PATTERNS:
+            for m in pat.finditer(self.body):
+                calque_hits += 1
+                self.add(
+                    "WARN",
+                    "prose-calque",
+                    "疑似英文直译腔 %r (%s)" % (m.group(0), advice),
+                    self.body_start + m.start(),
+                    self.body[max(0, m.start() - 12): m.end() + 18].replace("\n", " "),
+                )
+        self.stats["prose_calques"] = calque_hits
+
+        # 外文数学家人名音译检查 (仅数学科目启用; 物理/化学豁免)
+        ep_hits = 0
+        if self.subject == "math":
+            for pat, advice in MATH_EPONYMOUS_PATTERNS:
+                for m in pat.finditer(self.body):
+                    ep_hits += 1
+                    self.add(
+                        "WARN",
+                        "eponymous-transliteration",
+                        "数学专名音译了外文姓氏 %r (%s)" % (m.group(0), advice),
+                        self.body_start + m.start(),
+                        self.body[max(0, m.start() - 12): m.end() + 18].replace("\n", " "),
+                    )
+        self.stats["eponymous_transliterations"] = ep_hits
 
     def run(self):
         self.check_encoding()
