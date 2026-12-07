@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Audit every internal link target in a LaTeX project.
+"""Audit every internal link target in a LaTeX project against `main.aux`.
 
-Checks ``\\ref``, ``\\eqref``, ``\\pageref`` and ``\\hyperref[...]`` against the
-labels actually written to ``main.aux``.  The ``\\newlabel`` parser uses brace
-matching on purpose: enumerate-item labels such as ``{{(1)}}`` and
-``\\phantomsection`` labels make a naive regex miss existing targets.
+Checks `\\ref`, `\\ref*`, `\\eqref`, `\\pageref`, `\\pageref*`, `\\autoref`,
+`\\autoref*`, `\\cref`, `\\Cref`, and `\\hyperref[...]` against the labels
+actually written to `main.aux`. Strips unescaped `%` comments, ignores macro
+parameters (`#1`), supports comma-separated multi-key `\\cref{a,b}`, and uses
+brace-balanced `\\newlabel` parsing.
 
 Usage:
     python audit_internal_links.py [--aux main.aux] [--root .] [--quiet]
@@ -18,46 +19,103 @@ import re
 import sys
 
 BS = chr(92)
+REF_RE = re.compile(
+    r"\\(?P<cmd>ref\*?|eqref|pageref\*?|autoref\*?|cref|Cref)\{(?P<brace>[^}\n]*)\}"
+    r"|\\(?P<hcmd>hyperref)\[(?P<bracket>[^\]\n]*)\]"
+)
 
 
-def balanced(s, pos):
-    """s[pos] == '{' -> (content, index just past the closing brace)."""
-    assert s[pos] == '{', s[pos:pos + 1]
+def strip_comments(text: str) -> str:
+    """Strip unescaped `%` comments while preserving exact line count."""
+    out_lines = []
+    for line in text.splitlines(keepends=True):
+        i = 0
+        n = len(line)
+        cut = n
+        while i < n:
+            ch = line[i]
+            if ch == "\\":
+                i += 2
+                continue
+            if ch == "%":
+                cut = i
+                break
+            i += 1
+        # Keep trailing newline(s) intact
+        ending = ""
+        if line.endswith("\r\n"):
+            ending = "\r\n"
+        elif line.endswith("\n"):
+            ending = "\n"
+        body = line[:cut]
+        if cut < n and ending and not body.endswith(ending):
+            body += ending
+        out_lines.append(body)
+    return "".join(out_lines)
+
+
+def balanced(s: str, pos: int):
+    """s[pos] == '{' -> (content, index just past closing brace) or (None, pos)."""
+    if pos >= len(s) or s[pos] != "{":
+        return None, pos
     depth = 0
-    for i in range(pos, len(s)):
-        if s[i] == '{':
+    i = pos
+    n = len(s)
+    while i < n:
+        ch = s[i]
+        if ch == "\\":
+            i += 2
+            continue
+        if ch == "{":
             depth += 1
-        elif s[i] == '}':
+        elif ch == "}":
             depth -= 1
             if depth == 0:
-                return s[pos + 1:i], i + 1
-    return s[pos + 1:], len(s)
+                return s[pos + 1 : i], i + 1
+        i += 1
+    return None, n
 
 
-def read_labels(aux_path):
-    aux = open(aux_path, encoding='utf-8', errors='replace').read()
+def read_labels(aux_path: str) -> dict:
+    with open(aux_path, encoding="utf-8", errors="replace") as fh:
+        aux = fh.read()
     labels = {}
     i = 0
-    needle = BS + 'newlabel'
+    needle = BS + "newlabel"
     while True:
         j = aux.find(needle, i)
         if j < 0:
             break
         key, k = balanced(aux, j + len(needle))
+        if key is None:
+            i = j + len(needle)
+            continue
         val, k = balanced(aux, k)
+        if val is None:
+            i = k
+            continue
         labels[key] = val
         i = k
     return labels
 
 
-def iter_tex(root):
-    skip = {'work', 'bak', '_bak', 'backup', 'render', 'build', 'out',
-            '.git', 'node_modules'}
+def iter_tex(root: str):
+    skip = {
+        "work",
+        "bak",
+        "_bak",
+        "backup",
+        "render",
+        "build",
+        "out",
+        ".git",
+        "node_modules",
+    }
     seen = set()
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in skip]
         for name in filenames:
-            if not name.endswith('.tex'):
+            if not name.endswith(".tex"):
                 continue
             ap = os.path.abspath(os.path.join(dirpath, name))
             if ap in seen:
@@ -66,45 +124,56 @@ def iter_tex(root):
             yield ap
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--aux', default='main.aux')
-    ap.add_argument('--root', default='.')
-    ap.add_argument('--quiet', action='store_true')
-    a = ap.parse_args()
-
-    if not os.path.exists(a.aux):
-        sys.exit('aux not found: %s (compile first)' % a.aux)
-    labels = read_labels(a.aux)
-
-    pats = [(BS + 'ref{', 'ref'), (BS + 'eqref{', 'eqref'),
-            (BS + 'pageref{', 'pageref'), (BS + 'hyperref[', 'hyperref')]
+def audit_project(aux_path: str, root: str):
+    labels = read_labels(aux_path)
     problems = []
     total = 0
-    for f in sorted(iter_tex(a.root)):
-        txt = open(f, encoding='utf-8', errors='replace').read()
-        for pat, kind in pats:
-            pos = 0
-            while True:
-                p = txt.find(pat, pos)
-                if p < 0:
-                    break
-                e = txt.find('}' if kind != 'hyperref' else ']', p)
-                key = txt[p + len(pat):e]
-                ln = txt[:p].count('\n') + 1
+    for f in sorted(iter_tex(root)):
+        with open(f, encoding="utf-8", errors="replace") as fh:
+            raw = fh.read()
+        txt = strip_comments(raw)
+        for m in REF_RE.finditer(txt):
+            if m.group("cmd"):
+                kind = m.group("cmd")
+                raw_val = m.group("brace").strip()
+                keys = (
+                    [k.strip() for k in raw_val.split(",") if k.strip()]
+                    if kind in ("cref", "Cref")
+                    else [raw_val]
+                )
+            else:
+                kind = m.group("hcmd")
+                keys = [m.group("bracket").strip()]
+            ln = txt[: m.start()].count("\n") + 1
+            for key in keys:
+                if not key or "#" in key:
+                    continue
                 total += 1
                 if key not in labels:
-                    problems.append((os.path.relpath(f, a.root), ln, kind, key))
-                pos = e
+                    problems.append((os.path.relpath(f, root), ln, kind, key))
+    return labels, total, problems
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--aux", default="main.aux")
+    ap.add_argument("--root", default=".")
+    ap.add_argument("--quiet", action="store_true")
+    a = ap.parse_args(argv)
+
+    if not os.path.exists(a.aux):
+        print(f"aux not found: {a.aux} (compile first)", file=sys.stderr)
+        return 1
+    labels, total, problems = audit_project(a.aux, a.root)
 
     if not a.quiet:
-        print('labels: %d' % len(labels))
-        print('links checked: %d' % total)
-    print('missing targets: %d' % len(problems))
+        print(f"labels: {len(labels)}")
+        print(f"links checked: {total}")
+    print(f"missing targets: {len(problems)}")
     for x in problems:
-        print('  %s:%d  %s  [%s]' % x)
-    sys.exit(1 if problems else 0)
+        print("  %s:%d  %s  [%s]" % x)
+    return 1 if problems else 0
 
 
-if __name__ == '__main__':
-    main()
+if __name__ == "__main__":
+    sys.exit(main())

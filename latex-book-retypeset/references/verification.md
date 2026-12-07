@@ -4,27 +4,18 @@
 
 ## 1. 构建命令
 
-按工程实际构建入口操作。以下以 D: 盘的 TeX Live 和需要三遍 XeLaTeX 的 GTM 工程为例。
+按工程实际构建入口操作。以下以三遍 XeLaTeX 为例（跨平台推荐使用 `python <skill>/scripts/audit_log_4pass.py main.tex`，自动判断 `.bcf` 是否运行 `biber`，并支持 `--index makeindex|texindy`）：
 
 ```bash
-export PATH="/d/texlive/2026/bin/windows:$PATH"
 cd /path/to/project
 
 # 常规 3 遍（解析交叉引用与目录）
-xelatex -interaction=batchmode main.tex
-xelatex -interaction=batchmode main.tex
-xelatex -interaction=batchmode main.tex
+xelatex -interaction=nonstopmode -file-line-error main.tex
+xelatex -interaction=nonstopmode -file-line-error main.tex
+xelatex -interaction=nonstopmode -file-line-error main.tex
 ```
 
-**改动 label 命名 / 大批量替换后**，必须清空辅助文件再编 4 遍（坑 D）：
-
-```bash
-rm -f main.aux main.out main.toc main.log
-xelatex -interaction=batchmode main.tex   # ×4
-```
-
-> 注：项目在 F: 盘；E: 盘 `rm` 有配额/极慢问题，但项目自身生成的 `aux/out/toc/log`
-> 属可重建产物，直接 `rm -f` 安全。若系统拒绝，用 `os.replace()` 归拢到 `_scratch/`。
+**改动 label 命名 / 大批量替换后**，先清理 `main.aux main.out main.toc main.log`（Windows PowerShell 用 `Remove-Item -ErrorAction SilentlyContinue`；若所在磁盘删除受限，可用 Python `os.replace()` 归拢到 `_scratch/`），再重新完整编译 3–4 遍。
 
 **类里用 `fontspec` 时不能用 pdflatex**（报 `fontspec requires XeTeX or LuaTeX`）。
 这类项目直接 `lualatex -interaction=nonstopmode main.tex` × 2–3；`latexmk` 若残留旧 fdb
@@ -36,12 +27,13 @@ xelatex -interaction=batchmode main.tex   # ×4
 
 | 指标 | 合格线 | 核查方式 |
 |---|---|---|
-| 构建命令退出码 | 工程构建各轮全 0 | `echo $?` 每遍 |
-| errors | 0 | `grep -c "!" main.log` |
-| multiply defined | 0 | `grep -c "multiply defined" main.log` |
-| undefined references | 0 | `grep -c "undefined references" main.log` |
-| Rerun / 需重跑 | 0 | `rg -c "Rerun to get|Please rerun|Warning:.*[Rr]erun" main.log` |
-| hyperref 死链 | 0 | `grep -c "does not exist" main.log` |
+| 构建命令退出码 | 工程构建各轮全 0 | `audit_log_4pass.py` 或各遍退出码 |
+| errors（`^!` 与 `file:line:`） | 0 | `python <skill>/scripts/audit_log_4pass.py main.tex --audit-only` |
+| Missing character | 0 | `audit_log_4pass.py --audit-only` / `verify_cjk_book.py --log main.log` |
+| multiply defined | 0 | `audit_log_4pass.py --audit-only` |
+| undefined references / citations | 0 | `audit_log_4pass.py --audit-only` |
+| Rerun / 需重跑 | 0 | `audit_log_4pass.py --audit-only`（排除 `Package: rerunfilecheck` 正常加载行） |
+| hyperref 死链 | 0 | `audit_log_4pass.py --audit-only` + PDF Link 注释目标实查 |
 | 正文内部引用 | 该链接的引用已链接，显示号和落点与原书相符 | 见下方三项终检 |
 | 中文数学用书标点 | 工程体例一致，未经批准的残留为 0 | 见下方三项终检 |
 | 行间公式 | 关系符和续行位置符合式组结构，编号与标签保真 | 见下方三项终检 |
@@ -95,11 +87,13 @@ GTM 96 历史构建样例为 436 页，4 遍 exit=0，Overfull 65（持平未新
 
 ## 3. 死链 / 冲突快速定位
 
+优先使用跨平台脚本一次扫描全部日志项（自动兼顾 `^!` 与 `-file-line-error` 格式）：
+
 ```bash
-grep -n "does not exist" main.log          # hyperref 死链锚点
-grep -n "multiply defined" main.log         # 重复 label
-grep -n "undefined references" main.log     # 未定义引用
+python <skill>/scripts/audit_log_4pass.py main.tex --audit-only --allow-overfull
 ```
+
+如需定位具体行号，可在 Unix/Git Bash 下用 `grep -nE "does not exist|multiply defined|undefined references|Missing character" main.log`，或在 PowerShell 下用 `Select-String -Path main.log -Pattern "does not exist|multiply defined|undefined references|Missing character"`。
 
 ---
 
@@ -143,8 +137,7 @@ python scripts/audit_bare_xrefs.py chapters/*.tex back/*.tex     # 逐条判定�
 python scripts/check_link_color.py main.pdf --expect 0,0,178     # 像素采样
 ```
 
-- `audit_internal_links.py` 覆盖 `\ref/\eqref/\pageref/\hyperref[...]`；只查 `\ref` 会漏掉
-  大量 `\hyperref`（Samuel 项目 229 个 `\ref` vs 846 个总链接）。
+- `audit_internal_links.py` 覆盖 `\ref` / `\ref*` / `\eqref` / `\pageref` / `\pageref*` / `\autoref` / `\autoref*` / `\cref` / `\Cref`（含多键）及 `\hyperref[...]`，自动忽略 `%` 注释与宏参数 `#1`；只查 `\ref` 会漏掉大量 `\hyperref`（Samuel 项目 229 个 `\ref` vs 846 个总链接）。
 - `audit_bare_xrefs.py` 先整段屏蔽 `\hyperref[...]{...}`（花括号配平）与数学，
   否则已链接文本会全部误报；`\[...\]` 的屏蔽必须 `re.S`。
 - 颜色不能以源码 `colorlinks` 为准：多处 `\hypersetup` 后者覆盖前者，

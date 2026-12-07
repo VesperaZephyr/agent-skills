@@ -1,177 +1,207 @@
 ---
 name: latex-book-retypeset
-description: 高保真重排扫描版数学书为 LaTeX，或按原书逐句、逐式审阅现有重排稿。适用于 Springer GTM、中文及自定义页码专著，覆盖公式、习题、插图和 PDF 链接的核对与修订。翻译并重排时与 mathtranslation 配合，纯翻译项目使用 mathtranslation。
+description: High-fidelity re-typesetting of scanned or PDF mathematical monographs into compilable, searchable, hyperlinked LaTeX, and sentence-/formula-level auditing of existing re-typeset drafts against the original book. Supports Springer GTM shared-counter books, CJK (xeCJK) monographs, chapter-prefixed pagination (Serre), single-volume bare-numbered monographs (Samuel), handwritten notes, narrow-column AMS books, and recalled exam collections. Pair with mathtranslation for translation+retypesetting; use mathtranslation alone for pure translation.
 metadata:
   agent_created: true
 ---
 
-# LaTeX 数学书重排（Re-typeset）工程技能
+# LaTeX Book Re-typeset
 
-## Check upstream at project start
+An engineering skill for **high-fidelity re-typesetting (non-translation)** of scanned/PDF mathematical monographs into clean, searchable, hyperlinked LaTeX, and for auditing/repairing existing re-typeset drafts against the published source.
 
-At the first use of this skill in each project, check the default branch of
-[VesperaZephyr/agent-skills](https://github.com/VesperaZephyr/agent-skills) before
-starting work. Compare this skill's directory and any companion resources used
-by the task with the local copy. Use the latest published instructions and
-scripts after reviewing the differences. Record the upstream commit for the
-project. If GitHub is unavailable, state that the update check could not be
-completed and proceed with the local copy.
+**Scope boundaries:**
+- **Pure re-typesetting**: governed by this skill across four primary architectures (Springer GTM shared counter, CJK `xeCJK` + Fandol, chapter-prefixed `\chapcode` pagination, and single-volume bare-numbered monographs) plus specialized tracks (OCR math-font restoration, handwritten notes, narrow AMS layout, recalled exams).
+- **Translation + re-typesetting**: pair with [mathtranslation](../mathtranslation/SKILL.md) (terminology, prose fidelity, anti-calque rules) while enforcing this skill's re-typesetting and final-PDF gates. If the companion skill is unavailable, still enforce all gates below. Pure translation belongs to `mathtranslation`.
 
-## 目标与范围
+---
 
-把扫描版 / PDF 版数学专著**高保真重排**为可编译、可检索、可跳转的 LaTeX，并按原书审阅现成重排稿。
-实战来源：
-- **西文**：Conway GTM 11 与 GTM 96 两册全书逐句审阅，涵盖印次差异、漏排、公式及卷末链接落点。
-- **中文**：徐森林、薛春华《数学分析（第一册）》全书重排（551 页、6 章 + 前言 + 参考文献、
-  40 个章节源文件、23 幅原生 TikZ、0 错误 / 0 缺字符 / 0 未定义引用 / 0 Overfull / PDF 层 `??` 0）。
-- **分章页码西文**：Serre《Abelian l-Adic Representations and Elliptic Curves》全书重排
-  （203 页原书 → 129 页，前言 + 4 章 + 两套参考文献 + 索引，**分章页码** I-1/II-42/B-5/Index-3，
-  0 错误 / 0 未定义 / 0 重复 label，手工编号陈述环境 + biblatex sortkey 锁定原书编号）。
-- **单卷连续页码西文**：Samuel《Algebraic Theory of Numbers》全书重排（原书 110 页正文 → 104 页，
-  小节裸编号 `Theorem 1`/`(1)`、参考文献 [1]–[9]、习题按章编号、索引 V.2 链接；
-  371 label / 846 内部链接目标 / 922 PDF Link 注释 / 110 Q.E.D.，0 错误 / 0 死链 / 链接颜色实测 (0,0,178)）。
+## Check Upstream At Project Start
 
-- 适用：**原书重排（不翻译）**。四条路线：① Springer GTM 类单计数器版式（`gtmitem` 共享计数器，
-  编号 `\thesection.\arabic{gtmitem}`）；② 中文书自建 cls（xeCJK + Fandol，按章分文件 + 生成器落盘）；
-  ③ 分章页码专著自建 cls（`\chapcode` + 重定义 `\thepage`，手工编号陈述环境）；
-  ④ 单卷连续页码、小节裸编号专著自建 cls（按关键词分计数器 + 按节重启、只锁分部起点的 `\folio`）。
-  图形按下文「普通数学插图」分流：可编辑重绘用原生 TikZ；保真复用可保留原书矢量 PDF。
-- 翻译并重排：用 [mathtranslation](../mathtranslation/SKILL.md) 处理术语、译文保真与语言校订，同时执行本技能的重排与成品验收要求。若配套技能不可用，仍执行下表和终检。纯翻译由 mathtranslation 负责。
+On first use of this skill in each project, check the default branch of [VesperaZephyr/agent-skills](https://github.com/VesperaZephyr/agent-skills), compare this skill directory and needed companion resources against the local copy, review differences, and record the upstream commit. If GitHub is unreachable, note that the check could not run and proceed with the local copy.
 
-## 何时使用
+---
 
-- 用户说「重排某书」「把 PDF 排成 LaTeX」「补交叉引用」「修 overfull」「公式编号错位」「OCR 乱码」。
-- 用户要求按原书逐句、逐式校勘现有重排稿，或审计全章、全书的内容保真度。
-- 接手一个重排项目，需要先建立纪律红线再动手。
-- 编译出现 `multiply defined` / `undefined references` / 编号错位 / 大量 overfull。
+## Fast Task Routing
 
-## 硬性纪律（红线，动手前确认）
+Read the specific track reference and scripts before editing:
 
-| 项 | 要求 |
+| Track / Task | Required References | Scripts |
+|---|---|---|
+| Core rules, counters & GTM pitfalls | [discipline.md](references/discipline.md), [pitfalls.md](references/pitfalls.md) | `scripts/audit_text_refs.py`, `scripts/audit_label_numbers.py`, `scripts/rebuild_exercise_labels.py` |
+| CJK (`xeCJK` + Fandol) books | [cjk-retypeset.md](references/cjk-retypeset.md) | `scripts/gen_tikz_curve.py`, `scripts/verify_cjk_book.py`, `scripts/unify_punct_halfwidth.py` |
+| Chapter-prefixed pagination (`\chapcode`, Serre) | [chapcode-retypeset.md](references/chapcode-retypeset.md) | `scripts/dump_page_heads.py` |
+| Single-volume bare-numbered books (Samuel) | [samuel-style-retypeset.md](references/samuel-style-retypeset.md) | `scripts/audit_internal_links.py`, `scripts/audit_bare_xrefs.py`, `scripts/check_link_color.py` |
+| OCR math-font restoration (Deligne) | [math-font-retypeset.md](references/math-font-retypeset.md) | `scripts/audit_math_fonts.py`, `scripts/sample_math_glyphs.py` |
+| Handwritten notes | [handwritten-notes-retypeset.md](references/handwritten-notes-retypeset.md) | `scripts/render_page_evidence.py`, `scripts/unify_punct_halfwidth.py` |
+| Narrow-column / left-numbered AMS books | [narrow-ams-retypeset.md](references/narrow-ams-retypeset.md) | `scripts/audit_log_4pass.py` |
+| Chinese recalled exam collections | [recalled-exams.md](references/recalled-exams.md) | `scripts/verify_cjk_book.py` |
+| Cross-reference completion (7-pass) | [crossref.md](references/crossref.md) | `scripts/audit_text_refs.py`, `scripts/audit_bare_xrefs.py`, `scripts/audit_internal_links.py`, `scripts/audit_label_numbers.py`, `scripts/rebuild_exercise_labels.py` |
+| Sentence-/formula-level content audit | [content-audit.md](references/content-audit.md), [page-evidence-review.md](references/page-evidence-review.md), [evidence-comparison.md](references/evidence-comparison.md) | `scripts/render_page_evidence.py`, `scripts/pair_page_by_text.py`, `scripts/make_compare_crops.py`, `../mathtranslation/scripts/review_ledger.py` |
+| Bounded parallel subagents & OCR page-level source | [parallel-retypeset.md](references/parallel-retypeset.md) | `../mathtranslation/scripts/review_ledger.py` |
+| Mathematical illustrations (vector-PDF first) | [illustrations.md](../mathtranslation/references/illustrations.md), [figure-audit.md](../mathtranslation/references/figure-audit.md) | `scripts/figure_page_pair_review.py`, `scripts/figure_size_review.py` |
+| Commutative / arrow-and-node diagrams | [latex-array-diagram-audit](../latex-array-diagram-audit/SKILL.md) ([review-workflow.md](../latex-array-diagram-audit/references/review-workflow.md), [reusable-tools.md](../latex-array-diagram-audit/references/reusable-tools.md), [no-vision-verification.md](../latex-array-diagram-audit/references/no-vision-verification.md), [continuous-review.md](../latex-array-diagram-audit/references/continuous-review.md#同族缺陷与碰撞修复)) | Companion `inventory_diagrams.py`, `apply_exact_repairs.py`, `compare_pdf_pages.py` |
+| Index review & regression | [index-audit.md](../mathtranslation/references/index-audit.md), [index-review-ledger.md](../mathtranslation/references/index-review-ledger.md#final-evidence), [parallel-retypeset.md](references/parallel-retypeset.md#index-during-retypeset) | `scripts/compare_index_ledgers.py`, `../mathtranslation/scripts/index_records.py`, `../mathtranslation/scripts/audit_related_indexes.py`, `../mathtranslation/scripts/audit_index_pdf_links.py` |
+| Build, display-paragraph & final verification | [verification.md](references/verification.md) (`#body-review`) | `scripts/audit_log_4pass.py`, `scripts/audit_display_paragraphs.py`, `scripts/unify_punct_halfwidth.py` |
+
+---
+
+## 1. Non-Negotiable Red Lines
+
+| Area | Requirement |
 |---|---|
-| 行尾 | 按工程的编码与行尾约定。Conway 工程的 `.tex/.cls/.py` 用 CRLF、UTF-8 无 BOM |
-| 构建 | 需要修订或成品验收时走工程的实际构建入口，直到目录、编号、引用和索引收敛。XeLaTeX 示例见[构建与终检](references/verification.md) |
-| 质量红线 | 0 编译错误、0 未定义引用、0 缺字符、新增章节 0 overfull |
-| 内容来源 | **以原书 PDF 图像为准**，OCR 仅作检索索引 |
-| 改内容 | 生成器工程改生成源并重新生成。直接维护 TeX 的工程改真实源文件 |
-| 编号 | 先按原书选路线：GTM 用 `gtmitem` 共享计数器；手工编号专著或试卷可用原始显示号 + 隐藏锚点计数器。不得为连续性擅改原号 |
-| 公式 | 未编号行间公式用裸 `\[\]` / `align*`，或 `equation\notag`；**严禁**给它们编号 |
-| 交叉引用 | 建立稳定标签。书内可解析的章、节、陈述、公式、图表、习题和文献条目引用须可点击，保留原显示号。逐章盘点待回填项，合稿后核对剩余裸引用与最终 PDF 落点 |
-| 中文标点 | 中文数学正文默认用英文半角标点，含标题、陈述、图表题注、习题、脚注及公式中的中文说明。按正常英文标点间距排版。用户或工程明确指定其他体例时按其约定验收 |
-| 行间公式版式 | 按数学关系选择对齐点。多行等式链沿主要关系符对齐，分情况、并列公式和单式折行按结构排版。对照原页与最终 PDF，保留编号、标签与引用 |
-| 图形 | 重绘优先原生 TikZ/PGFPlots；原书有可靠矢量图时可直接保留矢量 PDF。禁止把矢量图先转 PNG 再声称无损；原书本身的位图须记录原始限制 |
+| Source authority | **Published source PDF page images govern all content**; OCR is a search/locator index only. Never trust hidden OCR layers (`HiddenHorzOCR`) for symbols or formulas. |
+| Compilation gate | **0 LaTeX errors, 0 undefined references, 0 missing characters (`Missing character`), 0 duplicate labels, 0 dead hyperref links, 0 new overfull boxes.** |
+| Source of edits | For generator-driven projects, edit the **generator source** and regenerate; for hand-maintained TeX projects, edit the actual compiled `.tex` sources. Never delete content or references to silence errors. |
+| Encoding & line endings | Follow the project's existing encoding/EOL contract (legacy Conway/Xu-Senlin projects use UTF-8 without BOM + CRLF; do **not** impose project-specific CRLF rules on unrelated repositories). |
+| Numbering fidelity | Match the original book's numbering architecture (GTM shared `gtmitem`; manual visible number + hidden anchor counter for hand-numbered monographs/exams; per-keyword reset for Samuel). Never alter original numbers for "continuity". |
+| Display formulas | Unnumbered source displays use bare `\[...\]` / `align*` / `equation\notag` — **never** assign them numbers. Align multi-line displays by mathematical structure (`&=` on principal relations; `equation`+`split`/`aligned`, `gather`, `multline`, `cases`) and verify on the final PDF. |
+| Cross-references | Assign stable labels (`kind:c.s.i`); every resolvable internal reference (chapters, sections, statements, equations, figures, tables, exercises, bibliography entries) must be clickable while preserving original visible text. Verify actual PDF destinations. |
+| Chinese punctuation | Default to **English half-width punctuation** in Chinese mathematical prose (including headings, theorem heads, captions, exercises, footnotes, and `\text{}` inside math) unless the user/project specifies otherwise; use TeX ligature quotes (`` ``...'' ``). |
+| Graphics (vector-PDF first) | Preserve clean source vectors as **cropped vector PDF** (`clip` enabled in `\includegraphics`); use native **TikZ / PGFPlots** for redraws or translated labels. **A 400-DPI PNG is rasterized, not lossless vector reuse.** Record limitations of source bitmaps explicitly. |
 
-既有 Conway、徐森林项目仍遵循其项目规定：CRLF、UTF-8 无 BOM，生成器项目修改生成源；构建遍数和清理辅助文件依各项目现行构建纪律执行。不得把这些项目约定推广到所有工程。
+---
 
-## 原书页码映射
+## 2. Source Mapping, Content Audit & Visual Evidence
 
-按实际扫描分段核对印刷页和 PDF 物理页。核实连续区间后才加固定偏移；章界、前置与卷末附页按实定位。
+- **Page mapping & provenance ledger**: verify printed folios against physical PDF pages per continuous scan segment before applying any constant offset (check chapter boundaries, front matter, and back matter individually). At project start, establish a source-mapping ledger recording source edition/errata, source PDF SHA-256, page offsets, build entry, and source-unit -> TeX/generator label mapping (including index hierarchy and original folios). Default granularity is chapter/content-type; refine to sentence/formula level for explicit sentence audits or high-risk passages. Refresh final-PDF page maps after every rebuild and never carry forward stale PDF coordinates after pagination shifts. See [parallel-retypeset.md](references/parallel-retypeset.md#重排开工时建立来源映射) and `../mathtranslation/scripts/review_ledger.py` (tracks ledger freshness only; never substitutes for comparing against the source PDF).
+- **Sentence-/formula-level review of existing drafts**: follow [content-audit.md](references/content-audit.md). Verify printing/edition and scan coverage, freeze the proof PDF, audit forward from source (omissions) and backward from draft (insertions/mismatches), verify full physical-page coverage on both PDFs, and check actual TOC link destinations. For omissions, front matter, micro-glyphs, or suspected source misprints, follow [page-evidence-review.md](references/page-evidence-review.md) and export full-page + high-DPI crops + hashed manifest via `scripts/render_page_evidence.py`.
+- **Side-by-side comparison exhibits**: follow [evidence-comparison.md](references/evidence-comparison.md). For scan-only PDFs without a text layer, run `scripts/pair_page_by_text.py` (12-gram + digit-weighted monotonic DP -> `pairs.json`; manually review low-score pairs) and `scripts/make_compare_crops.py` (normalized crop + ink-band coordinate table). Comparison crops establish positional correspondence only, not mathematical correctness.
+- **Handwritten manuscripts**: read [handwritten-notes-retypeset.md](references/handwritten-notes-retypeset.md#手写原稿细读与双向校勘) — inspect the full page for placement first, then read faint ink, insertions, tricky scripts, and cross-page continuations via overlapping strips, separating visible strokes, candidate readings, and mathematical justification.
 
-重排开工时同步建立稳定的来源映射台账：记录原书版次/勘误、源 PDF 哈希、书页与物理页偏移、
-范围、构建入口，以及源内容单元到生成器/TeX 标签的对应关系；索引父子层级与原书页码也从此时
-留档。默认按章节和内容类型盘点，用户要求逐句审阅或对象高风险时再细化到句子/单个公式，
-避免为普通任务制造过细台账。每次构建后更新最终 PDF 页码映射；布局变化时只重做受影响单元的
-页图与链接落点，不把旧版 PDF 的位置证据直接沿用。字段建议见
-[开工来源映射流程](references/parallel-retypeset.md#重排开工时建立来源映射)。
-可用共享脚本 `../mathtranslation/scripts/review_ledger.py` 生成覆盖表、内容单元表和版本状态报告；
-它只检查台账与证据新旧，不替代源书对照。
+---
 
-## 现有重排稿逐句审阅
+## 3. Illustrations & Commutative Diagrams
 
-核实缺页、卷首内容、微小字形或原书误植时，按[原页取证与最终 PDF 复核](references/page-evidence-review.md)记录扫描页、编辑依据与交付 PDF。配套脚本可按指定物理页输出整页图、高清局部图及带哈希的证据清单。
+### Ordinary mathematical illustrations (vector-PDF first)
+For curves, surfaces, vector fields, coordinate grids, orientations, and multi-panel figures, follow the shared [illustrations.md](../mathtranslation/references/illustrations.md) and [figure-audit.md](../mathtranslation/references/figure-audit.md):
+- Build independent source and compiled-target figure inventories and a per-figure ledger (physical page/bbox, figure number, panels, labels, arrows/orientations, source asset, final PDF page, verification evidence). Equal counts or matching filenames never rule out figure swaps.
+- Use `scripts/figure_page_pair_review.py` (passing actual placement `id,pdf_page` manifest) for full-page navigation pairs, and `scripts/figure_size_review.py` for final-PDF placement measurements and readability candidates (both organize manual inspection; neither certifies correctness or legibility).
+- **Vector preservation & cropping**: preserve sound source vectors as cropped PDF; **400-DPI raster PNG is never lossless vector reuse**. Always enable `clip` in `\includegraphics` for cropped PDFs and verify on the final book page that no out-of-box paths/text leak through. Automatic bounding boxes are candidates only — visually inspect the full source page, cropped asset, and final book page.
+- **Native TikZ / PGFPlots redraws**: list every visible mathematical fact before redrawing (coordinate/curve intersections, vector endpoints, level-set counts/values, orientations, boundary symbols, occlusions); never simplify complex surfaces/fields into schematic sketches for aesthetics.
+- **Sizing & wrapping**: choose relative `\linewidth` from final label legibility, aspect ratio, and available page space (no universal width min/max); enlarge or cleanly reflow independent panels (preserving order, shared scale, connecting arrows, captions, and links) rather than shrinking labels unreadable. Never infer `wrapfigure` stability from one simple page — test with the real class, fonts, captions, and adjacent displays, theorems, lists, headings, and page breaks.
 
-按原书逐句、逐式审阅时，读[内容审阅流程与 Conway 复盘](references/content-audit.md)。核印次与实际扫描范围，冻结校样，从原书查校样遗漏，再从校样回查增写和错配。全书任务分别核完两份文件的物理页覆盖，并核实目录在 PDF 中的实际落点。索引和符号表按下文「索引专项审阅与回归」确定审阅深度。交接示例作为已知线索纳入连续对读。
+### Commutative & arrow-and-node diagrams
+Follow [latex-array-diagram-audit](../latex-array-diagram-audit/SKILL.md) (plus [review-workflow.md](../latex-array-diagram-audit/references/review-workflow.md), [reusable-tools.md](../latex-array-diagram-audit/references/reusable-tools.md), [no-vision-verification.md](../latex-array-diagram-audit/references/no-vision-verification.md), and [continuous-review.md](../latex-array-diagram-audit/references/continuous-review.md#同族缺陷与碰撞修复)):
+- Prefer `tikzcd` for arrow-and-node diagrams; confirmed rectangular lattice/perspective diagrams may use native TikZ; do not mechanically rewrite ordinary matrices/tables.
+- In generator-driven projects, target exact repairs (`apply_exact_repairs.py`) at the generator, then reassemble and rebuild; freeze the PDF for read-only readers and integrate edits serially.
+- When same-family defects appear, verify every instance against the source instead of blind bulk replacement; preserve project encoding, BOM, and EOL during scripted edits.
+- If the companion skill is unavailable, still build independent source/target node and edge tables across the full compiled chain (including `array`/`aligned`/`matrix`/`CD`/`xymatrix` and macros), verify endpoints, heads/hooks/shafts, subscripts, and zero/omission rows, and never certify visual fidelity from compilation or OCR alone.
 
-只审阅时交付覆盖台账、差异与图证。任务包含修订时，用工程真实入口修改和重建，按新校样复查受影响的正文、页码和链接。源文件身份、当前审阅范围及未决项逐一注明。
+---
 
-需要对外交付「原书 vs 重排」对照页图、进度汇报图或逐句审阅的定位图时，读[原书—重排对照材料](references/evidence-comparison.md)。扫描件无文字层时先做单调对页配对，再取图、裁同一处内容、按墨迹行带量出标注坐标；对照图只说明同位置同内容，不当作数学正确性的证据。
+## 4. Track-Specific Pitfalls & Architecture Rules
 
-**手写原稿。** 遇到淡墨、插写、疑难上下标或跨页续句，读[手写原稿细读与双向校勘](references/handwritten-notes-retypeset.md#手写原稿细读与双向校勘)。先看整页确定归属，再用重叠条带逐行辨读，分别记录可见字形、候选读法和数学依据。
+### High-frequency core pitfalls ([references/pitfalls.md](references/pitfalls.md))
+- **Dual-layer PDF trap**: `HiddenHorzOCR` produces corrupted text (`Jf` for $\mathscr{H}$, `&i(` for $\mathscr{B}$); render pages with `get_pixmap` for visual confirmation.
+- **Shared equation counter (GTM)**: numbered displays use `gtmeq` (steps `gtmitem`); unnumbered displays use `equation\notag` / `\[...\]` (bare `equation` drifts into chapter numbers).
+- **Per-chapter `Claim` numbering**: verify per chapter whether `claim` is numbered or unnumbered (`claim*`).
+- **Do not wrap bare prose in theorem/remark environments**: wrapping a bare paragraph steals a counter increment and shifts every subsequent number.
+- **Cross-reference pitfalls A–E & 7-pass completion ([references/crossref.md](references/crossref.md))**: normalize labels (`kind:c.s.i`), add `sec:`/`exercise:` labels, convert cross-chapter -> intra-chapter parenthesized -> intra-chapter bare references pass by pass, and run `scripts/audit_label_numbers.py` to catch omitted statements or counter drift. Watch `\gtmtarget` placement before `\item`, two exercise-block styles, regex `\\S` accidents, stale `.aux` false errors, and zero-padded chapter numbers.
 
-## 普通数学插图：保真、可读与逐图验收
+### Chapter-prefixed pagination (`\chapcode`, Serre — [references/chapcode-retypeset.md](references/chapcode-retypeset.md))
+- `\pagestyle{empty}` leakage from title pages strips running heads and folios from the whole book — explicitly restore `\pagestyle{fancy}` inside every header macro (`\chapterhead`, `\fmhead`, bibliography, index), not only `\thispagestyle`.
+- Separate page formatting from counters: rebuild `\thepage` and `\theHpage` (equal to printed folio) after every `\pagenumbering` call; advance `\fmhead[folio#]` monotonically only (`>` current value).
+- Use manual-number + hidden-anchor statement environments (`\begin{stmt}{LEMMA}{3}`), lock `biblatex` order via `sortkey`, terminate the last key inside `\addtocategory` with `%` (a trailing newline creates a trailing space in `.aux` and silently drops the last entry of every category), and link TOC entries via `\hyperref[<item-label>]` with `\hyperlink{page.<folio>}` fallback.
 
-本节适用于曲线、曲面、向量场、坐标网格、定向/边界、分面几何图等；
-交换图继续执行下一节的逐边审计。使用两技能共用的
-[插图修复流程](../mathtranslation/references/illustrations.md) 和
-[全书原书—译稿对账流程](../mathtranslation/references/figure-audit.md)，不要机械套用某一本书的裁框或缩放比例。
-使用 scripts/figure_page_pair_review.py 按图号生成整页对照：传入实际放置页清单
-（id,pdf_page，物理页码从 1 开始），让浮动图、拆分续图也进入映射。它只建立
-题注/页码导航，不判断图形正确。scripts/figure_size_review.py 依据逐图清单和
-最终 PDF 输出实测尺寸、页面总览及可读性候选，并在 summary.json 记录输入哈希。
-先看全部含图页，再用提示页缩小复核范围，最后打开完整页面和相邻页判断；信号可
-重叠或误报，未提示页仍须覆盖。更新 PDF 或清单后重跑。字号、图高和矢量匹配只是
-人工核查线索，不是合格判定。
+### Single-volume bare-numbered monographs (Samuel — [references/samuel-style-retypeset.md](references/samuel-style-retypeset.md))
+- Statement wrappers must unconditionally call `\refstepcounter` (optional name argument prints only the title).
+- Never force page-by-page matching; invoke monotonic `\folio{n}` only at chapter/Supplement/Exercises/Bib/Index starts.
+- Exclude external-book chapter citations (`[1], Algèbre, Chapter VI`, `Chapter V of [9]`) before linking; anchor bibliography entries with `\item[\textbf{[n]}] \phantomsection\label{bib:n}` and link via `\hyperref[bib:n]{[n]}`; reset chapter exercise counters (`exer:c.n`, Review Problems prefixed `R`); anchor list items `(1)(2)` via `\item\label{...}` and cite `\hyperref[...]{(1)}`.
+- Always use `lualatex`/`xelatex` when the class loads `fontspec` (stale `latexmk` `.fdb` can mistakenly invoke `pdflatex`).
 
-绕排图不要凭单个简单页面推断稳定性。候选版式须用实际文档类、字体、图注和邻接正文试编，覆盖长段、行间公式、定理/证明、列表、节标题，以及自然和显式分页；检查完整页面与后续页的行宽、缩进、阅读顺序和浮动位置。编译无错不代表绕排可靠。
+### CJK (`xeCJK`) books ([references/cjk-retypeset.md](references/cjk-retypeset.md))
+- Replace failing TikZ `plot[domain=...]` with `plot[smooth] coordinates{...}` precomputed via `scripts/gen_tikz_curve.py`.
+- Add a fallback CJK family (e.g., `\newCJKfontfamily\zmbhan{SimSun}`) for glyphs missing from Fandol (`Missing character`).
+- Fix 2–3 pt pure-CJK overfulls locally via `\begingroup\xeCJKsetup{CJKglue={\hskip 0pt plus 1pt}}...\endgroup` (after diagnosing with `\tracingparagraphs`).
+- Backfill `\extref{...}` placeholders in the generator source once target chapters land; distinguish benign events (`xelatex` transient memory exhaustion, intentional `\cleardoublepage` parity blank pages) from real OCR cross-page exercise truncations.
 
-先独立盘点原书与实际构建链中的图，再建逐图台账，记录物理页/裁框、图号、
-所有子图、标签、箭头/定向、源资产、最终 PDF 页与验证证据。相同数量或相同文件名
-不能排除「错图替代了正确图」；核对相邻图，尤其同页多图及左右侧排图注。
+### OCR math-font restoration (Deligne — [references/math-font-retypeset.md](references/math-font-retypeset.md))
+- Restore single-letter upright wrappers (`\mathrm{X}`, `\text{X}`, `\mathbf{X}`, `\hbox{X}`) for ordinary variables back to math italic in the shared inline/display converter; protect semantic alphabets (`\mathbb`, `\mathcal`, `\mathfrak`), multi-letter `\operatorname`, and descriptive subscripts (`PROTECTED`).
+- Adjudicate true upright exceptions (e.g., `\mathop{\mathrm{c}\ell}`, part labels `(\mathrm{V}.x.y)`) into a project allowlist and regress with `scripts/audit_math_fonts.py <src> --allow <list> --strict`.
+- Capture inline and display glyph crops per part with `scripts/sample_math_glyphs.py` bound to final PDF SHA-256 and physical page numbers.
 
-优先保留原书可靠的矢量内容；需中文化、统一字体或修复几何时用原生 TikZ/PGFPlots
-重绘。重绘前列出可见数学事实：坐标/曲线关系、向量端点、水平集条数与数值、
-定向、边界符号、遮挡和投影。不得为美观改变这些事实。复杂曲面与场图不应退化成
-含义相近的示意图。重新排布子图须保留阅读顺序、比例意义与连接关系。
+### Display-math paragraph continuity
+- Keep same-paragraph lead-in prose, display math, and continuation prose separated only by single source newlines (no blank lines from OCR); attach list-opening displays directly after `\item`; preserve genuine paragraph breaks per the source.
+- Run `scripts/audit_display_paragraphs.py <tex-or-dir>` and verify every candidate against the source and final PDF (spacing before displays, continuation indentation, list-marker gap, cross-page flow). Re-verify TOC/bookmarks/index links if pagination changes.
 
-400 DPI 渲染只是位图；真正矢量复用须保留 PDF 路径/字形/透明度，并复查输出。
-绘图包给出的路径包围框可能含曲线控制点或受内部裁切约束，既不能盲目取并集，
-也不能把它与裁框相交直接当成截断证据。自动裁图只生成候选；必须目视核对
-完整原页、候选图、最终书页。对裁切的 PDF 图在 `\includegraphics` 中显式启用 `clip`，并检查越出 PDF 页面框的文字或路径没有漏进最终书页；单独渲染裁图时看不到溢出，不代表 TeX 插入后一定裁净。保留细箭头、远处标签、子图标号与适当安全边。
+### Bounded parallelism, narrow AMS & recalled exams
+- **Bounded subagents & page-level OCR**: see [references/parallel-retypeset.md](references/parallel-retypeset.md) for file ownership, interruption handoffs, proposal deduplication, PDF-hash-bound sign-off, and Ahlfors-calibrated edge cases (cross-page paragraph moves, per-part folio restarts, multi-figure blocks, cross-page footnotes).
+- **Narrow-column / left-numbered AMS**: see [references/narrow-ams-retypeset.md](references/narrow-ams-retypeset.md) and `scripts/audit_log_4pass.py`.
+- **Chinese recalled exams**: see [references/recalled-exams.md](references/recalled-exams.md) — separate OCR errors from original exam errors, check stripped headers/footers for question numbers, and never report first-pass triage as full proof verification.
 
-图幅由最终字号与页面空间决定，不设全书统一宽度下限/上限；宽度使用局部
-`\linewidth`，保持纵横比。密集分图可放大或重排，不能靠裁掉边缘/标签来缩小。
-全书交付须逐图有最终页对应关系；编译通过、256 个图号对应 256 个文件、
-像素相似度高，都分别不能代替内容、覆盖率和目视验收。
+---
 
-图幅由最终标注大小、图题、同页正文与相邻图共同决定。图浮动页或局部页面明显留白时，
-可以利用空间放大；页高或周边正文挤压使图显得过小时，可移至独立浮动页、调整前后文位置，
-或在数学关系允许时重排独立面板并用续图承接，不要为塞进当前页而一味缩小。分面后须确认
-每一面仍可独立理解，并保留面板顺序、共同尺度、连接箭头、图号、标签与引用。连成一体的图
-不要为放大而截断，应考虑合适的大页面或忠实重绘，并比较新增页数、留白与清晰度。调整后
-查看完整页及相邻页，确认图题、段落顺序、编号链接和分页。检查实际内容边界：PDF 盒子虽占满
-版心，内部空白仍可能让主体显小；天然窄图也不应强行放大。尺寸工具的匹配和字号估计都可能
-失败或受上下标、轮廓字与非主标签影响，只能提示人工复核；高度不含图题，也不判定位图清晰度。
+<a id="索引专项审阅与回归"></a>
 
-## 交换图与箭头保真审校
+## 5. Index Preparation, Audit & Regression
 
-节点—态射图、元素追踪、正合列和复形网格统一按
-[交换图审计技能](../latex-array-diagram-audit/SKILL.md)执行；普通几何插图和公式矩阵仍分别分类。
-该技能集中维护双清单、逐边规格、完整标签、头/尾/杆样式、放大取证及最终页验收。
-一般图用`tikzcd`，经原图确认的矩形截取格图/透视示意可用原生TikZ，不强制套同一绘法。
+- **Prepare during re-typesetting**: build the source index inventory once at kickoff, assign entries to chapters, add index markers while transcribing definitions/discussions/exercises/footnotes using stable source keys, and resolve cross-chapter `see/see also` at integration ([parallel-retypeset.md](references/parallel-retypeset.md#index-during-retypeset)).
+- **Set review depth upfront**: standard whole-book reviews batch-audit index structure, missing-entry candidates, visible page numbers, and PDF links across the entire index, plus targeted semantic sampling (prioritizing omissions, wrong pages, homonym collisions, chapter-start link clusters, symbol indices, Roman/chapter folios, page ranges, footnotes, bold definitions, and `see/see also`). Full entry-by-entry semantic verification runs when explicitly requested or when grouped defects expand scope.
+- **Batch-check first, inspect hard cases on page images**: register each entry by `(index, path, locator)` once; compare source inventory, TeX markers, `.idx`/`.ind`, and final PDF visible pages/links from the same build. Track all batches in one unified ledger (count unique records, never sum historical batch totals; keep reviewed / repaired / final-PDF-verified states separate).
+- **Shared tools & closure**: follow [index-audit.md](../mathtranslation/references/index-audit.md) and [index-review-ledger.md](../mathtranslation/references/index-review-ledger.md#final-evidence). Compare inventories with `python scripts/compare_index_ledgers.py source.tsv target.tsv` (resolve `source_only` and `target_only` first, then inspect `paired` candidates; `paired` indicates key match only, not semantic or link correctness). Reuse `../mathtranslation/scripts/index_records.py`, `audit_related_indexes.py`, and the final PDF link batch command in [index-review-ledger.md](../mathtranslation/references/index-review-ledger.md#索引链接批查工具).
 
-连续或整书审阅读[覆盖与闭合流程](../latex-array-diagram-audit/references/review-workflow.md)，
-执行命令见[共用工具](../latex-array-diagram-audit/references/reusable-tools.md)。
-本工程若由生成器落盘，精确修复目标应为生成器，再assemble及构建；不把此约定推广到直接维护TeX的项目。
-冻结成功PDF供只读审阅，主持者串行合稿/构建；重排后刷新物理页和裁框，旧结论需经明确页对衔接。
+---
 
-配套技能不可用时，仍从原书与重排稿分别列节点出现位置和边表，盘点真实构建链及宏，
-核对端点、头/尾/杆、上下标和逻辑标签；保留零行列、省略区与续接。
-实际打开原书整图和最终书页，记录哈希及具体未决；无法目视时参考
-[无视觉核验](../latex-array-diagram-audit/references/no-vision-verification.md)或记录同等结构/几何证据，
-不以编译或OCR文字代替视觉验收。
+## 6. Final Verification Gates & Companion Audit Skills
 
-图审中发现同族缺陷时，按原书逐例复核，不能将同名箭头一概批量修改；碰撞修复和提案复核的具体方法见[连续图审细节](../latex-array-diagram-audit/references/continuous-review.md#同族缺陷与碰撞修复)。自动修改须保留项目既有编码、BOM与行尾；例如 Python 处理 CRLF 时注意通用换行转换。全书标点体例和作者待定疑点单独登记，不在局部图审中擅自统一。
+Complete [references/verification.md](references/verification.md) — including the mandatory three-part body check ([references/verification.md#body-review](references/verification.md#body-review): internal references, Chinese punctuation, multi-line display alignment) — and run the track-specific hard gates before delivery:
 
-## 关键坑位速查
+- **Multi-pass build & log gate**: `python scripts/audit_log_4pass.py main.tex` (auto-runs `biber` only when `.bcf` exists; supports `--index makeindex|texindy`, `--allow-overfull`, `--audit-only`; checks both `^!` and `file:line:` errors, missing characters, duplicate labels, undefined refs/cites, dead hyperref destinations, and rerun warnings).
+- **Label-to-rendered-number consistency**: `python scripts/audit_label_numbers.py main.aux` (pass `--roman-as-is` for Roman chapter prefixes) — exits non-zero on any omitted item or counter drift.
+- **Internal links, bare refs & link color**: `scripts/audit_internal_links.py --aux main.aux --root .` (checks `\ref`/`\eqref`/`\pageref`/`\autoref`/`\cref`/`\Cref`/`\hyperref`, ignores comments and `#1`), `scripts/audit_bare_xrefs.py`, and `scripts/check_link_color.py main.pdf --expect 0,0,178` (pixel-samples Link rectangles; source `colorlinks` is not proof).
+- **CJK book final gate**: `python scripts/verify_cjk_book.py main.pdf --log main.log --bib-page N` (asserts 0 `??` in PDF text layer, bookmarks present, backfilled refs resolved, bibliography populated, 0 `Missing character`).
+- **Chapter-prefixed book gate**: `python scripts/dump_page_heads.py main.pdf --check-toc-links` (verifies running heads/folios on every page and all TOC `page.*` targets).
+- **Punctuation normalization pass**: `python scripts/unify_punct_halfwidth.py <files> --report` -> `--apply --backup-dir <dir>` (maps Chinese curly quotes to TeX `` ``...'' ``, protects verbatim/comments including `\\%`, preserves single BOM and EOL).
 
-完整表见 `references/pitfalls.md`。最高频：
+**Companion audit skills (invoke when specialized defects arise):**
+- `latex-eq-numbering-audit` — equation numbering parity vs. original book
+- `latex-display-layout-audit` — over-wrapped displays and fake alignments
+- `latex-footnote-fidelity-audit` — verifying every OCR footnote reaches the PDF
+- `latex-ocr-math-defect-audit` — silently mangled OCR mathematics
+- [latex-array-diagram-audit](../latex-array-diagram-audit/SKILL.md) — legacy diagram inventory, edge-by-edge fidelity, and no-vision workflow
+- `latex-bookmark-anchor-audit` — PDF bookmark and TOC hyperlink anchors
+- [mathtranslation](../mathtranslation/SKILL.md) — Chinese translation workflow and `xelatex + biber + texindy` verification
 
-- **PDF 双层文本陷阱**：原书内嵌 `HiddenHorzOCR` 隐藏文字层，`get_text()` 混排吐乱码
- （`Jf`=ℋ、`&i(`=ℬ）。公式必须 `get_pixmap` 渲染目视确认。
-- **编号公式共享计数器**：编号行间公式用 `gtmeq`（推进计数器）；左侧空白的号用 `equation\notag`
-  （不推进）。裸 `equation` 会掉进 equation 计数器渲染成章号。
-- **Claim 按章编号**：第一/二章 `claim*` 无号，第三/四/九章 `claim` 带号。
-- **不要凭语义加环境标签**：原书大量裸段落，误包 `remark` 会吃掉编号、顶高后续全部条目。
-- **交叉引用 A–E**（详见 `references/crossref.md`）：`\item` 前 `\gtmtarget` 错位、习题块两种写法、
-  正则 `\\S` 误伤、批量补空格二次替换 + 陈旧 .aux 假错误、补零章号 / 空 `\ref{}`。
-- **裸编号书链接化**：裸 sec.item 引用是主体例时，audit_text_refs 只报关键词引用——
-  用 label 键清单驱动的链接器（键未命中不替换）；尾随断言放行句号；
-  tikz 几何语句整段屏蔽；交付前跑 audit_label_numbers.py 核对 label 名与渲染号
-  （抓漏排/跳号未实现/计数器漂移，详见 crossref.md §8）。
-- **`\pagestyle{empty}` 泄漏（全书页眉页码丢失）**：扉页文件设 `\pagestyle{empty}` 却从不恢复，
-  致**全书所有续页无页眉无页码**。`\thispagestyle` 只影响首页，须在章/前置/文献/索引各头宏里
-  显式 `\pagestyle{fancy}` 恢复（详见下文「分章页码专著专项」）。
+---
 
-## 分章页码专著专项（`\chapcode` 版式）
+## 7. Bundled Resources
 
-Serre 类原书**每章页码独立起算**且带章前缀（I-1…I-30、II-1…II-42、B-1…B-8、Index-1…Inde
+### References (`references/`)
+- `references/discipline.md` — document classes, counter cheat sheet, page mapping, bibliography layout parameters.
+- `references/pitfalls.md` — Western book pitfalls (dual-layer OCR, shared equation counters, per-chapter Claim, bare paragraphs, overfull, cross-ref A–E).
+- `references/cjk-retypeset.md` — CJK (`xeCJK` + Fandol) track (TikZ coordinates, missing-glyph fallback, `CJKglue`, label crowding, `\extref` backfill, biber).
+- `references/chapcode-retypeset.md` — chapter-prefixed pagination track (`\chapcode`, `\pagestyle{empty}` leakage, 4 running-head styles, manual numbering, `biblatex` sortkey, TOC links).
+- `references/samuel-style-retypeset.md` — single-volume bare-numbered track (per-keyword counters, monotonic `\folio`, section-range headers, external-citation exclusions, `bib:n`/`exer:` anchors, pixel link-color checks).
+- `references/math-font-retypeset.md` — OCR math-font restoration track (shared converter, semantic upright protection, allowlist regression, glyph-crop ledger).
+- `references/handwritten-notes-retypeset.md` — handwritten notes track (false-encrypted PDF, crushed handwritten diagrams, strip reading, notation unification).
+- `references/narrow-ams-retypeset.md` — narrow-column and left-numbered AMS monograph case study.
+- `references/recalled-exams.md` — Chinese recalled exam collection track (separating OCR vs. source errors, header question numbers, triage vs. proof status).
+- `references/crossref.md` — 7-pass cross-reference completion, exercise-label rebuild algorithm, bare-number linking, and intentional plain-text list.
+- `references/content-audit.md` — sentence-/formula-level content audit workflow and Conway GTM 11/96 post-mortem.
+- `references/page-evidence-review.md` — page-level visual evidence capture and final-PDF revision verification.
+- `references/evidence-comparison.md` — source-vs-retypeset comparison exhibits for scan-only PDFs.
+- `references/parallel-retypeset.md` — bounded parallel subagents, source-mapping ledger, page-level OCR source handling, and Ahlfors edge cases.
+- `references/verification.md` — build commands, final acceptance gates, `#body-review` three-part check, and encoding/EOL verification.
+
+### Scripts (`scripts/`) & Tests (`tests/`)
+- `scripts/audit_log_4pass.py` — multi-pass XeLaTeX (+ optional Biber / index) runner and comprehensive log auditor.
+- `scripts/audit_label_numbers.py` — compares label-encoded numbers against `.aux` rendered numbers (supports `--roman-as-is`).
+- `scripts/audit_internal_links.py` — verifies `\ref`/`\eqref`/`\pageref`/`\autoref`/`\cref`/`\Cref`/`\hyperref` targets against `main.aux` (comment- and macro-safe).
+- `scripts/audit_bare_xrefs.py` — enumerates remaining bare references (`STMT`/`PAREN`/`FORM`/`BIB`/`EXERC`) after masking linked text and math.
+- `scripts/audit_text_refs.py` — read-only scanner for unlinked keyword references (`Theorem X.Y`, etc.).
+- `scripts/audit_display_paragraphs.py` — scans blank lines at display-math and `\item` boundaries for editorial review.
+- `scripts/audit_math_fonts.py` — lists single-letter upright wrappers with allowlist and `--strict` regression (semantic alphabets `PROTECTED`).
+- `scripts/unify_punct_halfwidth.py` — full-width -> half-width punctuation & TeX ligature quote normalizer (`--report` / `--apply`, BOM/EOL/comment-safe).
+- `scripts/rebuild_exercise_labels.py` — safe `exercise:c.s.i` label rebuilder (default dry-run).
+- `scripts/verify_cjk_book.py` — whole-book CJK PDF/log hard-gate verifier (`??`, bookmarks, backfilled refs, bibliography, `Missing character`).
+- `scripts/dump_page_heads.py` — running-head, folio, and `--check-toc-links` verifier for chapter-prefixed books.
+- `scripts/check_link_color.py` — PDF Link-rectangle pixel sampler asserting rendered link RGB color (default `0,0,178`).
+- `scripts/gen_tikz_curve.py` — precomputes parametric/Cartesian/polar curves as `plot[smooth] coordinates{...}` for `xeCJK` TikZ.
+- `scripts/render_page_evidence.py` — exports full physical pages, high-DPI crops, and SHA-256 evidence manifests.
+- `scripts/pair_page_by_text.py` — monotonic OCR-text DP page pairing for scan-only PDFs (`pairs.json`).
+- `scripts/make_compare_crops.py` — normalized side-by-side content crops with ink-band coordinates.
+- `scripts/figure_page_pair_review.py` — full-page source/target figure navigation report (shared with `mathtranslation`).
+- `scripts/figure_size_review.py` — final-PDF figure size measurements and readability candidates (shared with `mathtranslation`).
+- `scripts/sample_math_glyphs.py` — renders inline/display math glyph crops and hash-bound evidence ledgers.
+- `scripts/compare_index_ledgers.py` — diffs source vs. target `(index, path, locator)` index TSV ledgers.
+- `tests/test_scripts.py` — regression unit tests for the core auditing and normalization scripts.
