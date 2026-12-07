@@ -14,9 +14,8 @@ ocr.pkl 存的是 pt 坐标 (x0,y0,x1,y1,text)，由 300dpi 渲染像素换算�
 
 行内 x 定位
 -----------
-OCR 只给行框 + 整行文本。行内某段文字 [a,b) 的 x 用「字符宽度权重」
-（全角 1.0 / ASCII 0.55）在行框内线性插值；中文数学书以等宽全角为主，
-误差 < 1 字，足以覆盖编号。
+scan-words 使用外置 OCR 词框重组正文，并标记需字符框定位的候选。
+旧 scan 仅有行框时会输出估算候选；其 exact=false 表示需要核对定位。
 
 子命令
 ------
@@ -43,7 +42,7 @@ KIND_NORM = {'例题': '例'}
 def knorm(k):
     return KIND_NORM.get(k, k)
 # 编号：章.序号（两段），允许 OCR 的点号变体
-NUM = r'\d{1,3}\s*[.．∙，,、]\s*\d{1,3}'
+NUM = r'\d{1,3}\s*[.．∙，,、]\s*\d{1,3}(?:\s*[.．∙]\s*\d{1,3})?'
 NUM_RE = re.compile(NUM)
 HEAD_RE = re.compile(r'^(' + KIND_RE + r')\s*(' + NUM + r')')
 MENTION_RE = re.compile(r'(' + KIND_RE + r')\s*(' + NUM + r')(?![\d.．∙])')
@@ -55,8 +54,8 @@ CUE = ('参见', '根据', '参考', '利用', '应用', '结合', '回顾', '�
 
 
 def norm_num(s):
-    m = re.match(r'\s*(\d{1,3})\s*[.．∙，,、]\s*(\d{1,3})', s)
-    return '%s.%s' % m.groups() if m else None
+    m = NUM_RE.fullmatch(s.strip())
+    return '.'.join(re.findall(r'\d+', m[0])) if m else None
 
 
 def cw(ch):
@@ -417,6 +416,27 @@ def main():
     s.add_argument('--report', default='report.json')
     s.add_argument('--skipped', default='skipped.json')
     s.set_defaults(func=cmd_scan)
+
+    from xref_word_scan import cmd_scan_words
+
+    w = sub.add_parser('scan-words', help='首轮扫描 WinOCR 词框，支持小节内局部编号')
+    w.add_argument('--pdf', required=True)
+    w.add_argument('--words', required=True)
+    w.add_argument('--body', nargs=2, type=int, required=True, metavar=('FIRST', 'LAST'))
+    w.add_argument('--sections', help='核对后的节号 → [0-based 页, 距页顶 pt]')
+    w.add_argument('--bibliography-map', help='文献号 → [0-based 页, 距页顶 pt]')
+    w.add_argument('--local-numbering', action='store_true')
+    w.add_argument('--scope-depth', type=int, choices=(2, 3), default=3)
+    w.add_argument('--baseline-pt', type=float, default=5.3)
+    w.add_argument('--reference-gap', type=float, default=20)
+    w.add_argument('--line-gap', type=float, default=31)
+    w.add_argument('--heading-xmax', type=float, default=130)
+    w.add_argument('--equation-right', type=float, default=.78)
+    w.add_argument('--equation-gap', type=float, default=14)
+    w.add_argument('--ymin', type=float, default=68)
+    w.add_argument('--report', required=True)
+    w.add_argument('--skipped', required=True)
+    w.set_defaults(func=cmd_scan_words)
 
     b = sub.add_parser('build')
     b.add_argument('--pdf', required=True)
