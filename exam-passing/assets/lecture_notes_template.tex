@@ -8,6 +8,8 @@
 \usepackage[a4paper,margin=22mm,headheight=15pt]{geometry}
 \usepackage{fontspec}
 \usepackage{amsmath,amssymb,amsthm,mathtools,bm,enumerate,indentfirst}
+\usepackage{siunitx}
+\sisetup{per-mode=symbol}
 \usepackage{booktabs,tabularx,xcolor,fancyhdr,hyperref}
 % 选择题选项用 tasks 分栏排列 (A/B/C/D); 解题步骤每步换行用 enumerate.
 % 键名是 column-sep (不是 col-spaceX); label=(\Alph*) 给出 (A)(B)(C)(D).
@@ -129,6 +131,8 @@
 \crefname{method}{标准方法}{标准方法}
 \crefname{example}{例}{例}
 \crefname{exercise}{练习}{练习}
+\crefname{geofig}{图}{图}
+\Crefname{geofig}{图}{图}
 \theoremstyle{remark}
 \newtheorem*{remark}{注}
 \tcolorboxenvironment{definition}{theoremstyle}
@@ -263,9 +267,9 @@ L u = f, \qquad B u\big|_{\partial\Omega} = g,
 
 % 三级重点分层示范 (spec §1.2, voice §5):
 % 1) 一般支撑命题用 theorem / proposition / lemma (蓝色常规框);
-% 2) 考场必记或真题高频结论用 keyconclusion (暖色高光框, 每节 1-2 个, 防泛滥);
+% 2) 考场必记或真题高频结论用 keyconclusion (暖色高光框, 每节 1-2 个, 防泛滥); 有教材时可在标题标 [教材 \S X-Y, P.Z];
 % 3) 一句话记忆锚点或易混边界用 \takeaway{具体标题}{内容} 或 \examtip{具体标题}{内容}.
-\begin{keyconclusion}[核心定律或枢纽判据名]
+\begin{keyconclusion}[核心定律或枢纽判据名; 教材 \S X-Y, P.Z]
 \label{key:core}
 在 [明确适用条件/物理近似] 下, 有核心关系
 \begin{equation}\label{eq:core}

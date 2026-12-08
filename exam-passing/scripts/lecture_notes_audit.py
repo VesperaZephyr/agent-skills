@@ -371,6 +371,9 @@ class Auditor(object):
 
     def check_labels(self):
         labels = [m.group(1) for m in LABEL_RE.finditer(self.code)]
+        # geofig 环境内部执行 \refstepcounter{geofig}\label{#1}, 将正文实例首参纳入已定义标签避免 \cref 误报
+        for m in re.finditer(r"\\begin\{geofig\}\s*\{([^}]+)\}", self.body):
+            labels.append(m.group(1).strip())
         dup = [k for k, v in Counter(labels).items() if v > 1]
         for k in dup:
             self.add("ERROR", "label-duplicate", "重复 label: %s" % k)
@@ -584,6 +587,12 @@ class Auditor(object):
         if micro_hits:
             self.add("WARN", "unicode-micro",
                      "正文非数学区出现裸 Unicode 微符号 %d 处 (建议改用 $\\mu\\mathrm{...}$)" % len(micro_hits))
+        unit_hits = [self.bl(m.start()) for m in re.finditer(r"[\u2103\u2126\u03a9\u00c5\u212b\u00b0]", prose)]
+        if unit_hits:
+            self.add("WARN", "unicode-unit",
+                     "正文出现裸 Unicode 单位/角度符号 (℃/Ω/Å/°) %d 处, 行 %s; "
+                     "请改用 siunitx (\\qty/\\unit) 或 ^\\circ/\\Omega/\\text{...}" %
+                     (len(unit_hits), unit_hits[:8]))
 
     def check_layout(self):
         # 斜杠误写分两类, 严宽不同:

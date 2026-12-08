@@ -170,6 +170,38 @@ class ExamPassingTests(unittest.TestCase):
             ):
                 self.assertIn(expected, codes)
 
+    def test_geofig_labels_and_unicode_unit_audit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tex = Path(tmp) / "phys_geo_unit.tex"
+            tex.write_bytes(
+                (
+                    "\\documentclass{article}\r\n"
+                    "\\begin{document}\r\n"
+                    "由 \\cref{fig:wave} 可知, 温度 27℃, 电阻 $R=10Ω$, 波长 5000Å, 倾角 30°.\r\n"
+                    "\\begin{geofig}{fig:wave}{示例波形}\r\n"
+                    "\\begin{tikzpicture}\\draw (0,0)--(1,1);\\end{tikzpicture}\r\n"
+                    "\\end{geofig}\r\n"
+                    "\\end{document}\r\n"
+                ).encode("utf-8")
+            )
+            auditor = AUDIT.Auditor(str(tex), eol_mode="crlf", subject="physics")
+            issues, stats = auditor.run()
+            self.assertEqual(stats["undefined_refs"], 0)
+            self.assertFalse(any(i.code == "ref-undefined" for i in issues))
+            unit_issues = [i for i in issues if i.code == "unicode-unit"]
+            self.assertEqual(len(unit_issues), 1)
+            clean = Path(tmp) / "phys_clean.tex"
+            clean.write_bytes(
+                (
+                    "\\documentclass{article}\r\n"
+                    "\\begin{document}\r\n"
+                    "温度 \\qty{27}{\\celsius}, 电阻 $R=10\\,\\Omega$, 角度 $30^\\circ$.\r\n"
+                    "\\end{document}\r\n"
+                ).encode("utf-8")
+            )
+            c_issues, _ = AUDIT.Auditor(str(clean), eol_mode="crlf", subject="physics").run()
+            self.assertFalse(any(i.code == "unicode-unit" for i in c_issues))
+
 
 if __name__ == "__main__":
     unittest.main()

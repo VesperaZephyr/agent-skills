@@ -134,7 +134,8 @@
 
 ## 4. 版式要求 (LaTeX)
 
-- **文档类与宏包**：`article` + `ctex`（40 页以上可用 `ctexbook`），11pt / A4 / 22mm 边距，`amsmath/amssymb/amsthm/mathtools/bm`，`booktabs/tabularx`，`hyperref`，`fancyhdr`，`tcolorbox`，`aliascnt` + `cleveref`，`tikz`，`tasks`。模板见 `assets/lecture_notes_template.tex`。
+- **文档类与宏包**：`article` + `ctex`（40 页以上可用 `ctexbook`），11pt / A4 / 22mm 边距，`amsmath/amssymb/amsthm/mathtools/bm`，`siunitx`，`booktabs/tabularx`，`hyperref`，`fancyhdr`，`tcolorbox`，`aliascnt` + `cleveref`（含 `\crefname{geofig}{图}{图}`），`tikz`，`tasks`。模板见 `assets/lecture_notes_template.tex`。
+- **物理与工程单位排版**：全书统一使用 `siunitx`（`\qty{...}{...}` / `\unit{...}`）或全书一致的 `\,` + `\text{...}`/`\mathrm{...}` 直立正体单位（如 `300\,\text{nm}`、`\text{J}\cdot\text{mol}^{-1}`），严禁把单位写成斜体变量（如 `$5\text{ m}$` 误作 `$5m$`）或使用裸 Unicode 单位符号（`℃`、`Ω`、`Å`、`°`）。
 - **选择题选项、罗马组合项与解题步骤的排版 (强制)**：
   - 选择题的 A/B/C/D 选项一律用 `tasks` 环境分栏排列，不手写 `A. ... B. ...` 行，导言区设 `\settasks{label=(\Alph*), label-width=2em, column-sep=2em}`（注意键名是 `column-sep`，写成 `col-spaceX` 会报错）。列数按选项宽度选取：短数值/短词用 `\begin{tasks}(4)`，中等句用 `\begin{tasks}(2)`，长句选项用 `\begin{tasks}(1)`，禁止把长中文选项硬塞进 `(4)` 折成三四行。
   - 题干含 `I. / II. / III. / IV.` 组合项时，必须用 `\begin{enumerate}[I.]` 逐条换行，禁止裸写在同一段落里黏连成一行。
@@ -156,7 +157,7 @@
 | 抽象要求 | 数学类课程 | 大学物理 / 力学 / 电磁 / 光学 / 热学 | 推导类工科（信号 / 控制 / 电路） |
 | :--- | :--- | :--- | :--- |
 | 概念与模型来源 | 定义与定理证明 | 实验定律、守恒律与理想化模型（质点/刚体/理想气体/稳恒场/薄透镜） | 物理机理、电路/系统方程与传递函数 |
-| 推导关键要求 | 承重步不跳、量词与反向论证闭合 | **先定研究对象、坐标系与正方向**；明示对称性与近似条件；末步核对**量纲与极端情形** | 明确初始状态、收敛域/稳定域与边界条件 |
+| 推导关键要求 | 承重步不跳、量词与反向论证闭合 | **先定研究对象、坐标系与正方向**；明示对称性与近似条件；末步核对**量纲与极端情形**；多符号/三角数值代入须复算正负号 | 明确初始状态、收敛域/稳定域与边界条件 |
 | 常见自由度 | 积分常数、倍数、等价类代表元 | 势能零点、参考系、坐标系原点、电势参考点、相位零点 | 零状态/零输入分解、参考节点、规范化基准 |
 | `keyconclusion` 重点 | 枢纽定理、判据、经典反例 | 基本定律（高斯/安培/法拉第/动量角动量/热力学一二定律）、标准对称构型结果 | 核心变换对、稳定性判据、频响/稳态误差公式 |
 | 原生 TikZ 图 | 几何图形、区域、相位/函数图像 | 受力分析图、高斯面/安培环路、光路与波程差、$p$-$V$/$T$-$S$ 循环图 | 系统框图、等效电路、极零点/Bode 示意 |
