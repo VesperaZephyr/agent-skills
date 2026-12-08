@@ -202,6 +202,58 @@ class ExamPassingTests(unittest.TestCase):
             c_issues, _ = AUDIT.Auditor(str(clean), eol_mode="crlf", subject="physics").run()
             self.assertFalse(any(i.code == "unicode-unit" for i in c_issues))
 
+    def test_detect_plot_tools_recommendation_and_cli_json(self) -> None:
+        import json as _json
+
+        mod = load("detect_plot_tools.py")
+        # Priority order: mathematica > matlab > asymptote > python > gnuplot
+        mock_all = {
+            "tikz": {"available": True},
+            "mathematica": {"available": True},
+            "matlab": {"available": True},
+            "asymptote": {"available": True},
+            "python": {"available": True},
+            "gnuplot": {"available": False},
+        }
+        rec1 = mod.recommend_backend(mock_all)
+        self.assertEqual(rec1["2d_schematic"], "tikz")
+        self.assertEqual(rec1["3d_and_scientific"], "mathematica")
+        self.assertEqual(rec1["fallback"], "python")
+
+        # User preference overrides priority when available
+        rec_pref = mod.recommend_backend(mock_all, prefer="python")
+        self.assertEqual(rec_pref["3d_and_scientific"], "python")
+
+        # Fallback to Python when Mathematica/MATLAB/Asymptote are absent
+        mock_py_only = {
+            "tikz": {"available": True},
+            "mathematica": {"available": False},
+            "matlab": {"available": False},
+            "asymptote": {"available": False},
+            "python": {"available": True},
+            "gnuplot": {"available": False},
+        }
+        rec2 = mod.recommend_backend(mock_py_only)
+        self.assertEqual(rec2["3d_and_scientific"], "python")
+        self.assertEqual(rec2["fallback"], "python")
+
+        # CLI --json returns valid JSON with required keys
+        res = subprocess.run(
+            [sys.executable, str(SCRIPTS / "detect_plot_tools.py"), "--json"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=15,
+            check=False,
+        )
+        self.assertEqual(res.returncode, 0, res.stderr)
+        payload = _json.loads(res.stdout)
+        self.assertIn("tools", payload)
+        self.assertIn("recommendation", payload)
+        for key in ("tikz", "mathematica", "matlab", "asymptote", "python", "gnuplot"):
+            self.assertIn(key, payload["tools"])
+
 
 if __name__ == "__main__":
     unittest.main()

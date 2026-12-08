@@ -851,10 +851,10 @@ class Auditor(object):
                      "仍有 %d 处 \\idea 思路框残留; 按 2026-11-11 裁决删除 "
                      "(思路写进解答首句或题面之后的自然衔接, 不用独立色块), 不要补回" % leftover)
         self.stats["idea_blocks"] = leftover
-        # voice §7.1 原生矢量图: 位图引用是红线
+        # voice §7.1 双轨矢量图: 位图引用是红线 (允许原生 TikZ/pgfplots 与脚本导出的矢量 PDF)
         for m in RASTER_EXT_RE.finditer(self.code):
             self.add("WARN", "raster-graphic",
-                     "第 %d 行引用位图 %s; 按 voice §7.1 改用原生 TikZ / pgfplots 矢量图" %
+                     "第 %d 行引用位图 %s; 按 voice §7.1 改用原生 TikZ / pgfplots 或脚本导出的矢量 PDF 图" %
                      (self.line_of(m.start()), m.group(0)[:60]), m.start())
         self.stats["vector_figures"] = len(re.findall(r"\\begin\{(?:figure|geofig)\}", self.body))
         self.stats["voice_hits"] = stats

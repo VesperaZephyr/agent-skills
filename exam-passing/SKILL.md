@@ -47,12 +47,13 @@ For computing courses, use [the CS adaptation and concept transitions](reference
    - **Avoid English-thought-to-Chinese micro-verb calques**: models often think in English before writing Chinese. Never write `识别为` (`identify` -> `等同于 / 视作`), `我们写 $f = ...$` (`write` -> `记 / 令 / 写作 / 写下`), `湮没` (`vanish` -> `为零 / 消没 / 在无穷远处消失`), `把……送到……` (`send to` -> `映到 / 映为`), `保存测度/均值/内积/范数` or `尊重` (`preserve/respect` -> `保持 / 相容`), `直到一个同构` (`up to` -> `在……意义下唯一 / 相差……`), `观察到` (`observe` -> `注意到`), `表现良好` (`well-behaved` -> `性质良好`), `不损失一般性` (`不妨设 / 不失一般性`), or `虐待记号` (`滥用记号`).
    - **Eponymous names by subject**: in **mathematics** courses, keep foreign mathematician surnames untranslated (`Hilbert 空间`, `Banach 空间`, `Riesz 表示定理`, `Grothendieck 群`, `Hodge 猜想`, `Abel 群`, `Noether 环`, `Cauchy 序列`, `Lie 群` — never `希尔伯特空间`/`阿贝尔群`/`李群`; Chinese mathematicians keep Chinese characters like `陈类`/`周群`). In **physics/chemistry** courses, follow standard Chinese textbook conventions (`洛伦兹力`, `高斯定理`, `麦克斯韦方程组`, `普朗克常量`, `德布罗意波`). In **CS** courses (`--subject cs`), use the Chinese textbook convention for algorithm names (`迪杰斯特拉算法`, `哈夫曼树`, `克鲁斯卡尔算法`, `弗洛伊德算法`) while keeping protocol and standard identifiers in English (`TCP`, `IP`, `OSPF`, `IEEE 802.3`, `Cache`); the math eponym check is disabled for this subject.
    - **Problem statements are verbatim quotations**: keep hypotheses, conventions, `(1)(2)(3)` sub-parts, and original wording intact; convert formatting symbols only (`voice.md` §3.3).
-4. **Structure, Mother-Problem Examples & Past-Paper Priority**:
+4. **Structure, Source-Tier Focus & Mother-Problem Examples**:
    - Let the TOC mirror the exam syllabus; merge multi-part versions of the same problem into one `example`; cluster same-method problems in the same section.
-   - Choose `example` as a representative "mother problem" carrying the section's `method`, putting specializations into `exercise`. When past papers exist, prioritize **past exam > homework/textbook original > sourced variant** (`[变式: 仿 原题出处, 改动点]`). Every `example` and `exercise` must be followed immediately by a complete `solution`.
-   - **Match exam item-type & score weights**: when the exam includes comprehensive/application problems (e.g. 408 items 41–47, worth ~70/150 points), ensure every high-frequency comprehensive topic includes representative multi-part `example`/`exercise` problems (algorithm design, state tracing, addressing/protocol analysis) rather than filling the book with multiple-choice questions alone.
-5. **Typesetting & Engineering**:
-   - Final `.tex` uses English half-width punctuation (`、` allowed), `\textbf{}` emphasis, LaTeX ligature quotes (`` ``...'' ``), UTF-8 without BOM + CRLF, 3 XeLaTeX passes, native TikZ/PGFPlots vector figures only (no raster images), continuous flow (no forced `\clearpage` every chapter), and fixed headers synchronized with `\title`.
+   - Adapt depth and prioritization to available materials (**L1 / L2 / L3** in `spec.md` §1.0): when past papers exist (**L1**), prioritize **past exam > homework/textbook original > sourced variant** (`[变式: 仿 原题出处, 改动点]`); when **only PPT slides / textbook exist without past exams (L2)**, writing an **exhaustive, self-contained lecture note** is even more important — expand skipped PPT derivations into complete prose, mine every slide example/exercise, and add concept-anchored variants (`[课件 P.X]` / `[变式: 仿 课件 P.X]`); when only a syllabus exists (**L3**), build a complete concept-method-example backbone and label `[经典例题]`/`[自编例题]` honestly. Every `example` and `exercise` must be followed immediately by a complete `solution`.
+   - **Match exam item-type & score weights**: when past papers reveal comprehensive/application items (e.g. 408 items 41–47, worth ~70/150 points), ensure every high-frequency comprehensive topic includes representative multi-part `example`/`exercise` problems rather than filling the book with multiple-choice questions alone.
+5. **Typesetting, Vector Figures & Engineering**:
+   - Final `.tex` uses English half-width punctuation (`、` allowed), `\textbf{}` emphasis, LaTeX ligature quotes (`` ``...'' ``), UTF-8 without BOM + CRLF, 3 XeLaTeX passes, continuous flow (no forced `\clearpage` every chapter), and fixed headers synchronized with `\title`.
+   - **Proactive two-tier vector figures (never raster PNG/JPG)**: whenever a spatial, geometric, field, contour, curve, circuit, protocol, or state diagram clarifies a concept or problem (across math, physics, engineering, and CS — do not wait for the user to ask), include a vector figure. Run `python scripts/detect_plot_tools.py` first: use **native TikZ/PGFPlots** for 2D schematics/diagrams (free-body, circuits, optics, block/state/tree/sequence diagrams), and use the best available scientific backend (**Mathematica `wolframscript` > MATLAB > Asymptote > Python `matplotlib` universal fallback**) to export **vector PDF** (`figs/fig-*.pdf`, keeping generation scripts reproducible) for 3D surfaces/regions, contour/implicit plots, vector fields, phase portraits, Bode/spectra, and thermodynamic curves (`voice.md` §7.1).
    - **`\idea{}` boxes are permanently removed — never re-add them.** Weave motivation into the opening sentence of the solution instead.
 6. **Delivery Verification Pipeline**:
    ```bash
@@ -65,14 +66,22 @@ For computing courses, use [the CS adaptation and concept transitions](reference
 
 ---
 
-## Workflows by Task
+## Workflows by Task & Source Tier
+
+First classify available materials into **L1 / L2 / L3** (`references/lecture_notes_spec.md` §1.0) so effort matches what the student actually has:
+
+| Source Tier | Typical Materials | Primary Focus |
+|---|---|---|
+| **L1 完备资料** (真题驱动) | 往年真题 + 教材/PPT + 作业 | 真题频次/分值定优先级；逐题落点表 + 高频母题与 `method` 精讲 + 可附全卷还原 |
+| **L2 无真题·课件主导** (详尽讲义) | 仅有 PPT 课件 / 教材 / 少量作业 | **详尽完备的期末复习讲义**：先跑 `extract_pptx.py` 吃透全部文本与公式图，补全 PPT 跳步推导与碎片要点，还原全部课件例题并配足变式 |
+| **L3 极简资料** (考纲骨架) | 仅考纲 / 目录 / 零散笔记 | 搭稳核心定义、定理（`keyconclusion`）、通法（`method`）与经典母题/反例，诚实标注来源，不虚构真题 |
 
 | Scenario | Action |
 |---|---|
 | PPTX slides | `python scripts/extract_pptx.py <slides.pptx> -o <out.md> --media <img_dir>`; inspect exported formula/diagram images visually |
 | Homework solutions | Follow `题目复述 -> 前提/模型与符号 -> 逐步推导 -> 求解 -> 量纲/极限/结果检验` with `assets/homework_template.tex` (and `scripts/homework_helper.py` when helpful) |
-| Lecture notes (lightweight) | Run `scripts/lecture_notes_scaffold.py init`, draft directly under the 5 standards above, then run normalize + audit + build |
-| Lecture notes (full multi-source) | Build `scripts/source_ledger.py` ledger (past-paper frequency & priority tiers), then iterate chapter by chapter per `references/lecture_notes_workflow.md` |
+| Lecture notes (lightweight / L3) | Run `scripts/lecture_notes_scaffold.py init` + `detect_plot_tools.py`, draft directly under the 5 standards above, then run normalize + audit + build |
+| Lecture notes (L1 / L2 full project) | Run `detect_plot_tools.py`, build `scripts/source_ledger.py` ledger (L1: past-paper frequency table; L2: PPT slide-weight & example coverage table), then iterate chapter by chapter per `references/lecture_notes_workflow.md` |
 | Mock exam | Confirm scope / item types / counts / points / duration -> blueprint table -> `assets/mock_exam_template.tex` -> step-by-step rubric |
 
 ---
@@ -91,6 +100,7 @@ For computing courses, use [the CS adaptation and concept transitions](reference
 | `assets/lecture_notes_template.tex` | Lecture-notes skeleton (`keyconclusion`, `method`, `\takeaway`/`\examtip`, routing table, `aliascnt`) |
 | `assets/homework_template.tex` / `assets/mock_exam_template.tex` | Homework and mock-exam LaTeX templates |
 | `assets/source_ledger_template.md` | Source-ledger template with past-paper frequency and priority tables |
+| `scripts/detect_plot_tools.py` | Detect available vector-plotting backends (`wolframscript`, `matlab`, `asy`, `python/matplotlib`, `gnuplot`, `tikz`) and recommend a 2D/3D dual-track plan |
 | `scripts/extract_pptx.py` | PPTX -> Markdown/JSON + slide media extractor (`argparse` CLI) |
 | `scripts/homework_helper.py` | Helper for organizing homework problems and solution scaffolds |
 | `scripts/normalize_tex.py` | Half-width punctuation, TeX quotes, and UTF-8/EOL normalizer |
