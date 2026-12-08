@@ -10,16 +10,17 @@
 
 ## 这一版改了什么
 
-2026-11-28 从跨科目通用版升级为**理工科定向版**，并补上两道机器验收关卡。
+2026-12-08 新增**资料完备度三层模式（L1 / L2 / L3）**与**双轨矢量绘图环境检测（`detect_plot_tools.py`）**，在 2026-11-28 理工科定向版基础上进一步适配“无真题、仅有 PPT/教材”的常见校考场景与三维/科学绘图需求：
 
-| 维度 | 上一版 | 现在 |
+| 维度 | 早期版本 | 现在 |
 |---|---|---|
-| **适用范围** | 任意高校课程 | 数学、大学物理、力学、电磁学、信号/控制/电路等推导与建模类课程；章名按考点/方法/物理模型命名 |
-| **重点分级** | 核心结论必须高亮，但**不设配额**，容易满页暖色框 | 由**真题频次与枢纽作用**定级；每节 1–2 个高光，全篇 `keyconclusion` 占结论型环境 **≤ 45%**（`key-dilution` 检测） |
-| **叙述动机** | 只强调「首段即计算」，容易被写成「天降神兵」 | 新增 `voice.md` §3.1：关键构造/换元/高斯面/参考系前用**半句话点出动机**，与防御性铺垫明确区分 |
-| **题源台账** | 只记出处与覆盖率 | 新增「考点真题频次与重点分级」表，连续两年同位置题型独立成节；回忆版真题数据一律标「待核」 |
-| **验收工具** | 静态审计 + 编译 + 视觉 | 前置 `normalize_tex.py`（标点/引号/行尾归一化），后置 `check_problem_fidelity.py`（题面汉字覆盖率 ≥ 0.95） |
-| **文档布局** | `writing_craft.md` 为必读正向方法 | 其核心内容并入 `voice.md` §4.2 / §9，原件降为指针，**减少一份必读上下文** |
+| **资料分层** | 默认假设项目备齐往年真题，按真题频次驱动 | **L1 / L2 / L3 三层模式**（`spec.md` §1.0）：L1 真题驱动精讲；**L2 无真题·仅 PPT/教材时转为详尽体系讲义**（补全跳步推导与碎片要点、吃透课件例题并补变式）；L3 仅考纲搭核心骨架并诚实标源 |
+| **矢量绘图** | 仅要求原生 TikZ / pgfplots | **主动配图 + 双轨矢量图**（`voice.md` §7.1）：动笔前跑 `detect_plot_tools.py` 检测本机后端；二维示意图用原生 TikZ/PGFPlots，三维曲面/等值线/向量场/复杂科学曲线按 `Mathematica > MATLAB > Asymptote > Python (matplotlib)` 导出矢量 PDF 至 `figs/`（仍禁位图） |
+| **适用范围** | 任意高校课程 | 数学、大学物理、力学、电磁学、信号/控制/电路及计算机（408）等推导与建模类课程；章名按考点/方法/物理模型命名 |
+| **重点分级** | 核心结论必须高亮，但**不设配额**，容易满页暖色框 | 由**真题频次或课件/教材权重**定级；每节 1–2 个高光，全篇 `keyconclusion` 占结论型环境 **≤ 45%**（`key-dilution` 检测） |
+| **叙述动机** | 只强调「首段即计算」，容易被写成「天降神兵」 | `voice.md` §3.1：关键构造/换元/高斯面/参考系前用**半句话点出动机**，与防御性铺垫明确区分 |
+| **题源台账** | 只记出处与覆盖率 | L1 建「真题逐题落点表与频次分级」；L2 建「课件重点与例题落点表」；回忆版真题数据一律标「待核」 |
+| **验收工具** | 静态审计 + 编译 + 视觉 | 配套 `detect_plot_tools.py`、`normalize_tex.py`、`convert_options_steps.py`、`check_problem_fidelity.py` 及 `tests/test_exam_passing.py` 单元测试 |
 
 两类框容易混，务必分清：
 
@@ -30,11 +31,11 @@
 
 ## 五项成稿标准
 
-1. **重点一眼可见，且由真题权重驱动**。按历年真题频次与考法画像定级：高频定理、物理定律、核心公式、判据与高区分度反例用 `keyconclusion`（暖色高光框，标题 `$\bigstar$ 核心结论`）；一般支撑命题用 `definition` / `proposition` / `lemma` 蓝色常规框。每节 1–2 个高光、全篇占比 ≤ 45%。记忆点与易混边界用 `\takeaway{具体标题}{内容}` / `\examtip{具体标题}{内容}` 一句话点透。核心结果 `\boxed{}` 收口，末章设「必背公式与结论手册」，开头配「题干特征 → 核心工具 → `\cref`」速查路由表。
-2. **中文流畅、直陈不设防、关键构造点出动机**。正常使用「于是」「由此可见」「换句话说」「需要注意的是」「反过来」；引入复杂对象或物理模型先讲它在刻画什么再落符号。证明/求解首段直接切入计算或建立物理方程，退化与零情形压进括号；遇到非显然的辅助函数、换元、高斯面/积分路径或参考系选取，用**半句自然语言点出动机**。末尾不写编者点评、复述与复验。禁零元话语与备考管理语言。
+1. **重点一眼可见，且按资料层次定权**。按 L1 真题频次或 L2 课件/教材权重定级：高频定理、物理定律、核心公式、判据与高区分度反例用 `keyconclusion`（暖色高光框，标题 `$\bigstar$ 核心结论`）；高频固定解题套路用 `method`（青绿色标准方法框）；一般支撑命题用 `definition` / `proposition` / `lemma` 蓝色常规框。每节 1–2 个高光、全篇占比 ≤ 45%。记忆点与易混边界用 `\takeaway{具体标题}{内容}` / `\examtip{具体标题}{内容}` 一句话点透。核心结果 `\boxed{}` 收口，末章设「必背公式与结论手册」，开头配「题干特征 → 核心工具 → `\cref`」速查路由表。
+2. **中文流畅、直陈不设防、关键构造点出动机**。正常使用「于是」「由此可见」「换句话说」「需要注意的是」「反过来」；引入复杂对象或物理模型先讲它在刻画什么再落符号。证明/求解首段直接切入计算或建立物理方程，退化与零情形压进括号；遇到非显然的辅助函数、换元、高斯面/积分路径或参考系选取，用**半句自然语言点出动机**。末尾不写编者点评、复述与复验。禁零元话语与备考管理语言，数学类保留外国数学家原姓。
 3. **题面是引文**。前提、定义/物理条件句、坐标约定、`(1)(2)(3)` 分问编号、原问法一律照抄，不合并小问、不改问法；只允许排版符号转换（箭头向量改 `\vect{}`、全角标点改半角）。零元话语与删减判据**对题面一律不适用**。见 `voice.md` §3.3。
-4. **题目就地配解**。目录按考点 / 方法 / 物理模型命名；同题合并成多问 `example`，同类题聚拢在同小节并配换参数变式 `exercise`；每道 `example` 与 `exercise` 紧跟一份完整 `solution`，出处写在环境可选参数里。
-5. **版式与工程**。交付前经 `normalize_tex.py` 统一半角英文标点（顿号可留）、LaTeX 成对引号；源码 UTF-8 无 BOM + CRLF；XeLaTeX 三轮编译；几何与物理类（受力图、场线、光路、相图）配原生 TikZ/pgfplots 矢量图，禁用位图；连续排版，页眉固定文本。
+4. **题目就地配解、按资料层次选材**。目录按考点 / 方法 / 物理模型命名；同题合并成多问 `example`，同类题聚拢在同小节并配换参数变式 `exercise`；每道 `example` 与 `exercise` 紧跟一份完整 `solution`。有真题时优先用真题（L1）；无真题只有 PPT 时优先吃透全部课件例题并补足详尽推导与变式（L2）；仅考纲时用经典母题并诚实标源（L3）。
+5. **版式、双轨矢量图与工程**。交付前经 `normalize_tex.py` 统一半角英文标点（顿号可留）、LaTeX 成对引号；源码 UTF-8 无 BOM + CRLF；XeLaTeX 三轮编译；凡适合图示的考点**默认主动配矢量图**（禁用位图）——先跑 `detect_plot_tools.py` 检测环境，二维示意图用原生 TikZ/PGFPlots，三维曲面/等值线/向量场/复杂科学曲线按 `Mathematica > MATLAB > Asymptote > Python (matplotlib)` 导出矢量 PDF 至 `figs/`；连续排版，页眉固定文本。
 
 ---
 
@@ -84,21 +85,27 @@
 | 复习讲义 | 考点式结构、真题权重分级、原题照抄配完整解答、三层验收 | 上表规范 + `assets/lecture_notes_template.tex` |
 | 模拟卷 | 双向细目表 → 卷面 → 分步骤评分细则 | `assets/mock_exam_template.tex`、`references/workflow_guide.md` |
 
-八个脚本全部**纯 Python 标准库**，只有 `lecture_notes_build.py` 需要 TeX 环境。
+十个脚本全部**纯 Python 标准库**，只有 `lecture_notes_build.py` 需要 TeX 环境。
 
 | 脚本 | 作用 | 需要 TeX |
 |---|---|---|
+| `detect_plot_tools.py` | 检测本机矢量绘图后端（`wolframscript` / `matlab` / `asy` / `python+matplotlib` / `gnuplot` / `tikz`），输出双轨矢量绘图方案（支持 `--json`、`--prefer`） | 否 |
 | `extract_pptx.py` | 课件大纲、表格、公式截图导出 | 否 |
 | `homework_helper.py` | 按教材 OCR 检索课后题并生成作业骨架 | 否 |
 | `lecture_notes_scaffold.py` | `init` 骨架 / `backup` 时间戳备份 / `add-chapter` 追加章 | 否 |
 | `normalize_tex.py` | 正文半角标点与成对引号归一化、去 BOM、统一 CRLF，`--in-place` 前自动备份 | 否 |
-| `check_problem_fidelity.py` | 题面汉字覆盖率比对（默认阈值 0.95），结果分 `LOW` / `NO-SOURCE` / `VARIANT` 三桶，只有 `LOW` 需逐字回核 | 否 |
-| `lecture_notes_audit.py` | 源码层静态验收: 编码行尾、例解配对、label 与引用、题源、语言红线、重点密度、电报体、图示；`--subject` 控制斜杠比值记号的宽严 | 否 |
+| `convert_options_steps.py` | 幂等转换选择题选项为 `tasks` 分栏、`method` 步骤为 `enumerate` | 否 |
+| `check_problem_fidelity.py` | 题面汉字覆盖率比对（默认阈值 0.95，统考卷支持 `--indexed-exams`），结果分 `LOW` / `NO-SOURCE` / `VARIANT` 三桶 | 否 |
+| `lecture_notes_audit.py` | 源码层静态验收: 编码行尾、例解配对、label 与引用、题源、语言红线、英文直译腔与数学家姓氏、重点密度、电报体、图示；`--subject` 控制科目规则 | 否 |
 | `lecture_notes_build.py` | 多轮 XeLaTeX、日志解析、`pdftotext` 与渲染抽样 | **是** |
 | `source_ledger.py` | 题源台账 `init` / 覆盖率与重复出处 `scan` | 否 |
 
 ```bash
-# 轻量直出：只有主题、课件或少量题源时，直接建骨架成章
+# 动笔前先检测本机可用的矢量绘图后端（Mathematica / MATLAB / Asymptote / Python）
+python scripts/detect_plot_tools.py
+
+# 轻量直出 / L2 仅 PPT 场景：先提取课件，再建骨架成章并验收
+python scripts/extract_pptx.py 课件.pptx -o _ppt.md --media _ppt_media
 python scripts/lecture_notes_scaffold.py init --out 讲义.tex --course "某课程"
 python scripts/normalize_tex.py 讲义.tex --in-place
 python scripts/lecture_notes_audit.py 讲义.tex --strict --ignore fullwidth-ideographic-comma
@@ -152,14 +159,18 @@ exam-passing/
 │   ├── lecture_notes_revision.md  既有讲义复盘改造 SOP（按故障反查）
 │   └── workflow_guide.md          课件 / 作业 / 模拟卷细则
 ├── scripts/
+│   ├── detect_plot_tools.py       矢量绘图环境检测（Mathematica / MATLAB / Asymptote / Python）
 │   ├── extract_pptx.py            PPTX 解析（zipfile + ElementTree）
 │   ├── homework_helper.py         教材检索 + 作业骨架
 │   ├── lecture_notes_scaffold.py  init / backup / add-chapter
 │   ├── normalize_tex.py           标点与引号归一化、编码/行尾后处理
+│   ├── convert_options_steps.py   选择题 tasks / method 步骤规范化
 │   ├── check_problem_fidelity.py  题面覆盖率机械比对
 │   ├── lecture_notes_audit.py     源码层静态验收
 │   ├── lecture_notes_build.py     编译与 PDF 验收
 │   └── source_ledger.py           题源台账 init / scan
+├── tests/
+│   └── test_exam_passing.py       单元测试回归套件
 └── assets/
     ├── lecture_notes_template.tex 讲义骨架（高光框、takeaway/examtip、路由表、aliascnt、TikZ）
     ├── homework_template.tex      作业解答模板（五环节）
