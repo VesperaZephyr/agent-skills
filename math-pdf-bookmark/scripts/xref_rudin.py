@@ -447,6 +447,9 @@ def analyze(d, work):
                     continue
                 match_add(m, t, 'equation', (k, n))
     flat = [l for i in sorted(results) for l in sorted(results[i], key=lambda l: (l[1][1], l[1][0]))]
+    # Include legacy annotations with no candidate match in the review queue.
+    from link_review import records
+    (work / 'legacy.json').write_text(json.dumps(list(records(d)), indent=2), encoding='utf-8')
     # Match old annotations by row and destination before considering x overlap.
     moves = {}
     blocked = []

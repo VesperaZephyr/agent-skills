@@ -41,7 +41,7 @@ Claude Code 或任何支持该加载机制的 Agent 都能直接用。
 | **[`pdf`](pdf/README.md)** | 通用 PDF 读写、渲染与验证，含可填表单（AcroForm）的字段提取与填写 | 「读这个 PDF」「生成一份 PDF」「填表单」 |
 | **[`pdf-image-text-extractor`](pdf-image-text-extractor/README.md)** | 从图片或 PDF 提取文字：扫描页交视觉模型识别，表格用 PyMuPDF 提取；需要 API Key | 「提取这个 PDF 的文字」「识别这张图」 |
 | **[`pdf-scanned-ocr-bookmark`](pdf-scanned-ocr-bookmark/README.md)** | 给纯扫描（无文字层）PDF 加**可搜索隐藏文本层**（离线 OCR），并据识别文本重建书签树 | 「扫描件不能搜索」「批量 OCR 加目录」 |
-| **[`math-pdf-bookmark`](math-pdf-bookmark/README.md)** | 批量给数学 PDF 加**精确书签**：跳到标题的 y 坐标而非页顶；有文字层走 span 几何，纯扫描走 OCR | 「给这个文件夹的 PDF 加书签」 |
+| **[`math-pdf-bookmark`](math-pdf-bookmark/README.md)** | 按标题定位数学书书签，校准阅读器页码。可按需修复扫描书选区、添加和复核正文交叉引用 | 「给这个文件夹的 PDF 加书签」 |
 
 ### 四、学业与备考
 
