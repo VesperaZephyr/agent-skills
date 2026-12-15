@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""AJbook / book-class variant: convert BARE printed-number references into clickable
+"""Use --entry and --plan for normal use. The following describes --legacy only. AJbook / book-class variant: convert BARE printed-number references into clickable
 cross-references, and add anchors where no label exists.
 
 This is the companion of ``convert_hardrefs.py`` for book classes whose theorem-like
@@ -22,10 +22,15 @@ Resolution order for a bare number N in file F:
   c. else leave untouched and record it in the UNRESOLVED list.
 
 Mapping is DERIVED FROM main.aux (never hand-maintained), so printed numbers and labels
-can never drift. Dry-run by default; pass --go to write files.
+can never drift. Dry-run by default; pass --legacy --go to write files.
 """
 import re
 import sys
+if __name__ == "__main__" and "--legacy" not in sys.argv:
+    from reference_plan import main as reviewed_plan
+    reviewed_plan(bare=True)
+    sys.exit(0)
+
 from audit_bare_references import mask_tex
 
 sys.stdout.reconfigure(encoding='utf-8')
@@ -55,7 +60,7 @@ NUM = r'(?:[A-C]\.\d{1,3}|\d{1,2}\.\d{1,3})'
 SINGLE = re.compile(r'\(\s*(' + NUM + r')([a-z]?)\s*\)')
 MULTI = re.compile(r'\(\s*(' + NUM + r'[a-z]?(?:\s*,\s*' + NUM + r'[a-z]?)+)\s*\)')
 JIANP = re.compile(r'\(\s*(见|参见|参看)\s*(' + NUM + r')([a-z]?)\s*\)')
-JIANB = re.compile(r'(?<![\\(（])(见|参见|参看)\s*(' + NUM + r')([a-z]?)')
+JIANB = re.compile(r'(?<![\\(（])(见|参见|参看)\s*(' + NUM + r')([a-z]?)(?![\dA-Za-z]|\.\d)')
 
 
 def aux_group(text, start):
@@ -100,15 +105,9 @@ def build_by_chap(aux_text):
     return by_chap
 
 
-def read_aux_tree(path, seen=None):
-    from pathlib import Path
-    path = Path(path).resolve(); seen = seen if seen is not None else set()
-    if path in seen: return ''
-    seen.add(path); text = path.read_text(encoding='utf-8', errors='replace')
-    chunks = [text]
-    for child in re.findall(r'\\@input\{([^{}]+\.aux)\}', text):
-        chunks.append(read_aux_tree(path.parent / child, seen))
-    return '\n'.join(chunks)
+def read_aux_tree(path):
+    from book_project import aux_tree
+    return aux_tree(path)[0]
 
 
 def prose_sub(pattern, callback, text):
@@ -213,7 +212,7 @@ def main():
                 destination.write(out_files[fn])
         print('*** WROTE', len(FILES), 'files ***')
     else:
-        print('(dry run; pass --go to write)')
+        print('(dry run; pass --legacy --go to write)')
 
 
 if __name__ == '__main__':

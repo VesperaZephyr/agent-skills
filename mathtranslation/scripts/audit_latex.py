@@ -9,6 +9,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from book_project import active, project
 
 EXCLUDED_DIRS = {
     ".git",
@@ -229,11 +231,16 @@ def parse_args() -> argparse.Namespace:
         choices=("mathtranslations",),
         help="Apply checks for a named translation template profile",
     )
+    parser.add_argument("--entry", help="entry relative to project root")
+    parser.add_argument("--fls", help="explicit recorder path for --entry")
     return parser.parse_args()
 
 
 def is_excluded(path: Path) -> bool:
-    return any(part.lower() in EXCLUDED_DIRS for part in path.parts)
+    parts = tuple(part.lower() for part in path.parts)
+    return any(part in EXCLUDED_DIRS for part in parts) or any(
+        pair == (".review", "frozen") for pair in zip(parts, parts[1:])
+    )
 
 
 def collect_files(root: Path, suffix: str) -> list[Path]:
@@ -513,7 +520,7 @@ def audit_mathtranslations_profile(
 
 
 def audit(
-    root: Path, profile: str | None = None
+    root: Path, profile: str | None = None, entry=None, fls=None
 ) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     warnings: list[str] = []
@@ -522,7 +529,18 @@ def audit(
         return [f"Path does not exist: {root}"], warnings
 
     project_root = root if root.is_dir() else root.parent
-    tex_files = collect_files(root, ".tex")
+    if fls and not entry:
+        return ["--fls requires --entry"], []
+    if entry:
+        try:
+            inputs, _, issues, _ = project(project_root / entry, fls)
+        except (OSError, ValueError) as exc:
+            return [str(exc)], []
+        errors.extend(issues)
+        tex_files = [p for p in inputs if p.suffix in {".tex", ".ltx"}]
+        project_root = inputs[0].parent
+    else:
+        tex_files = collect_files(root, ".tex")
     if not tex_files:
         return [f"No TeX files found under: {root}"], warnings
 
@@ -530,11 +548,11 @@ def audit(
     reference_locations: dict[str, list[str]] = {}
     citation_locations: dict[str, list[str]] = {}
     bibliography_keys: set[str] = set()
-    bibliography_files: set[Path] = set(collect_files(project_root, ".bib"))
+    bibliography_files: set[Path] = ({p for p in inputs if p.suffix == ".bib"} if entry else set(collect_files(project_root, ".bib")))
 
     for tex_file in tex_files:
         text = read_text(tex_file)
-        active_text = strip_comments(text)
+        active_text = active(text) if entry else strip_comments(text)
         display = tex_file.relative_to(project_root)
 
         for name, pattern in COMMAND_PATTERNS.items():
@@ -609,7 +627,10 @@ def audit(
         if key not in bibliography_keys:
             errors.append(f"undefined citation {key!r}: {', '.join(locations)}")
 
-    for log_file in collect_files(project_root, ".log"):
+    logs = [inputs[0].with_suffix(".log")] if entry else collect_files(project_root, ".log")
+    for log_file in logs:
+        if not log_file.exists():
+            continue
         text = read_text(log_file)
         display = log_file.relative_to(project_root)
         seen: Counter[tuple[str, str]] = Counter()
@@ -624,7 +645,7 @@ def audit(
                         (errors if severity == "error" else warnings).append(message)
 
     if profile == "mathtranslations":
-        profile_files = sorted(
+        profile_files = [p for p in inputs if p.suffix in {".cls", ".sty", ".tex", ".ltx"}] if entry else sorted(
             set(
                 tex_files
                 + collect_files(project_root, ".sty")
@@ -642,7 +663,7 @@ def audit(
 
 def main() -> int:
     args = parse_args()
-    errors, warnings = audit(args.path.resolve(), profile=args.profile)
+    errors, warnings = audit(args.path.resolve(), profile=args.profile, entry=args.entry, fls=args.fls)
 
     for message in errors:
         print(f"ERROR: {message}")

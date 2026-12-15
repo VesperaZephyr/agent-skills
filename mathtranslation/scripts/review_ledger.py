@@ -20,6 +20,32 @@ from pathlib import Path
 from typing import Any
 
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from book_project import project
+
+
+def inputs_for(args, previous=None):
+    previous = previous or {}
+    entry = getattr(args, "entry", None) or previous.get("entry")
+    extra = getattr(args, "watch", None) or previous.get("watch", [])
+    paths = {Path(p).resolve() for p in extra}
+    info = {"watch": sorted(map(str, paths))}
+    if entry:
+        info["entry"] = str(Path(entry).resolve())
+        files, _, issues, _ = project(entry)
+        if issues:
+            raise ValueError("; ".join(issues))
+        paths.update(files)
+    info["hashes"] = {str(p): sha256_file(p) for p in sorted(paths)}
+    return info
+
+
+def proof_signature(row):
+    fields = ("pdf_snapshot", "translation_pdf_physical_page", "translation_anchor",
+              "translation_tex_file", "source_physical_page", "evidence_path")
+    return [row[k] for k in fields] + [sha256_file(Path(row["evidence_path"]))]
+
+
 SCHEMA_VERSION = 1
 PAGE_FIELDS = [
     "source_physical_page",
@@ -178,6 +204,7 @@ def cmd_init(args: argparse.Namespace) -> int:
         raise ValueError(f"ledger files already exist in {root}; refusing to overwrite them")
 
     initial = snapshot_record("T0", translation, translation_count, args.input_revision or "")
+    initial["inputs"] = inputs_for(args)
     manifest = {
         "schema_version": SCHEMA_VERSION,
         "created_at_utc": utc_now(),
@@ -232,6 +259,8 @@ def cmd_snapshot(args: argparse.Namespace) -> int:
         raise ValueError(f"snapshot already exists: {args.name}")
     count = pdf_page_count(translation, args.translation_page_count)
     snapshots[args.name] = snapshot_record(args.name, translation, count, args.input_revision or "")
+    prior = snapshots[manifest["current_translation_snapshot"]]
+    snapshots[args.name]["inputs"] = inputs_for(args, prior.get("inputs"))
     manifest["current_translation_snapshot"] = args.name
     write_json_atomic(manifest_path, manifest)
     print(f"Recorded {args.name}: {translation}")
@@ -316,6 +345,9 @@ def cmd_mark_unit(args: argparse.Namespace) -> int:
     row = next((item for item in units if item["unit_id"] == args.unit_id), None)
     if row is None:
         raise ValueError(f"unit not found: {args.unit_id}")
+    if args.pdf_status != "verified" and (args.translation_tex_file or args.translation_anchor
+            or args.output_physical_page or args.evidence_path or args.repair_status == "repaired"):
+        row["pdf_status"], row["pdf_snapshot"] = "not_checked", ""
     if args.semantic_status:
         row["semantic_status"] = args.semantic_status
         row["semantic_source_sha256"] = manifest["source"]["sha256"]
@@ -352,6 +384,12 @@ def cmd_mark_unit(args: argparse.Namespace) -> int:
         row["notes"] = args.notes
     if args.append_note:
         row["notes"] = "; ".join(part for part in (row["notes"], args.append_note) if part)
+    if args.pdf_status == "verified":
+        if args.evidence_path:
+            row["evidence_path"] = str(Path(args.evidence_path).resolve())
+        if row["evidence_path"] and Path(row["evidence_path"]).is_file():
+            manifest.setdefault("proofs", {})[args.unit_id] = proof_signature(row)
+            write_json_atomic(manifest_path, manifest)
     write_csv_atomic(units_path, UNIT_FIELDS, units)
     print(f"Updated {args.unit_id}.")
     return 0
@@ -459,6 +497,7 @@ def cmd_report(args: argparse.Namespace) -> int:
     warning = current_file_warning(f"translation snapshot {current_name}", current_snapshot)
     if warning:
         warnings.append(warning)
+    file_hashes = {}
     for row in units:
         tex_file = row["translation_tex_file"]
         if row["semantic_status"] in SEMANTIC_REVIEWED and not row["semantic_source_sha256"]:
@@ -475,10 +514,52 @@ def cmd_report(args: argparse.Namespace) -> int:
             warnings.append(f"{row['unit_id']}: PDF check is marked verified without a saved evidence path")
         if tex_file and row["semantic_tex_sha256"]:
             path = Path(tex_file)
-            if path.is_file() and sha256_file(path) != row["semantic_tex_sha256"]:
+            if path.is_file() and path not in file_hashes:
+                file_hashes[path] = sha256_file(path)
+            if path in file_hashes and file_hashes[path] != row["semantic_tex_sha256"]:
                 warnings.append(f"{row['unit_id']}: translation source file changed after semantic review")
             elif not path.is_file():
                 warnings.append(f"{row['unit_id']}: recorded translation source file is missing: {path}")
+    strict = getattr(args, "require_complete", False)
+    inputs = current_snapshot.get("inputs", {})
+    if inputs.get("hashes"):
+        try:
+            fresh = inputs_for(args, inputs)["hashes"]
+            recorded = inputs["hashes"]
+            for path in sorted(set(fresh) | set(recorded)):
+                if fresh.get(path) != recorded.get(path):
+                    warnings.append(f"Build input changed: {path}. Rebuild and register a new snapshot.")
+        except (OSError, ValueError) as exc:
+            warnings.append(f"Cannot confirm build inputs: {exc}")
+    elif strict:
+        warnings.append("No input hashes. Record --entry or --watch on a snapshot.")
+    counts = Counter(row["source_physical_page"] for row in units)
+    for page in in_scope_pages:
+        n = page["source_physical_page"]
+        if str(counts[n]) != page["unit_count"]:
+            errors.append(f"Page {n}: unit count mismatch")
+        if strict and not counts[n] and not page["notes"].strip():
+            warnings.append(f"Page {n}: explain why no units are registered")
+    if strict and not units:
+        warnings.append("No review units registered")
+    for row in units:
+        key = row["unit_id"]
+        if row["semantic_status"] == "defect" and row["repair_status"] == "not_applicable":
+            warnings.append(f"{key}: defect without disposition")
+        if (row["semantic_status"] in {"intentional_with_reason", "source_issue_retained"}
+                or row["repair_status"] == "retained_with_reason") and not row["notes"].strip():
+            warnings.append(f"{key}: missing reason")
+        if row["pdf_status"] == "verified":
+            page = row["translation_pdf_physical_page"]
+            if not page.isdecimal() or not 1 <= int(page) <= current_snapshot["page_count"]:
+                warnings.append(f"{key}: invalid output physical page {page}")
+            proof = manifest.get("proofs", {}).get(key)
+            path = Path(row["evidence_path"])
+            if not path.is_file() or not path.stat().st_size:
+                warnings.append(f"{key}: evidence missing or empty")
+            elif (strict or proof) and proof != proof_signature(row):
+                warnings.append(f"{key}: changed or unbound evidence, recheck before marking verified")
+    blocked = bool(errors or warnings or stale_pdf or open_repairs or unresolved or open_pages or semantic_open or pdf_open)
     lines = [
         f"# Review ledger: {root.name}",
         "",
@@ -505,15 +586,31 @@ def cmd_report(args: argparse.Namespace) -> int:
         lines += ["", "## Open repairs", ""] + [f"- {row['unit_id']}: {row['finding_id']}" for row in open_repairs]
     if unresolved:
         lines += ["", "## Unresolved units", ""] + [f"- {row['unit_id']}: {row['finding_id']}" for row in unresolved]
-    if not (errors or warnings or stale_pdf or open_repairs or unresolved or open_pages or semantic_open or pdf_open):
+    lines += ["", "## Resume", "", f"Ledger: {root}", f"Source: {manifest['source']['path']}",
+              f"Current PDF: {current_snapshot['path']}", f"Entry: {inputs.get('entry', '')}",
+              f"Strict status: {('BLOCKED' if blocked else 'CLOSED') if strict else 'not requested'}"]
+    pending = {r["unit_id"] for r in semantic_open + pdf_open + open_repairs + unresolved}
+    lines += ["", "### Coverage by translation file"]
+    groups = Counter(r["translation_tex_file"] or "(unmapped)" for r in units)
+    remaining = Counter(r["translation_tex_file"] or "(unmapped)" for r in units if r["unit_id"] in pending)
+    for path, total in sorted(groups.items()):
+        lines.append(f"- {path}: {total} units, {remaining[path]} open states (see version warnings separately)")
+    lines += ["", "### Outstanding units"]
+    for row in units:
+        if row["unit_id"] in pending:
+            lines.append("- p{source_physical_page} / {unit_id} ({kind}) {translation_tex_file} "
+                         "{translation_anchor} — {semantic_status}, {repair_status}, {pdf_status} {notes}".format(**row))
+    if not blocked:
         lines += ["", "No open states remain in this ledger snapshot; this status summary is not a verdict on content correctness."]
     report = "\n".join(lines) + "\n"
     if args.output:
         output = Path(args.output).expanduser().resolve()
+        if output in {manifest_path, pages_path, root / "units.csv"} or output.suffix.lower() not in {".md", ".txt"}:
+            raise ValueError("use a separate .md or .txt for the report")
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(report, encoding="utf-8")
     print(report, end="")
-    return 2 if errors else 0
+    return 2 if errors else 1 if strict and blocked else 0
 
 
 def make_parser() -> argparse.ArgumentParser:
@@ -532,6 +629,8 @@ def make_parser() -> argparse.ArgumentParser:
     init.add_argument("--source-printed-start", type=int, help="printed folio on scope-start, if known")
     init.add_argument("--source-page-count", type=int, help="supply count if PyMuPDF is unavailable")
     init.add_argument("--translation-page-count", type=int, help="supply count if PyMuPDF is unavailable")
+    init.add_argument("--entry", help="TeX entry to bind project inputs")
+    init.add_argument("--watch", action="append", help="additional generator, style or asset (repeatable)")
     init.set_defaults(func=cmd_init)
 
     snapshot = commands.add_parser("snapshot", help="record a new immutable translation PDF version")
@@ -540,6 +639,8 @@ def make_parser() -> argparse.ArgumentParser:
     snapshot.add_argument("--translation", required=True)
     snapshot.add_argument("--input-revision", help="optional TeX/generator commit or revision")
     snapshot.add_argument("--translation-page-count", type=int, help="supply count if PyMuPDF is unavailable")
+    snapshot.add_argument("--entry", help="TeX entry to bind project inputs")
+    snapshot.add_argument("--watch", action="append", help="additional generator, style or asset (repeatable)")
     snapshot.set_defaults(func=cmd_snapshot)
 
     add = commands.add_parser("add-unit", help="register one source content unit")
@@ -582,6 +683,7 @@ def make_parser() -> argparse.ArgumentParser:
 
     report = commands.add_parser("report", help="summarize coverage, findings, and stale evidence")
     report.add_argument("--ledger-dir", required=True)
+    report.add_argument("--require-complete", action="store_true")
     report.add_argument("--output", help="also write the report to a Markdown file")
     report.set_defaults(func=cmd_report)
     return parser

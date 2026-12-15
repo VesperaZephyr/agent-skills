@@ -258,7 +258,7 @@ only when `tikz-cd` would lose essential geometry or visual meaning.
 ### Figure Typesetting, Sizing, And Layout Discipline
 
 1. **Floating Environment and Centering**:
-   - Always wrap figures in standard floats:
+   - For conventional numbered floating figures use the structure below. Preserve uncaptioned or inline source figures without adding a caption or stepping a counter.
      ```latex
      \begin{figure}[htbp]
        \centering

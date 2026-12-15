@@ -4,7 +4,7 @@
 
 Checks `\\ref`, `\\ref*`, `\\eqref`, `\\pageref`, `\\pageref*`, `\\autoref`,
 `\\autoref*`, `\\cref`, `\\Cref`, and `\\hyperref[...]` against the labels
-actually written to `main.aux`. Strips unescaped `%` comments, ignores macro
+written to the main AUX or its included AUX files. Strips unescaped `%` comments, ignores macro
 parameters (`#1`), supports comma-separated multi-key `\\cref{a,b}`, and uses
 brace-balanced `\\newlabel` parsing.
 
@@ -13,10 +13,13 @@ Usage:
 
 Exit code 0 when every target resolves, 1 otherwise.
 """
+from pathlib import Path
 import argparse
 import os
 import re
 import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from book_project import active, aux_tree, project
 
 BS = chr(92)
 REF_RE = re.compile(
@@ -77,8 +80,7 @@ def balanced(s: str, pos: int):
 
 
 def read_labels(aux_path: str) -> dict:
-    with open(aux_path, encoding="utf-8", errors="replace") as fh:
-        aux = fh.read()
+    aux, _ = aux_tree(aux_path)
     labels = {}
     i = 0
     needle = BS + "newlabel"
@@ -113,7 +115,9 @@ def iter_tex(root: str):
     }
     seen = set()
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d not in skip]
+        dirnames[:] = [d for d in dirnames if d not in skip and not (
+            Path(dirpath).name.lower() == ".review" and d.lower() == "frozen"
+        )]
         for name in filenames:
             if not name.endswith(".tex"):
                 continue
@@ -124,14 +128,21 @@ def iter_tex(root: str):
             yield ap
 
 
-def audit_project(aux_path: str, root: str):
+def audit_project(aux_path: str, root: str, entry=None, fls=None):
     labels = read_labels(aux_path)
     problems = []
     total = 0
-    for f in sorted(iter_tex(root)):
+    if entry:
+        paths, _, issues, _ = project(Path(root) / entry, fls)
+        if issues:
+            raise ValueError("; ".join(issues))
+        sources = [p for p in paths if p.suffix in {".tex", ".ltx"}]
+    else:
+        sources = sorted(iter_tex(root))
+    for f in sources:
         with open(f, encoding="utf-8", errors="replace") as fh:
             raw = fh.read()
-        txt = strip_comments(raw)
+        txt = active(raw) if entry else strip_comments(raw)
         for m in REF_RE.finditer(txt):
             if m.group("cmd"):
                 kind = m.group("cmd")
@@ -159,12 +170,20 @@ def main(argv=None):
     ap.add_argument("--aux", default="main.aux")
     ap.add_argument("--root", default=".")
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--entry")
+    ap.add_argument("--fls")
     a = ap.parse_args(argv)
 
+    if a.fls and not a.entry:
+        ap.error("--fls requires --entry")
     if not os.path.exists(a.aux):
         print(f"aux not found: {a.aux} (compile first)", file=sys.stderr)
         return 1
-    labels, total, problems = audit_project(a.aux, a.root)
+    try:
+        labels, total, problems = audit_project(a.aux, a.root, a.entry, a.fls)
+    except (OSError, ValueError) as exc:
+        print(f"Cannot read audit input: {exc}", file=sys.stderr)
+        return 1
 
     if not a.quiet:
         print(f"labels: {len(labels)}")

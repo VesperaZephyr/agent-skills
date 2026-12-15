@@ -6,7 +6,10 @@ agent_created: true
 
 # Build & verify a LaTeX document (Windows / WorkBuddy)
 
-## Environment facts (already established — do not rediscover)
+## Windows example environment
+
+Use [project-workflow.md](project-workflow.md) for current commands and acceptance. The observations below describe a particular WorkBuddy installation. Check the actual shell, paths, encoding and backends before applying workarounds. Respect the selected template build. The bundled v3.3 starter uses its own tools/build.sh full sequence.
+
 
 - **bash coreutils availability is environment-dependent — PROBE, don't assume.** In some sessions
   the bundled Git Bash cannot run `ls`, `grep`, `head`, `od`, `tail`, `dirname` (`command not found`;
@@ -66,7 +69,7 @@ agent_created: true
 
 ## Build the document
 
-Always 3 xelatex passes; 2 is not enough once `biblatex`/`\newterm` are in play.
+This example uses three XeLaTeX passes. Check convergence and follow the actual project recipe.
 **If the project has an index (`\makeindex` / `main.idx`), it is 5 steps, not 3** — see below.
 
 ```powershell
@@ -83,23 +86,13 @@ if (Test-Path "main.bcf") { & "D:\texlive\2026\bin\windows\biber.exe" main *> "b
 - Do **not** use `-halt-on-error` while diagnosing: you want to see every error in one run.
 - Judge success on **build3**, not build1 (`Citation undefined` in pass 1 is normal).
 
-### Index step (omit only if there is no `main.idx`)
+### Index step for a texindy project
 
-`texindy` must run **between** the passes that write and read `main.ind`, i.e. the real order is
-`xelatex → biber → xelatex → texindy → xelatex` (5 steps). Skipping it does **not** error — LaTeX
-silently re-uses the *previous* `main.ind`, so the printed index keeps stale/`??` page numbers and a
-"successful" build is actually wrong. **Treat a missing `texindy` step as a silent-corruption bug.**
+Use the configured index processor between the pass writing the index and the pass reading the result. In the Biber plus texindy example, run XeLaTeX, Biber, XeLaTeX, texindy, then XeLaTeX. Other projects may use makeindex or class-managed terminology without an external index. Check the actual input and output filenames. A stale index may produce no build error.
 
-`texindy` is a Perl script and **dies on a UTF-8 locale** (`perl: warning: Setting locale failed`,
-exit code 2, no `main.ind` written). Always force the C locale for this one step:
+In the recorded Windows environment texindy failed with a UTF-8 locale. The shared driver sets the C locale only for that process.
 
-```powershell
-$env:LC_ALL="C"; $env:LANG="C"; $env:LC_CTYPE="C"
-& "D:\texlive\2026\bin\windows\texindy.exe" -M texindy -I xelatex -C utf8 main.idx
-Remove-Item Env:LC_ALL,Env:LANG,Env:LC_CTYPE
-```
-
-Verify afterwards: `main.ind` exists **and** its `\indexentry` lines carry real page numbers.
+Verify the generated index entries against the locators in the current .idx.
 Then confirm on the rendered index page that numbers are printed, not `??`.
 
 > **The `imakeidx` warning "Remember to run xelatex again after calling texindy" is NOT evidence that
@@ -133,7 +126,7 @@ elsewhere (or not happen), so the freshly written PDF embeds an **old bookmark t
 
 The claim "use PowerShell for every shell step" is too strong. The Bash tool *can* launch
 executables by absolute path perfectly well — and in many sessions the **coreutils work too** (probe
-first, as in "Environment facts"). A Python driver invoked as
+first, as in the environment notes). A Python driver invoked as
 
 ```
 "C:/Users/asus/.workbuddy/binaries/python/versions/3.13.12/python.exe" "D:/.../build_and_check.py"
@@ -172,7 +165,7 @@ not taste:**
    an error and the real cause is easy to miss.
 
 **A ready-made driver ships with this skill: `scripts/build_and_check.py`.** Run
-`python scripts/build_and_check.py <project_dir>` (defaults to cwd). It performs all 5 steps, applies
+`python scripts/build_and_check.py <project_dir>` (defaults to cwd). Use [project-workflow.md](project-workflow.md) for current options. It runs three XeLaTeX passes and applicable backends, applies
 the C locale to `texindy` only, counts every counter below (including both error patterns) and prints
 the verdict, also writing `_build_report.txt`; it exits non-zero if anything is non-zero.
 

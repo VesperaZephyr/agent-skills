@@ -69,12 +69,7 @@ resolves. Visually the rendered text is unchanged (e.g. `命题 1.6` → `\propr
 
 ## Workflow
 
-1. Compile twice to produce a current `main.aux`.
-2. Run `scripts/convert_hardrefs.py` (dry-run by default) from the `translated/` directory.
-   It prints per-file CONVERT / SKIP plans. Inspect the SKIP list.
-3. If the plan is sensible, run `python convert_hardrefs.py --apply` to rewrite the `.tex` files.
-4. Recompile twice; confirm `0 error`, `0 Undefined reference`.
-5. Re-run the audit to confirm the hard-coded-reference warning count dropped.
+Follow [project-workflow.md](project-workflow.md) for the current CLI. Build first, inventory all active inputs, generate a named or bare JSON plan and inspect unresolved rows against the source. Only approve exact matches. Apply the reviewed plan with unchanged inputs, then rebuild and check visible numbers and the actual PDF destinations.
 
 ## References that must stay manual (do NOT auto-convert)
 
@@ -101,14 +96,7 @@ The `mathtranslations` audit profile also emits two benign WARNINGs that should 
 
 ## Bundled resources
 
-- `scripts/convert_hardrefs.py` — the mapping/annotation script (dry-run + `--apply`). It reads
-  `main.aux` for printed numbers, tracks theorem/equation environments per file (with full
-  chapter-chain carryover for correct subsection numbers), and converts unique matches.
-- `scripts/convert_bare_refs.py` — variant for **book classes** (AJbook.cls / ctexbook) whose
-  theorem-like environments share ONE counter printed "section.item" and whose labels are
-  `<type>:<chap><sec>.<item>`. Converts BARE printed numbers `(2.3)` / `见 3.25` / `(1.17, 1.22)`
-  into `\ref`, plus explicit cross-chapter / page-ref / anchor edits via a config `EXACT` dict,
-  and falls back to `\hyperlink` for hand-typeset unlabeled items. Dry-run + `--go`.
+The two converters now share reference_plan.py. The historical Variant B configuration below applies only to explicit --legacy runs in a project copy. Prefer the reviewed plan for new work.
 
 ## Variant B — bare printed-number refs in a book class (AJbook.cls / Milne project)
 
@@ -133,7 +121,7 @@ Counter/label model (non-obvious):
 **Derive the number→label map from `main.aux`, never hand-write it.** Parse
 `\newlabel{lab}{{PRINTED}{PAGE}...}`, split the label into `type:` + `chap.item`, bucket by
 chapter. Then for a bare number N in file F: look up `by_chap[chap(F)][N]` → `\ref{lab}`.
-This is exactly `scripts/convert_bare_refs.py`.
+This describes the legacy branch of convert_bare_refs.py.
 
 Hand-typeset (unlabeled) numbered items — the tricky case:
 - Some items (e.g. chII §1 `1.6`–`1.9`, chIV §1 `1.8`, chV §1 `1.12`/§4 `4.4`, chVIII §5 `5.3`/`5.8`)
@@ -307,4 +295,3 @@ This ensures that the main text's first page (`\mainmatter` page 1) uniquely and
    - 0 multiply-defined labels;
    - 0 undefined references;
    - 0 Overfull `\hbox`.
-

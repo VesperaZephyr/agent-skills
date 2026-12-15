@@ -28,6 +28,33 @@ LOG4 = load_script("audit_log_4pass.py")
 DISP = load_script("audit_display_paragraphs.py")
 
 
+class ProjectGateTests(unittest.TestCase):
+    def test_child_aux_cycle_and_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "chap").mkdir()
+            aux = root / "main.aux"
+            aux.write_text(r"\@input{chap/a.aux}", encoding="utf8")
+            (root / "chap/a.aux").write_text(r"\@input{chap/b.aux}", encoding="utf8")
+            child = root / "chap/b.aux"
+            child.write_text("\\@input{main.aux}\n\\newlabel{t}{{1}{2}}\n", encoding="utf8")
+            (root / "main.tex").write_text(r"\ref{t}\ref{missing}", encoding="utf8")
+            labels, total, problems = LINKS.audit_project(str(aux), str(root))
+            self.assertEqual({"t"}, set(labels))
+            self.assertEqual(2, total)
+            self.assertEqual(["missing"], [row[-1] for row in problems])
+            child.unlink()
+            with self.assertRaises(FileNotFoundError):
+                LINKS.read_labels(str(aux))
+
+    def test_vertical_overflow(self):
+        log = r"Overfull \vbox (15.0pt too high) has occurred while \output is active"
+        for allow in (True, False):
+            results, failed = LOG4.audit_log_text(log, allow_overfull=allow)
+            self.assertTrue(results["Overfull vbox"])
+            self.assertEqual(not allow, failed)
+
+
 class AuditLabelNumbersTests(unittest.TestCase):
     def test_checks_single_two_and_three_level_prefixed_labels(self) -> None:
         aux = (
@@ -206,6 +233,7 @@ class AuditLog4PassTests(unittest.TestCase):
             "LaTeX Warning: Citation `foo2020' on page 6 undefined on input line 12.\n"
             "pdfTeX warning (dest): name{page.9} has been referenced but does not exist, replaced by a fixed one\n"
             "LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.\n"
+            "Overfull \\vbox (3pt too high) detected at line 11\n"
             "Overfull \\hbox (12.3pt too wide) in paragraph at lines 10--12\n"
         )
         results, failed = LOG4.audit_log_text(dirty_log)
