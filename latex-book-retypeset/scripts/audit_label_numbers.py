@@ -21,10 +21,13 @@ Rules:
 - Skips `bib:`, `page:`, `chap:`, and labels whose comparable tail is non-numeric
   (e.g., `exer:R1`).
 """
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from book_project import aux_tree
 import argparse
 import io
 import re
-import sys
 
 ROMAN_RE = re.compile(r"^[IVXLCDM]+$", re.IGNORECASE)
 
@@ -160,8 +163,11 @@ def main(argv=None):
     )
     args = parser.parse_args(argv)
 
-    with open(args.aux_path, encoding="utf-8", errors="replace") as fh:
-        aux = fh.read()
+    try:
+        aux, _ = aux_tree(args.aux_path)
+    except OSError as exc:
+        print(exc, file=sys.stderr)
+        return 1
     checked, bad = audit_aux_text(aux, roman_as_is=args.roman_as_is)
     print(f"labels compared: {checked}, mismatches: {len(bad)}")
     for name, rendered, ntail, rtail in bad:

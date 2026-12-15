@@ -70,9 +70,20 @@ def scan(path):
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('files', nargs='+', type=Path, help='Actual compiled TeX files, including front/back matter')
+    ap.add_argument('files', nargs='*', type=Path, help='Actual compiled TeX files, including front/back matter')
     ap.add_argument('--output', required=True, type=Path)
-    args=ap.parse_args(); rows=[r for p in args.files for r in scan(p)]
+    ap.add_argument("--entry")
+    ap.add_argument("--fls")
+    args = ap.parse_args()
+    if args.entry:
+        from book_project import project
+        paths, _, issues, _ = project(args.entry, args.fls)
+        if issues:
+            ap.error("; ".join(issues))
+        args.files = [p for p in paths if p.suffix in {".tex", ".ltx"}]
+    if not args.files:
+        ap.error("provide files or --entry")
+    rows = [r for p in args.files for r in scan(p)]
     args.output.parent.mkdir(parents=True,exist_ok=True)
     args.output.write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding='utf-8')
     print(f'{len(rows)} candidates; classification required: {args.output}')

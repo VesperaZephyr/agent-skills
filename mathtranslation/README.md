@@ -13,13 +13,17 @@
 
 ---
 
+## 2026-12-16 英汉术语表
+
+新版收录 3,062 个义项。翻译和审校时运行 `python scripts/terminology.py "line bundle" "character" --sources`，可同时查询新版双语出处、项目定译与疑点。参见[使用说明](references/terminology-guide.md)和[差异索引](references/terminology-crosswalk.md)。
+
 ## 能力总览
 
 | 能力 | 说明 | 入口 |
 |---|---|---|
 | 翻译 | 以出版 PDF 为内容权威，保留定理/证明/公式/标签/引用/脚注/图表/层级 | `SKILL.md` → `references/workflow.md` |
 | 审校与修复 | 中文、数学、编译版面三路分离校对；全稿证据驱动复核 | `references/review-checklist.md`、`references/forensic-review.md` |
-| 编译与可视化验证 | `xelatex + biber + texindy` 五步构建，并从渲染 PDF 证明正确 | `references/build-verify.md`、`scripts/build_and_check.py` |
+| 编译与可视化验证 | 按工程选择编译器、书目和索引工具，核验最终 PDF | `references/build-verify.md`、`scripts/build_and_check.py` |
 | 交叉引用 | `定理 3.4` / `(2.3)` / `见 3.25` / 索引页码 → `\ref` / `\eqref` / `\hyperpage` | `references/hardref.md`、`references/hardref-completeness.md` |
 | 模板迁移 | 旧 ctexart 单文件模板 → `mathtranslation.cls` v3.3（ctexbook） | `references/cls-v33-upgrade.md` |
 | 术语治理 | 已审定译名表（3,141 条，香蕉空间优先，含代数 `form` 型/形式候选与人名表）+ 疑点边界 + 全书术语一致性审计 | `references/confirmed-terminology.md`、`references/terminology-exceptions.md`、`references/terminology-review.md` |
@@ -58,7 +62,7 @@ git clone https://github.com/VesperaZephyr/agent-skills.git
 
 ```text
 使用 $mathtranslation 把这篇数学论文翻译成中文 LaTeX，并编译校对。
-所有交换图、态射图和适合节点箭头表达的数学图必须使用 tikzcd 重绘，
+交换图、态射图优先使用 tikzcd，特殊几何布局可用原生 TikZ，
 不得使用截图代替。
 ```
 
@@ -110,7 +114,7 @@ git clone https://github.com/VesperaZephyr/agent-skills.git
 | 2. 准备项目 | 决定模板路线、建术语表、确定分章方式 | `references/workflow.md`、`references/mathtranslations-template.md` |
 | 3. 译名对齐与防机翻 | 查香蕉空间优先定译表与未决边界；避开 `identify`/`write`/`vanish` 等机翻腔 | `references/confirmed-terminology.md`、`references/terminology-exceptions.md`、`references/math-prose-pitfalls.md` |
 | 4. 翻译 / 独立复核 | 译者与审阅者上下文隔离，各自独立清单 | `references/independent-review.md` |
-| 5. 编译与渲染验证 | 五步构建 + PDF 逐页比对 + 编号实抽 | `references/build-verify.md` |
+| 5. 编译与渲染验证 | 多遍构建 + PDF 逐页比对 + 编号实抽 | `references/build-verify.md` |
 | 6. 交叉引用收敛 | 盘点 → 分类 → 转换 → 验证锚点 | `references/hardref.md`、`references/hardref-completeness.md` |
 | 7. 完工审查 | 对照清单逐项确认，区分"已审/已修/已验证" | `references/review-checklist.md`、`references/forensic-review.md` |
 
@@ -161,7 +165,7 @@ mathtranslation/
 │   ├── terminology-review.md        全书术语一致性审计与脚本修复规程
 │   ├── index-audit.md               索引层级与排序/显示路径审计
 │   ├── index-review-ledger.md       索引分片台账与最终 PDF 链接批查
-│   ├── build-verify.md              五步构建 + 渲染级验证完整配方
+│   ├── build-verify.md              多遍构建 + 渲染级验证完整配方
 │   ├── hardref.md                   硬编码引用 → 可点击（cls 路径）
 │   ├── hardref-completeness.md      引用完整性：防「编译通过但普遍漏链」
 │   ├── cls-v33-upgrade.md           旧模板 → cls v3.3 迁移与回归审计
@@ -174,10 +178,10 @@ mathtranslation/
 │   └── french-calibration.json      法语校准样例（源定位、可回归）
 ├── scripts/
 │   ├── audit_latex.py               确定性审计（标签/引用/资源/模板/机翻腔）
-│   ├── build_and_check.py           五步构建驱动 + build3 结论报告
+│   ├── build_and_check.py           多遍构建驱动 + build3 结论报告
 │   ├── audit_bare_references.py     裸编号引用盘点（只盘点，不改写）
-│   ├── convert_hardrefs.py          cls 路径硬引用转换（dry-run / --apply）
-│   ├── convert_bare_refs.py         book 类裸编号转换（dry-run / --go）
+│   ├── convert_hardrefs.py          cls 路径硬引用转换（--plan / --apply-plan）
+│   ├── convert_bare_refs.py         book 类裸编号转换（--plan / --apply-plan）
 │   ├── capture_pdf_region.py        PDF 区域导出 PDF+PNG+来源信息
 │   ├── figure_page_pair_review.py   全书图注盘点与原书/译稿全页对照
 │   ├── figure_size_review.py        最终 PDF 矢量插图尺寸测量与候选清单
@@ -203,10 +207,10 @@ mathtranslation/
 | 脚本 | 用途 | 是否写盘 |
 |---|---|---|
 | `scripts/audit_latex.py` | 确定性审计（标签 / 引用 / 资源 / 模板 profile / 数学机翻腔） | 只读 |
-| `scripts/build_and_check.py` | 五步构建 + 结论 | 只写 `_build_report.txt` |
+| `scripts/build_and_check.py` | 多遍构建 + 结论 | 生成构建产物与验收报告 |
 | `scripts/audit_bare_references.py` | 裸编号引用盘点 | 只写 JSON 清单 |
-| `scripts/convert_hardrefs.py` | cls 路径硬引用转换 | 默认 dry-run，`--apply` 写盘 |
-| `scripts/convert_bare_refs.py` | book 类裸编号转换 | 默认 dry-run，`--go` 写盘 |
+| `scripts/convert_hardrefs.py` | cls 路径硬引用转换 | 审阅清单后用 --apply-plan 写回 |
+| `scripts/convert_bare_refs.py` | book 类裸编号转换 | 审阅清单后用 --apply-plan 写回 |
 | `scripts/capture_pdf_region.py` | PDF 区域导出 + 来源信息 | 直接产出 PDF / PNG |
 | `scripts/figure_page_pair_review.py` / `figure_size_review.py` | 全书图注对照与矢量尺寸候选生成 | 写审阅报告/图像 |
 | `scripts/review_ledger.py` / `import_review_units.py` | 全稿审校覆盖台账与批量导入 | 写台账 JSON |
@@ -228,14 +232,13 @@ python scripts/audit_latex.py path/to/project --profile mathtranslations --stric
 术语键、长证明配对、句末标点、行间公式环境、引号写法、列表环境、最终术语索引，
 以及 `\makecover` / `\makecontents` / `\makebibliography` 调用与 biblatex 是否重复加载。
 
-### `build_and_check.py` — 五步构建与结论
+### `build_and_check.py` — 多遍构建与结论
 
 ```bash
-python scripts/build_and_check.py path/to/project   # 默认当前目录，须含 main.tex
+python scripts/build_and_check.py path/to/project --verify-pdf   # 默认当前目录，须含 main.tex
 ```
 
-执行 `xelatex → biber → xelatex → texindy(C locale) → xelatex`，
-统计全部错误模式，写入 `_build_report.txt`，任何计数非零即退出非零。
+通用驱动执行三遍 XeLaTeX，按需运行 Biber 和索引后端。v3.3 原配构建脚本另见模板说明。
 **不传 `-output-directory`**（非 ASCII 路径下会失败），改为切换 cwd。
 
 判读要点：看 build3（最后一轮）而非 build1；`-file-line-error` 让 `^! ` 单独不够，
@@ -250,19 +253,9 @@ python scripts/audit_bare_references.py main.tex chapters/*.tex --output bare_re
 只产出候选清单（含 `(15)`、小数、列表、罗马数字章号、页码），**不改写源码**。
 清单必须逐条分类后才能交给转换脚本；链接数增加不等于覆盖完整。
 
-### `convert_hardrefs.py` — cls 路径转换
+### 引用转换
 
-在脚本顶部按项目填写 `ROOT` / `PARTS` / 附录分段等常量后运行。
-默认 dry-run，打印拟替换项；加 `--apply` 才写盘。
-
-转换成立的条件是**唯一候选标签**同时满足：章节作用域正确 + 打印编号与 `main.aux`
-一致 + 对象类型匹配。编号→标签映射必须从 `main.aux` 导出，不得手写。
-
-### `convert_bare_refs.py` — book 类路径转换
-
-适用于定理类环境共用一个计数器、标签形如 `thm:iv.4.1` 的书籍类（AJbook / ctexbook）。
-需要在脚本顶部填 `BASE` / `FILES` / `CHAP_OF` / `HAND` / `EXACT`。默认 dry-run，`--go` 写盘。
-无标签的手工编号项走 `\phantomsection\hypertarget` + `\hyperlink`，不要加 `\label`。
+带名称的引用用 convert_hardrefs.py，裸号用 convert_bare_refs.py。先用 --entry main.tex --plan edits.json 生成清单，核实章节、对象类型、实际印号与目标后，仅批准确定的条目。用相同输入和 --apply-plan edits.json 写回，再完整编译并核验 PDF 落点。生成器项目在生成源落实修复。详见[工程与续审指南](references/project-workflow.md)。
 
 ### `capture_pdf_region.py` — 区域导出
 
@@ -296,7 +289,7 @@ python scripts/capture_pdf_region.py book.pdf --page 42 --bbox 80 120 500 640 \
 - 行间公式按数学结构选用环境（单式用 `equation` / `\[...\]`，推导链用 `align` 并以主关系符对齐，无对齐关系用 `gather`）；不得并排放多个 `\[ \]`，且承接同段正文时不留空行或 `\par`。
 - 有序列表用 `enumerate`，不手写编号。
 - 中文双引号用 TeX 连字：开引号两个反引号，闭引号两个直撇号；不用 Unicode 弯引号。
-- 图：`\begin{figure}[htbp] \centering ... \caption{...}\label{fig:...} \end{figure}`，
+- 带编号的浮动图：`\begin{figure}[htbp] \centering ... \caption{...}\label{fig:...} \end{figure}`，
   `\caption` 必须在 `\label` 之前；`\caption` 内不得手写「图 3.1:」。
 - 宽度优先用 `\linewidth` 比例，按最终标签字号、纵横比与可用页高决定，不强套固定区间。
 - **小型/环绕图逐案处理**：连续纯正文段落中的小图可测试图文环绕或采用并排 `minipage`；邻近行间公式、列表、定理环境或分页边界时避免使用 `wrapfigure`，改为独立居中图并在成页上核查版面。

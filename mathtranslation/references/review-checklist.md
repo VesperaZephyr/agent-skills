@@ -31,7 +31,7 @@ This checklist alone is not evidence that the passes occurred.
 - [ ] Sentence correspondences are recorded within paragraphs; source-only
       and translation-only units were both examined, and a challenge pass was
       performed without accepting the first pass's verdict as evidence.
-- [ ] Terms match the project glossary and current authoritative usage.
+- [ ] Check terms against the [bilingual glossary and project conventions](terminology-guide.md). Record ambiguous senses by ID, review alternate forms in the index and body, and document unresolved cases.
 - [ ] Eponymous mathematical terms follow the universal rule in
       [confirmed terminology](confirmed-terminology.md): all non-Chinese
       mathematicians' surnames stay untranslated in base Latin form (e.g.,
@@ -107,6 +107,8 @@ This checklist alone is not evidence that the passes occurred.
 
 ## Pass 3: Build And Visual Comparison
 
+- [ ] For [source-style projects](source-style.md), compare the final PDF against the recorded original openings, facing pages, typography, numbering resets, equation side and back matter. Verify repeated visible numbers reach distinct intended destinations. Document sampling scope, Chinese reflow and deviations.
+
 - [ ] The full project build succeeds from a clean or documented state
   (`bash tools/build.sh full` for the `mathtranslation.cls` workflow: xelatex ×2
   → biber → xelatex ×2). Auxiliary files were cleared after any template or
@@ -115,10 +117,9 @@ This checklist alone is not evidence that the passes occurred.
   undefined references/citations, no `LaTeX Error`, no missing figures, no rerun
   warnings in the log.
 - [ ] The audit script reports no unexplained errors or warnings
-  (`--profile mathtranslations --strict`).
+  (`--strict`, adding `--profile mathtranslations` only for MathTranslations).
 - [ ] Displayed numbering was verified by extracting text from the compiled PDF:
-  定义 `X.M.K`, 定理/问题/图 `X.Y` match the source book; no stray three-level
-  numbers.
+  definitions, statements, figures and equations match the source numbering at resets and exceptions.
 - [ ] The generated PDF has been compared with the source PDF page by page or
   section by section.
 - [ ] Display equations, tables, figures, captions, footnotes, and page breaks

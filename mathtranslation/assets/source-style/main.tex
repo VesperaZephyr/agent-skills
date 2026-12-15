@@ -1,0 +1,54 @@
+% Synthetic test pages. Replace the contents and remove test page breaks.
+\documentclass{sourcebook}
+\begin{document}
+\frontmatter
+\renewcommand{\contentsname}{目录}
+\tableofcontents
+\mainmatter
+\chapter{线性空间}
+\section{线性映射}
+\begin{definition}\label{def:linear}
+设 $V,W$ 是域 $K$ 上的线性空间. 若映射 $T\colon V\to W$ 满足
+\begin{equation}\label{eq:linear}
+  T(ax+by)=aT(x)+bT(y)
+\end{equation}
+对任意 $x,y\in V$ 及 $a,b\in K$ 都成立, 则称 $T$ 为线性映射.
+\end{definition}
+\begin{theorem}\label{thm:zero}
+线性映射将零向量映到零向量.
+\end{theorem}
+\begin{proof}
+在式~\eqref{eq:linear} 中取 $a=b=0$, 即得 $T(0)=0$.
+\end{proof}
+\begin{remark*}
+定义~\ref{def:linear} 中的两个空间可以不同.
+\end{remark*}
+\newpage
+\section{核}
+设 $T\colon V\to W$ 为线性映射. 记
+\[
+  \ker T=\{x\in V\mid T(x)=0\}.
+\]
+\begin{lemma}\label{lem:kernel}
+$\ker T$ 是 $V$ 的线性子空间.
+\end{lemma}
+\begin{proof}
+由定理~\ref{thm:zero} 知 $0\in\ker T$. 若 $x,y\in\ker T$, 则
+\begin{align*}
+ T(ax+by)&=aT(x)+bT(y)\\
+         &=0.\qedhere
+\end{align*}
+\end{proof}
+\newpage
+\section{习题}
+\begin{enumerate}
+\item 证明线性映射的复合仍是线性映射.
+\item 举出一个核只有零向量的线性映射.\footnote{可先考虑恒等映射.}
+\end{enumerate}
+\chapter{线性泛函}
+\section{对偶空间}
+\begin{definition}\label{def:dual}
+从 $V$ 到 $K$ 的所有线性映射构成的空间称为 $V$ 的对偶空间.
+\end{definition}
+比较第~\pageref{def:linear} 页的定义~\ref{def:linear} 与本章的定义~\ref{def:dual}.
+\end{document}

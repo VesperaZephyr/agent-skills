@@ -43,12 +43,14 @@ translation says and how displayed objects are numbered.
 For an existing project, first compile an unchanged baseline when feasible.
 Preserve local conventions unless they prevent a correct result.
 
+For a source-style request, follow [source-style.md](source-style.md) first. Use the designated edition for typography within the requested scope. Preserve existing interfaces for partial adaptations. Compare a translated specimen against source pages before expanding the project.
+
 For a new project:
 
 - when using the MathTranslations template, read
   [mathtranslations-template.md](mathtranslations-template.md), preserve an
   untouched copy, and compile the unchanged template as a baseline;
-- if the user did not supply template files, copy the skill's bundled
+- if the MathTranslations route was chosen and the user did not supply template files, copy the skill's bundled
   `assets/template-v3.3/` starter (`mathtranslation.cls`, `graphics/logo.pdf`,
   `main.tex`, `tools/build.sh`) for the current `ctexbook` variant, or
   `assets/mathtranslations-translation-template.tex` and `assets/logo.pdf` only
@@ -77,6 +79,8 @@ Create a project glossary with at least:
 | Source term | Preferred Chinese | Context or exception | Evidence |
 |---|---|---|---|
 | compact | 紧 | topology; not everyday "compact" | current glossary/textbook |
+
+Look up each key term in the [2026-12-16 bilingual glossary](terminology-guide.md). Record the relevant ID, definition and project choice. Inspect both source excerpts when available, especially for homonyms. Use the latest table for additional senses after checking the context.
 
 Use the bundled [confirmed terminology](confirmed-terminology.md) (Banana
 Space priority on school conflicts; algebraic `form` accepts both 「型」 and

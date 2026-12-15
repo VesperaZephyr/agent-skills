@@ -108,4 +108,4 @@ python -m unittest discover -s latex-book-retypeset/tests -v
 
 ## 边界
 
-不适用于 `mathtranslation` 类纯翻译项目（纯翻译走翻译模板体系）。重排要求「忠于原书、不改内容」；任何疑似原书错误的修正都必须单独记录并经确认。
+纯翻译使用 mathtranslation。翻译兼重排时，可按原书设计样式并结合两套技能验收。重排要求「忠于原书、不改内容」；任何疑似原书错误的修正都必须单独记录并经确认。
