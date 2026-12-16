@@ -14,6 +14,8 @@ Translate or audit mathematical Chinese LaTeX. For translation plus reconstructi
 3. The designated published pages govern content and printed numbering. Source TeX helps recover markup. OCR locates passages. If the pages are unavailable, state the limit. Preserve suspected misprints and record evidence from the full page and neighbors. Document any correction authorized by the user or supported by reliable errata. Never supply missing mathematics silently.
 4. Choose the presentation once. Follow the user's template and requested adaptations. Otherwise preserve existing projects. For an original-style request, use [source-style.md](references/source-style.md) to measure representative pages, model numbering and proof Chinese reflow. For a new MathTranslations book, copy `assets/template-v3.3/`, or use the supplied version after checking its interface. Use the legacy single-file template only on request. Edit project copies only. For hybrid designs, change only the requested features.
 
+For a new book, follow [source intake](references/source-intake.md) before trial typesetting. Reuse existing inventories. Run scripts/source_intake.py once for the available PDF with zero, one or both supported OCR sources. Mention optional OCR once if useful and continue without it. Prepare page, figure, index and citation mappings early. Classify OCR arrays by meaning and use [source diagram reading](references/source-diagrams.md) for ambiguous diagrams.
+
 ## Task references
 
 Read the relevant rows before working. Consult long glossaries by term.
