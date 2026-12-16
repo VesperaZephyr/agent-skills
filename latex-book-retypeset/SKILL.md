@@ -16,6 +16,8 @@ Reconstruct mathematical books or audit existing drafts against the designated s
 - Read published page images for content, symbols and visible numbering. Use OCR only to locate passages. For uncertain readings or possible misprints, inspect neighbors and save full-page and high-resolution crop evidence. Preserve the reading and log uncertainty unless a documented correction is authorized or established by reliable errata.
 - Change the generator when it owns the output, otherwise change the compiled sources. Preserve project encoding, BOM and EOL. Keep shared integration serial and read-only review tied to a frozen PDF.
 
+For a new book, follow [source intake](references/source-intake.md) before trial typesetting. Reuse existing inventories. Run scripts/source_intake.py once for the available PDF with zero, one or both supported OCR sources. Mention optional OCR once if useful and continue without it. Prepare page, figure, index and citation mappings early. Classify OCR arrays by meaning and use [source diagram reading](references/source-diagrams.md) for ambiguous diagrams.
+
 ## Task references
 
 Read only the applicable tracks. Treat parameters and commands from named books as examples for that edition. If a companion is unavailable, perform equivalent checks locally and disclose limitations.

@@ -9,6 +9,8 @@ metadata:
 
 Verify node positions, directed edges, arrowheads/tails/shafts, and full labels independently against the published source PDF, then verify on the final compiled pages. Successful compilation, "box-shaped" appearance, or mathematical equivalence alone never certifies diagram fidelity.
 
+For source discovery, typewritten originals or ambiguous edges, follow [source reading](references/source-diagrams.md) before interpreting the target. Check formula and code regions, neighboring pages and same-edition glyph samples.
+
 ## Routing & Scope
 
 - **Single diagram authoring/repair**: establish source node grid and edge specification first; read [references/layout-review.md](references/layout-review.md) for complex layouts.
