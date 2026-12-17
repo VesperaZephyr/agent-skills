@@ -56,7 +56,17 @@ A `\hookrightarrow` glyph inside a label does not change edge style; a trailing 
 
 Regular rectangular clipped lattices, spectral sequences, or 3D perspective diagrams may use native TikZ when that model genuinely matches the source (never force `tikzcd` by dropping non-node boundary segments, and never assume an infinite grid). See [references/continuous-review.md#边界裁切与原生tikz](references/continuous-review.md#边界裁切与原生tikz). Always keep an editable vector implementation; never substitute raster screenshots for morphism diagrams.
 
+## Curved and multi-panel diagrams
+
+For braids, octahedra, reflected diagrams and chain homotopies follow [curved-panel checks](references/curved-panels.md). Trace strands to both ends, compare directed boundaries and spokes independently of labels and shading, and inspect signed diagonals and subscript clearance on the final PDF. Use scripts/check_diagram_panels.py with source-derived cuts and labels. Review collision candidates and unflagged near misses visually.
+
 ## Final Acceptance
+
+### Matrix labels and products
+- Inventory literal matrices and simple macro uses in actual input order with python scripts/check_matrix_shapes.py INPUTS... --out shapes.json. Use the project reader or recorder to select INPUTS. Review each adjacent product for compatible inner dimensions, output shape, row order, signs, entries and operator scope. Adjacent expressions can be separate objects. A mismatch in the printed source is a source query, never an automatic repair.
+- Compare each repeated matrix macro at every use to the printed page. Distinguish a column used as a section from the other inclusion. Check exact edge endpoints, orientation and tails even when no geometric collision fires.
+- Run python scripts/check_matrix_fences.py FINAL.pdf --out fences.json alongside check_label_collisions.py. Compare full delimiter extents against other matrices and foreign glyphs, including labels above and below parallel arrows. Inspect flagged crops and every matrix-bearing diagram visually at reading size and enlarged. Verify the fixed PDF again. These scans generate candidates only. They cannot parse arbitrary expansions or detect every delimiter font, outline, raster, nested block or vector overlap. Report unsupported and unmatched regions. No hit is not clearance.
+- Regression: python scripts/test_iversen_matrices.py BOOK_ROOT on Iversen's 357-page baseline. PDF pages 32, 38 and 39 cover Cyl contact and matrix collisions. ch01 lines 1047 and 1390 are respectively a printed anomaly and a transcription error. Page 38 requires distinct 4 by 2 matrices despite equal dimensions. Page 349 requires a separate endpoint review. Never reuse these page numbers after repagination.
 
 1. Every source diagram and compiled-chain candidate is mapped and classified (accounting for omitted diagrams, added explicit diagrams, and unexpanded macros).
 2. Every node, edge, and full label has source evidence; notation choices, suspected source errors, and unresolved line styles are logged separately.

@@ -3,11 +3,11 @@
 """字形—矢量段碰撞检测（description 白盒遮蔽豁免）。
 
 对 PDF 矢量层做几何检查：每个文本 word 的 bbox 与绘图段（线段、矩形边、
-曲线弦）求交（Liang-Barsky）。若相交段属于一个完全罩住该 word 的白色/
+曲线自适应折线）求交（Liang-Barsky）。若相交段属于一个完全罩住该 word 的白色/
 近白填充矩形（tikzcd description 样式的白底标签盒），记 MASKED；否则记
-REAL。退出码 REAL>0 -> 1，可直接当验收闸门。
+REAL。退出码 REAL>0 -> 1，需裁图复核候选。
 
-判定的是「字被杆压」，不是「图内容正确」；MASKED 计数备案供布局披露。
+判定的是文字包围盒与路径相交，不是「图内容正确」；MASKED 计数备案供布局披露。
 word 级 bbox 较粗，边缘擦碰可加 --margin 收紧（默认 0.5pt，word 四边内缩）。
 
 用法：
@@ -46,6 +46,25 @@ def seg_rect_hit(p1, p2, r, margin=0.0):
     return True
 
 
+def flatten(a, b, c, d, depth=0):
+    """Split cubic until both controls lie within 0.08 pt of the chord segment."""
+    dx, dy = d[0]-a[0], d[1]-a[1]
+    def close(p):
+        x, y = p[0]-a[0], p[1]-a[1]
+        u = max(0, min(1, (x*dx+y*dy)/(dx*dx+dy*dy or 1)))
+        return (x-u*dx)**2+(y-u*dy)**2 <= .08**2
+    if depth >= 16 or (close(b) and close(c)):
+        yield a, d
+        return
+    def mid(x, y):
+        return ((x[0]+y[0])/2, (x[1]+y[1])/2)
+    ab, bc, cd = mid(a,b), mid(b,c), mid(c,d)
+    left, right = mid(ab,bc), mid(bc,cd)
+    pivot = mid(left,right)
+    yield from flatten(a,ab,left,pivot,depth+1)
+    yield from flatten(pivot,right,cd,d,depth+1)
+
+
 def page_segments(page):
     """页绘图段列表 [(p1, p2, is_white_box_fill)]。"""
     segs = []
@@ -65,8 +84,8 @@ def page_segments(page):
                            (r.x1, r.y1), (r.x0, r.y1)]
                 for k in range(4):
                     segs.append((corners[k], corners[(k + 1) % 4], white))
-            elif it[0] == 'c':  # 贝塞尔取弦近似
-                segs.append((it[1], it[4], white))
+            elif it[0] == 'c':
+                segs.extend((a, b, white) for a, b in flatten(*it[1:5]))
     return segs
 
 

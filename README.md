@@ -16,13 +16,13 @@ Claude Code 或任何支持该加载机制的 Agent 都能直接用。
 
 | 技能 | 做什么 | 典型触发 |
 |---|---|---|
-| **[`latex-book-retypeset`](latex-book-retypeset/README.md)** | 数学书**重排**（re-typeset，不翻译）：GTM 类西文书、中文书、分章页码专著、单卷裸编号专著四类原书的工程方法与坑位库；含编译输入追踪、嵌套 AUX 解析及最终 PDF 验收 | 「重排这本书」「把 PDF 排成 LaTeX」「修 overfull」「补交叉引用」「编号对不上原书」 |
+| **[`latex-book-retypeset`](latex-book-retypeset/README.md)** | 数学书**重排**（re-typeset，不翻译）：GTM 类西文书、中文书、分章页码专著、单卷裸编号专著四类原书的工程方法与坑位库；含编译输入追踪、嵌套 AUX 解析、漏引排查及最终 PDF 落点验收 | 「重排这本书」「把 PDF 排成 LaTeX」「修 overfull」「补交叉引用」「编号对不上原书」 |
 | **[`mathtranslation`](mathtranslation/README.md)** | 数学书 / 论文 / 讲义的中文 LaTeX **翻译与审校**：以原书 PDF 为内容权威，含批量审校台账、闭包横线核对、编译可视化验证与硬编码引用转链接；支持按原书设计中文模板，附 v3.3 工程、双语术语查询和可续审账本 | 「翻译这本书」「审校译稿」「修译稿的引用」 |
 | **[`latex-eq-numbering-audit`](latex-eq-numbering-audit/README.md)** | 对照原书逐节核对**公式编号**并直接修复：标签与渲染号矛盾、编号公式被压成行内、罗马数字误成阿拉伯数字 | 「公式编号与原书不一致」 |
 | **[`latex-display-layout-audit`](latex-display-layout-audit/README.md)** | 修正**行间公式的怪异版面**且不动任何编号：过拆、假对齐、嵌套显示环境、连续单行堆叠 | 「公式被拆得太碎」「对齐方式不对」 |
 | **[`latex-footnote-fidelity-audit`](latex-footnote-fidelity-audit/README.md)** | 确保 OCR 记录的**每个脚注都落到 PDF 上**：怪异脚注记号、正文缺失、位置异常、连带丢失的索引条目 | 「脚注丢了」「脚注号不对」 |
 | **[`latex-ocr-math-defect-audit`](latex-ocr-math-defect-audit/README.md)** | 修 OCR 在抵达 LaTeX **之前**就破坏的数学：积分被吞进指数、积分域下标丢失、集合括号错位、微分跑到数学环境外 | 「OCR 把公式弄错了」 |
-| **[`latex-array-diagram-audit`](latex-array-diagram-audit/README.md)** | 绘制与审校交换图、态射图、正合列网格（`tikzcd`），含藏在 `array`/`matrix` 里的图 | 「交换图不对」「画个交换图」 |
+| **[`latex-array-diagram-audit`](latex-array-diagram-audit/README.md)** | 绘制与审校交换图、态射图、正合列网格（`tikzcd`），检查矩阵维数与括号碰撞、辫图曲线和分图箭头，含藏在 `array`/`matrix` 里的图 | 「交换图不对」「画个交换图」 |
 | **[`latex-bookmark-anchor-audit`](latex-bookmark-anchor-audit/README.md)** | 修 LaTeX 文档的**书签与目录超链点错位置**：星号标题无锚点、`\phantomsection` 顺序偏移、`.toc` 借用锚点 | 「书签跳错页」「目录点进去不对」 |
 | **[`latex-translation-fidelity-audit`](latex-translation-fidelity-audit/README.md)** | 译稿**保真度三段审查**：结构性缺失 → 模式扫描（算子宏、哥特字母、残留英文）→ 原书 PDF ↔ OCR ↔ 译稿逐段比对 | 「检查译文有没有漏译」 |
 
