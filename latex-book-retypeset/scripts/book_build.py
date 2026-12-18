@@ -6,8 +6,10 @@ from pathlib import Path
 import re
 import subprocess
 from book_project import digest
+from box_report import box_report
 
 LOG_CHECKS = (
+    ("Severe underfull vbox", r"(?m)^Underfull \\vbox \(badness 10000\).*$"),
     ("Errors (^!)", r"(?m)^! .*$"),
     ("Errors (file:line)", r"(?m)^[^\r\n]+\.tex:\d+:.*$"),
     ("Missing characters", r"(?m)^Missing character:.*$"),
@@ -39,6 +41,24 @@ def audit_log_text(data: str, allow_overfull: bool = False, baseline=''):
         if matches and not (title in {"Overfull hbox", "Overfull vbox"} and allow_overfull):
             failed = True
     return results, failed
+
+
+def read_log(path):
+    raw = path.read_bytes()
+    encoding = "utf-16" if raw.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
+    return raw.decode(encoding, errors="replace").replace("\r\n", "\n").replace("\r", "\n")
+
+
+def bibliography(tex, requested, old_bcf):
+    if requested != "auto":
+        return requested
+    bcf = stamp(tex.with_suffix(".bcf"))
+    if bcf and bcf != old_bcf:
+        return "biber"
+    aux = tex.with_suffix(".aux")
+    if aux.is_file() and re.search(r"(?m)^[ \t]*\\bibdata\s*\{", read_log(aux)):
+        return "bibtex"
+    return "none"
 
 
 def stamp(path):
@@ -85,7 +105,11 @@ def run(argv, translation):
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--audit-only", action="store_true")
     mode.add_argument("--verify-pdf", action="store_true")
-    ap.add_argument("--no-biber", action="store_true")
+    bib = ap.add_mutually_exclusive_group()
+    bib.add_argument("--bib", "--bib-backend", choices=["auto", "biber", "bibtex", "none"],
+                     default="auto", help="Bibliography processor after first pass (default: auto)")
+    bib.add_argument("--no-biber", dest="bib", action="store_const", const="none",
+                     help="Legacy alias for --bib none")
     ap.add_argument("--index", choices=["none", "texindy", "makeindex"],
                     default="texindy" if translation else "none")
     group = ap.add_mutually_exclusive_group()
@@ -99,7 +123,7 @@ def run(argv, translation):
         ap.error(f"missing TeX entry: {tex}")
     if args.baseline_log and (not args.baseline_log.is_file() or args.baseline_log.resolve() == log):
         ap.error("use a separate baseline log")
-    baseline = args.baseline_log.read_text("utf8", errors="replace") if args.baseline_log else ""
+    baseline = read_log(args.baseline_log) if args.baseline_log else ""
     issues, lines, codes = [], [f"BUILD VERDICT  {tex}"], []
 
     def step(tool, *arguments):
@@ -126,9 +150,13 @@ def run(argv, translation):
                     "-halt-on-error", "-recorder", tex.name)
 
     if not args.audit_only:
+        old_bcf = stamp(tex.with_suffix(".bcf"))
         ok = latex()
-        if ok and not args.no_biber and tex.with_suffix(".bcf").is_file():
-            ok = step("biber", job)
+        if ok:
+            backend = bibliography(tex, args.bib, old_bcf)
+            lines.append(f"Bibliography: {backend}")
+            if backend != "none":
+                ok = step(backend, job)
         if ok:
             ok = latex()
         idx = tex.with_suffix(".idx")
@@ -148,7 +176,7 @@ def run(argv, translation):
             issues.append("missing or stale final PDF")
     else:
         lines.append("LOG ONLY: build, freshness and PDF unchecked")
-    data = log.read_text("utf8", errors="replace") if log.is_file() else ""
+    data = read_log(log) if log.is_file() else ""
     if not data.strip():
         issues.append("missing or empty log")
     results, failed = audit_log_text(data, args.allow_overfull, baseline)
@@ -159,10 +187,12 @@ def run(argv, translation):
         lines.append(f"Overfull differences against {args.baseline_log} ({digest(args.baseline_log)})")
     if args.allow_overfull:
         lines.append("Overfull waiver active")
+    lines.extend(box_report(data))
+    lines.append("Underfull vbox total: %d" % data.count(r"Underfull \vbox"))
     for title, matches in results.items():
         lines.append(f"{title}: {len(matches)}")
         lines.extend(matches[:20])
-    for match in re.finditer(r"(?im)^.*(?:Undefined control sequence|Font shape .* undefined|destination with the same identifier|duplicate destination|Please \(re\)run Biber|^.+\.(?:sty|cls|aux|bbl):\d+:).*$", data):
+    for match in re.finditer(r"(?im)^.*(?:Undefined control sequence|Font shape .* undefined|destination with the same identifier|duplicate destination|Please (?:\(re\))?run (?:Biber|BibTeX)|^.+\.(?:sty|cls|aux|bbl):\d+:).*$", data):
         issues.append(match[0])
     if not args.audit_only:
         pages = re.search(r"Output written on .*?\.pdf\s+\(([1-9]\d*) pages?\b", data)

@@ -1,4 +1,8 @@
 """Regression on the original and corrected 357-page retypesets, not the scan."""
+import sys
+from pathlib import Path
+SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+sys.path.insert(0, str(SCRIPTS))
 import argparse, zipfile
 from check_diagram_panels import inspect, pymupdf, named_edges
 from check_label_collisions import flatten, seg_rect_hit
@@ -54,3 +58,4 @@ if __name__=='__main__':
     if hits((4,-1,6,1)) or not hits((4,7,6,8)):
         raise RuntimeError('Curve/chord confusion')
     print('PASS: old and new panels, chord false hit and arc contact')
+

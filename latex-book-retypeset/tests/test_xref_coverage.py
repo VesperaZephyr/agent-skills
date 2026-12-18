@@ -1,6 +1,9 @@
 """Run directly. Optional --katz and --toroidal point at book roots."""
-import argparse, csv, collections, subprocess, sys, tempfile
+import sys
 from pathlib import Path
+SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+import argparse, csv, collections, subprocess, tempfile
 from audit_xref_coverage import hits
 
 def check(t,i,b):
@@ -12,7 +15,7 @@ def regression():
         check('see '+b,4,b)
     for t in [r'\hyperlink{a}{\emph{Theorem 4}}',r'\hyperref[ka:1]{(3.10.7.1)}',r'\eqref{ka:1.2.3}',r'$f(1)+I$',r'% Theorem 5']:
         assert not list(hits(t)),t
-    with tempfile.TemporaryDirectory(dir=Path.cwd()) as d:
+    with tempfile.TemporaryDirectory() as d:
         root=Path(d)
         entry=root/'main.tex'
         entry.write_text(r'\input{intro}')
@@ -20,7 +23,7 @@ def regression():
         intro.write_text('the following lemma')
         out=root/'audit.csv'
         def run(flag,ok):
-            proc=subprocess.run([sys.executable,'-B',str(Path(__file__).with_name('audit_xref_coverage.py')),str(entry),flag,str(out)],capture_output=True)
+            proc=subprocess.run([sys.executable,'-B',str(SCRIPTS / 'audit_xref_coverage.py'),str(entry),flag,str(out)],capture_output=True)
             assert (proc.returncode==0)==ok,proc.stderr
         run('--out',True)
         run('--check',False)
@@ -73,3 +76,10 @@ if __name__=='__main__':
     if a.katz: katz(a.katz)
     if a.toroidal: toroidal(a.toroidal)
     print('PASS')
+
+
+import unittest
+
+class CrossReferenceRegression(unittest.TestCase):
+    def test_coverage(self):
+        regression()

@@ -43,12 +43,60 @@ def aux_tree(path):
     return "\n".join(chunks), sorted(seen)
 
 
+def audit_options(root):
+    path = Path(root) / "mathtranslation-audit.json"
+    if not path.exists():
+        path = Path(root) / "book-audit.json"
+    opts = json.loads(path.read_text("utf-8-sig")) if path.exists() else {}
+    for field in ("inputs", "links"):
+        for name, idx in opts.get(field, {}).items():
+            if not re.fullmatch("[A-Za-z@]+", name) or type(idx) is not int or not 1 <= idx <= 9:
+                raise ValueError(f"{path}: invalid {field} macro or argument number: {name}")
+    return opts
+
+
+def input_calls(text, command, wrappers):
+    # Only infer a direct file parameter, never execute TeX or expand paths.
+    definition = re.compile(
+        r"\\(?:newcommand|renewcommand|providecommand|DeclareRobustCommand)\*?\s*"
+        r"\{\\([A-Za-z@]+)\}\s*\[([1-9])\]\s*\{\s*"
+        r"\\(?:InputIfFileExists|input|include)\s*\{#([1-9])\}")
+    defs = list(definition.finditer(text))
+    for m in defs:
+        if int(m[3]) <= int(m[2]):
+            wrappers.setdefault(m[1], int(m[3]))
+    # Re-evaluate wrappers after visiting a class at the preceding command.
+    token = re.compile(r"\\([a-zA-Z@]+)")
+    end = 0
+    for m in token.finditer(text):
+        if m.start() < end or any(d.start() <= m.start() < d.end() for d in defs):
+            continue
+        kind = m[1]
+        if kind in wrappers:
+            pos = m.end()
+            for _ in range(wrappers[kind]):
+                arg = re.compile(r"\s*\{([^{}]*)\}").match(text, pos)
+                if not arg:
+                    yield m.start(), m.end(), kind, "#unresolved"
+                    break
+                pos = arg.end()
+            else:
+                end = pos
+                yield m.start(), pos, kind, arg[1]
+        elif (hit := command.match(text, m.start())):
+            end = hit.end()
+            yield hit.start(), end, kind, hit[2] or hit[3] or ""
+
+
 def project(entry, fls=None):
     entry = Path(entry).resolve()
     root = entry.parent
     files, issues, seen, stack = [], [], set(), set()
     events = []
-    command = re.compile(r"\\(input|include|subfile|documentclass|LoadClass|usepackage|RequirePackage|addbibresource|bibliography)\b\s*(?:\[[^\]]*\]\s*)?(?:\{([^{}]*)\}|([^\s%{}]+))")
+    class_files = {}
+    options = audit_options(root)
+    wrappers = dict(options.get("inputs", {}))
+    command = re.compile(r"\\(InputIfFileExists|input|include|subfile|documentclass|LoadClass|usepackage|RequirePackage|addbibresource|bibliography)\b\s*(?:\[[^\]]*\]\s*)?(?:\{([^{}]*)\}|([^\s%{}]+))")
     suffix = dict(documentclass=".cls", LoadClass=".cls", usepackage=".sty",
                   RequirePackage=".sty", addbibresource=".bib", bibliography=".bib")
 
@@ -74,11 +122,25 @@ def project(entry, fls=None):
         if stop:
             text = text[:stop.start()]
         pos = 0
-        for match in command.finditer(text):
-            kind = match[1]
-            events.append((p, pos, match.start()))
-            pos = match.end()
-            for name in (match[2] or match[3]).split(","):
+        for begin, end, kind, value in input_calls(text, command, wrappers):
+            if kind == "documentclass" and value.strip() == "AJbook":
+                for key, filename in re.findall(
+                        r"(coverpage|fontsetup|titlesetup)\s*=\s*([^,\]]*)", text[begin:end]):
+                    if re.fullmatch(r"[-\w./ ]+", filename.strip()):
+                        class_files["\\@AJ@"+key] = filename.strip()
+            if p.name=="AJbook.cls" and kind=="input" and value in class_files:
+                value = class_files[value]
+                if value.lower().endswith(".pdf"):
+                    continue
+            events.append((p, pos, begin))
+            pos = end
+            # Preserve literal comma filenames and the legacy input-list convention.
+            literal = Path(value)
+            if not literal.suffix:
+                literal = literal.with_suffix(".tex") if literal.name else literal
+            split_list = kind in suffix or ("," in value and not any(
+                (folder / literal).is_file() for folder in (root, p.parent)))
+            for name in (value.split(",") if split_list else [value]):
                 name = name.strip().strip('"')
                 if not name or "\\" in name or "#" in name:
                     if kind not in suffix:
@@ -91,7 +153,7 @@ def project(entry, fls=None):
                     child = (p.parent / name).resolve()
                 if child.is_file() and local(child):
                     visit(child)
-                elif kind not in suffix or kind in ("bibliography", "addbibresource"):
+                elif (kind not in suffix and kind != "InputIfFileExists") or kind in ("bibliography", "addbibresource"):
                     issues.append(f"missing or outside scope: {name} in {p}")
         events.append((p, pos, len(text)))
         stack.remove(p)
@@ -121,6 +183,12 @@ def project(entry, fls=None):
         files = [p for p in files if p in recorded or p.suffix == ".bib"] + sorted(recorded - set(files))
         events = [e for e in events if e[0] in files]
         mode = "recorder"
+    chapters = [p for p in files if p.relative_to(root).parts[0] == "chapters" and p.suffix == ".tex"]
+    if not chapters and (root/"chapters").is_dir() and any((root/"chapters").rglob("*.tex")):
+        issues.append("zero active files in chapters/: verify wrappers or supply a full recorder")
+    for path in options.get("required", []):
+        if (root/path).resolve() not in files:
+            issues.append(f"required input not active: {path}")
     return files, events, issues, mode
 
 

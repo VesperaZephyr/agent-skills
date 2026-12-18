@@ -1,20 +1,39 @@
 ---
 name: mathtranslation
-description: Translate mathematical books, papers, notes, and existing LaTeX projects into rigorous Chinese LaTeX, design a Chinese template from the original book's typography and numbering (按原书样式设计模板), review/repair an existing translation, compile and visually verify the result (XeLaTeX, project bibliography and index tools), convert hard-coded references into clickable cross-references, and migrate a translation from the old mathtranslation template onto mathtranslation.cls v3.3. Use when source fidelity, mathematical correctness, terminology consistency, cross-references, citations, compilation, and PDF-level proofreading matter. Do not use for ordinary non-mathematical translation.
+description: >-
+  Translate mathematical books, papers, notes, and existing LaTeX projects into rigorous Chinese LaTeX,
+  design a Chinese template from the original book's typography and numbering (按原书样式设计模板), review/repair
+  an existing translation, compile and visually verify the result (XeLaTeX, project bibliography and
+  index tools), convert hard-coded references into clickable cross-references, and migrate a translation
+  from the old mathtranslation template onto mathtranslation.cls v3.3. Use when source fidelity,
+  mathematical correctness, terminology consistency, cross-references, citations, compilation, and
+  PDF-level proofreading matter. Do not use for ordinary non-mathematical translation.
 ---
 
 # MathTranslation
 
-Translate or audit mathematical Chinese LaTeX. For translation plus reconstruction, use [latex-book-retypeset](../latex-book-retypeset/SKILL.md) for source mapping and layout evidence. For an existing translation, start with the actual draft and its review records. For a template-only request, deliver the class or style, build instructions, specimen and recorded differences.
+Translate or audit mathematical Chinese LaTeX. For translation plus reconstruction, use
+[latex-book-retypeset](../latex-book-retypeset/SKILL.md) for source mapping and layout evidence. For an existing translation,
+start with the actual draft and its review records. For a template-only request, deliver the class or style, build instructions,
+specimen and recorded differences.
 
 ## Start with the request
 
 1. On first project use, compare the installed skill and required companions with the default branch of [agent-skills](https://github.com/VesperaZephyr/agent-skills). Record the commit or the failed check. Preserve local changes and continue offline if needed.
 2. Identify the edition, project instructions, entry file, generator, fonts, assets and existing glossary. Freeze a baseline before changing a working edition. Edit the generator when it owns the compiled sources. Preserve encoding, line endings, macros, labels, citation keys and build interface.
-3. The designated published pages govern content and printed numbering. Source TeX helps recover markup. OCR locates passages. If the pages are unavailable, state the limit. Preserve suspected misprints and record evidence from the full page and neighbors. Document any correction authorized by the user or supported by reliable errata. Never supply missing mathematics silently.
-4. Choose the presentation once. Follow the user's template and requested adaptations. Otherwise preserve existing projects. For an original-style request, use [source-style.md](references/source-style.md) to measure representative pages, model numbering and proof Chinese reflow. For a new MathTranslations book, copy `assets/template-v3.3/`, or use the supplied version after checking its interface. Use the legacy single-file template only on request. Edit project copies only. For hybrid designs, change only the requested features.
+3. The designated published pages govern content and printed numbering. Source TeX helps recover markup. OCR locates passages. If
+   the pages are unavailable, state the limit. Preserve suspected misprints and record evidence from the full page and neighbors.
+   Document any correction authorized by the user or supported by reliable errata. Never supply missing mathematics silently.
+4. Choose the presentation once. Follow the user's template and requested adaptations. Otherwise preserve existing projects. For
+   an original-style request, use [source-style.md](references/source-style.md) to measure representative pages, model numbering
+   and proof Chinese reflow. For a new MathTranslations book, copy `assets/template-v3.3/`, or use the supplied version after
+   checking its interface. Use the legacy single-file template only on request. Edit project copies only. For hybrid designs,
+   change only the requested features.
 
-For a new book, follow [source intake](references/source-intake.md) before trial typesetting. Reuse existing inventories. Run scripts/source_intake.py once for the available PDF with zero, one or both supported OCR sources. Mention optional OCR once if useful and continue without it. Prepare page, figure, index and citation mappings early. Classify OCR arrays by meaning and use [source diagram reading](references/source-diagrams.md) for ambiguous diagrams.
+For a new book, follow [source intake](references/source-intake.md) before trial typesetting. Reuse existing inventories. Run
+scripts/source_intake.py once for the available PDF with zero, one or both supported OCR sources. Mention optional OCR once if
+useful and continue without it. Prepare page, figure, index and citation mappings early. Classify OCR arrays by meaning and use
+[source diagram reading](references/source-diagrams.md) for ambiguous diagrams.
 
 ## Task references
 
@@ -27,9 +46,12 @@ Read the relevant rows before working. Consult long glossaries by term.
 | New project / chapter staging | [workflow.md](references/workflow.md), [mathtranslations-template.md](references/mathtranslations-template.md) | `assets/template-v3.3/` (MathTranslations only), `assets/mathtranslations-translation-template.tex` (legacy reference) |
 | Terminology & anti-calque prose | [2026-12-16 bilingual lookup](references/terminology-guide.md), [confirmed-terminology.md](references/confirmed-terminology.md), [terminology-exceptions.md](references/terminology-exceptions.md), [math-prose-pitfalls.md](references/math-prose-pitfalls.md) | `scripts/terminology.py` (lookup and sources), `scripts/audit_latex.py` (calques) |
 | French mathematical sources | [french-mathematics.md](references/french-mathematics.md), [french-calibration.json](references/french-calibration.json) | — |
-| Independent review & forensic audit | [independent-review.md](references/independent-review.md), [forensic-review.md](references/forensic-review.md), [fidelity-patterns.md](references/fidelity-patterns.md), [overbar-review.md](references/overbar-review.md) | `scripts/review_ledger.py`, `scripts/import_review_units.py` ([batch-review-import.md](references/batch-review-import.md)), `scripts/inventory_overbars.py` |
+| Independent review & forensic audit | [independent-review.md](references/independent-review.md), [forensic-review.md](references/forensic-review.md), [fidelity-patterns.md](references/fidelity-patterns.md), [overbar-review.md](references/overbar-review.md) | `scripts/inventory_overbars.py` |
+| Review ledger | [batch import](references/batch-review-import.md) | `scripts/review_ledger.py`, `scripts/import_review_units.py` |
 | Source omissions / suspected typos | [page-evidence-review.md](../latex-book-retypeset/references/page-evidence-review.md) | `../latex-book-retypeset/scripts/render_page_evidence.py` |
-| Commutative / arrow-and-node diagrams | [diagram-practice.md](references/diagram-practice.md); companion [latex-array-diagram-audit](../latex-array-diagram-audit/SKILL.md) ([no-vision-verification.md](../latex-array-diagram-audit/references/no-vision-verification.md), [continuous-review.md](../latex-array-diagram-audit/references/continuous-review.md), [reusable-tools.md](../latex-array-diagram-audit/references/reusable-tools.md)) | Companion `check_matrix_shapes.py`, `check_matrix_fences.py`, `check_label_collisions.py`, `check_diagram_panels.py`, `inventory_diagrams.py`, `apply_exact_repairs.py`, `compare_pdf_pages.py` |
+| Commutative / arrow-and-node diagrams | [diagram audit](../latex-array-diagram-audit/SKILL.md), [workflow](../latex-array-diagram-audit/references/review-workflow.md), [tools](../latex-array-diagram-audit/references/reusable-tools.md) | Companion `inventory_diagrams.py`, `apply_exact_repairs.py`, `compare_pdf_pages.py` |
+| Panel, matrix and arrow evidence | [geometry checks](../latex-array-diagram-audit/references/no-vision-verification.md), [continuous review](../latex-array-diagram-audit/references/continuous-review.md#同族缺陷与碰撞修复) | Companion `check_matrix_shapes.py`, `check_matrix_fences.py`, `check_diagram_panels.py` |
+| Translation diagram style | [diagram practice](references/diagram-practice.md) | Check labels and conventions against the source. |
 | Mathematical illustrations & figure audits | [illustrations.md](references/illustrations.md), [figure-capture.md](references/figure-capture.md), [screenshot-audit.md](references/screenshot-audit.md), [figure-audit.md](references/figure-audit.md) | `scripts/capture_pdf_region.py`, `scripts/figure_page_pair_review.py`, `scripts/figure_size_review.py` |
 | Explicit equation tags, narrow measures and Japanese books | [Analysis books](references/analysis-books.md) | scripts/review_explicit_tags.py plus audit_latex.py --analysis-layout --source-lang ja (Japanese only) |
 | TeX style, display spacing & alignment | [latex-quality.md](references/latex-quality.md) (`#display-paragraph-spacing`, `#display-alignment-and-acceptance`, `#chinese-typesetting`) | `scripts/audit_latex.py --strict` (add `--profile mathtranslations` only for MathTranslations) |
@@ -44,21 +66,45 @@ For custom chapter loaders, existing link macros, missing OCR blocks or stale re
 ## Translate and check meaning
 
 - Before drafting and during prose review, read [math-prose-pitfalls.md](references/math-prose-pitfalls.md). Preserve quantifiers, implications, uniqueness, hypotheses, proof structure and notation. Translate the role of a phrase in its argument. For French use the French references in the table.
-- Use [terminology-guide.md](references/terminology-guide.md) and `python scripts/terminology.py "term" --sources`. Record the matched definition, domain, sense ID and selected Chinese in the project glossary. The bilingual table and JSON describe the same senses. Read [variants](references/terminology-crosswalk.md) in context.
-- Apply explicit user instructions, then documented project choices. For the same sense follow the confirmed Banana Space convention on school conflicts. Check additional senses against the bilingual sources. Examine exception reasons before adopting any candidate. Keep unresolved choices open. Frequency and aliases alone never settle a term.
-- Keep foreign surnames in base Latin form in mathematical names (`Abel 群`, `Noether 环`, `Lie 代数`). Retain Chinese surnames, established idioms, biographical conventions and exact original-language citations as detailed in [naming boundaries](references/terminology-exceptions.md). Choose 型 or 形式 consistently for algebraic forms. Differential and modular forms use 形式.
+- Use [terminology-guide.md](references/terminology-guide.md) and `python scripts/terminology.py "term" --sources`. Record the
+  matched definition, domain, sense ID and selected Chinese in the project glossary. The bilingual table and JSON describe the
+  same senses. Read [variants](references/terminology-crosswalk.md) in context.
+- Apply explicit user instructions, then documented project choices. For the same sense follow the confirmed Banana Space
+  convention on school conflicts. Check additional senses against the bilingual sources. Examine exception reasons before
+  adopting any candidate. Keep unresolved choices open. Frequency and aliases alone never settle a term.
+- Keep foreign surnames in base Latin form in mathematical names (`Abel 群`, `Noether 环`, `Lie 代数`). Retain Chinese surnames,
+  established idioms, biographical conventions and exact original-language citations as detailed in
+  [naming boundaries](references/terminology-exceptions.md). Choose 型 or 形式 consistently for algebraic forms. Differential and
+  modular forms use 形式.
 
 ## Typeset and link
 
 - Enable hyperref bookmarksnumbered=true for numbered book templates. Verify visible chapter and section numbers in the final PDF outline.
 
-- For source-style editions, verify actual chapter openings, running heads, figures and dense derivations against same-scale page pairs before expanding the trial. Follow [source-style validation](references/source-style.md#paired-proof). Preserve panel order and cross-check all position words after figure changes.
+- For source-style editions, verify actual chapter openings, running heads, figures and dense derivations against same-scale page
+  pairs before expanding the trial. Follow [source-style validation](references/source-style.md#paired-proof). Preserve panel
+  order and cross-check all position words after figure changes.
 - For long displays check [unnecessary breaks](references/latex-quality.md#width-probe) using scripts/probe_display_widths.py in a trusted scratch build. Align by mathematical step and measure the local line width before joining.
-- Use native TeX and semantic environments. Preserve genuine paragraph breaks, unordered prose, lists, notes and unnumbered displays. Keep a continuing display adjacent to its prose or `\item`. Align derivations by principal relations. Use `enumerate` for ordered lists. Default to half-width Chinese prose punctuation and TeX quote ligatures unless the project or user specifies otherwise.
+- Use native TeX and semantic environments. Preserve genuine paragraph breaks, unordered prose, lists, notes and unnumbered
+  displays. Keep a continuing display adjacent to its prose or `\item`. Align derivations by principal relations. Use `enumerate`
+  for ordered lists. Default to half-width Chinese prose punctuation and TeX quote ligatures unless the project or user specifies
+  otherwise.
 - For every template use the [display review ledger](references/latex-quality.md#display-review-ledger) for a full layout review. Keep compile results, visual checks and meaning-sensitive notation checks separate.
-- Only for MathTranslations use its cover credits, bibliography and terminology interfaces. Follow [template contract](references/mathtranslations-template.md) for `\newterm`, `\printterminology` and class-loaded biblatex. For v3.3 enable `ShowCompileDate=true`. LWW/AJbook covers use a build date. Migrate only when requested, checking counters and PDF anchors against the baseline.
-- For ordinary figures preserve clean vectors as cropped PDF with clipping, or redraw with TikZ/PGFPlots when necessary. Keep raster limitations explicit. Preserve the original caption status. In numbered floats use `\centering` and `\caption` before `\label`. Check legibility, panel order and placement in the final page context. For node-and-arrow diagrams use `tikzcd`, with native TikZ for geometry that requires it. Follow [diagram-practice.md](references/diagram-practice.md) even without the companion skill. Inventory legacy environments and macros, classify ordinary matrices separately, and compare independent source and target node/edge lists.
-- Link resolvable internal references without changing visible text. Preserve external locators. Use the reviewed plan in [project-workflow.md](references/project-workflow.md) for named and bare conversions. Confirm scope, printed AUX field, object type and unique destination before approving a row. Add stable technical labels to real targets as needed. For a manually printed number without a suitable counter, use a unique explicit target and preserve the printed text. Rebuild before another plan.
+- Only for MathTranslations use its cover credits, bibliography and terminology interfaces. Follow
+  [template contract](references/mathtranslations-template.md) for `\newterm`, `\printterminology` and class-loaded biblatex. For
+  v3.3 enable `ShowCompileDate=true`. LWW/AJbook covers use a build date. Migrate only when requested, checking counters and PDF
+  anchors against the baseline.
+- For ordinary figures preserve clean vectors as cropped PDF with clipping, or redraw with TikZ/PGFPlots when necessary. Keep
+  raster limitations explicit. Preserve the original caption status. In numbered floats use `\centering` and `\caption` before
+  `\label`. Check legibility, panel order and placement in the final page context. For node-and-arrow diagrams use `tikzcd`, with
+  native TikZ for geometry that requires it. Follow [diagram-practice.md](references/diagram-practice.md) even without the
+  companion skill. Inventory legacy environments and macros, classify ordinary matrices separately, and compare independent
+  source and target node/edge lists.
+- Link resolvable internal references without changing visible text. Preserve external locators. Use the reviewed plan in
+  [project-workflow.md](references/project-workflow.md) for named and bare conversions. Confirm scope, printed AUX field, object
+  type and unique destination before approving a row. Add stable technical labels to real targets as needed. For a manually
+  printed number without a suitable counter, use a unique explicit target and preserve the printed text. Rebuild before another
+  plan.
 - During drafting map source locators to Chinese wording and intended targets, including indirect references. Reconcile both directions using the [translation coverage ledger](references/hardref-completeness.md#translation-coverage). Include inputs with no candidates. Keep conversion approvals separate.
 - For inline matrices, arrow labels, braids, homotopies and multi-panel diagrams follow [matrix and panel review](references/diagram-practice.md#matrix-and-panel-review). Record source evidence before drawing. Recheck final Chinese labels and links after reflow.
 
@@ -66,8 +112,57 @@ For custom chapter loaders, existing link macros, missing OCR blocks or stale re
 
 ## Review and deliver
 
-1. Reconcile prior coverage. For independent review isolate the reviewer from translator reasoning, inventory the source first, then inspect the frozen draft. For an existing draft use reviewers only. Use disjoint outputs, integrate serially and report self-review honestly when isolation is unavailable. Apply [independent-review.md](references/independent-review.md) and [forensic-review.md](references/forensic-review.md) to the requested depth.
-2. Keep three passes distinct. Check Chinese and terminology, then mathematical and structural correspondence in both directions, then rendered layout and navigation. Track related index entries and verify the affected terms in the final text. For full index review follow [index-review-ledger.md](references/index-review-ledger.md#final-evidence).
-3. For full review regenerate the reference inventory after edits and verify the adjudicated CSV with `--check`. Inspect actual PDF link regions, matrix clearances, signed diagonals and directed panel edges. Record any missing tools or unverifiable regions explicitly. Follow [project-workflow.md](references/project-workflow.md) for active inputs, recorder and AUX coverage, evidence freshness and handoff. Use the project's actual build, including `bash tools/build.sh full` for the unmodified bundled v3.3 starter. For compatible XeLaTeX projects use `python scripts/build_and_check.py PROJECT --verify-pdf` with the required backends. Run `python scripts/audit_latex.py PROJECT --entry main.tex --strict`, adjusting the entry and adding `--profile mathtranslations` only for that interface. Require successful steps, resolved references and citations, no missing glyphs, duplicate labels, broken destinations or new overflows. Investigate rerun warnings.
-4. Complete [review-checklist.md](references/review-checklist.md). Inspect final numbers, actual link destinations, changed pages and neighbors, cover, contents, index and last page where applicable. For ledger closure use `report --require-complete --output HANDOFF.md`. Record direct visual coverage separately from text extraction and automated checks.
+1. Reconcile prior coverage. For independent review isolate the reviewer from translator reasoning, inventory the source first,
+   then inspect the frozen draft. For an existing draft use reviewers only. Use disjoint outputs, integrate serially and report
+   self-review honestly when isolation is unavailable. Apply [independent-review.md](references/independent-review.md) and
+   [forensic-review.md](references/forensic-review.md) to the requested depth.
+2. Keep three passes distinct. Check Chinese and terminology, then mathematical and structural correspondence in both directions,
+   then rendered layout and navigation. Track related index entries and verify the affected terms in the final text. For full
+   index review follow [index-review-ledger.md](references/index-review-ledger.md#final-evidence).
+3. For full review regenerate the reference inventory after edits and verify the adjudicated CSV with `--check`. Inspect actual
+   PDF link regions, matrix clearances, signed diagonals and directed panel edges. Record any missing tools or unverifiable
+   regions explicitly. Follow [project-workflow.md](references/project-workflow.md) for active inputs, recorder and AUX coverage,
+   evidence freshness and handoff. Use the project's actual build, including `bash tools/build.sh full` for the unmodified
+   bundled v3.3 starter. For compatible XeLaTeX projects use `python scripts/build_and_check.py PROJECT --verify-pdf` with the
+   required backends. Run `python scripts/audit_latex.py PROJECT --entry main.tex --strict`, adjusting the entry and adding
+   `--profile mathtranslations` only for that interface. Require successful steps, resolved references and citations, no missing
+   glyphs, duplicate labels, broken destinations or new overflows. Investigate rerun warnings.
+4. Complete [review-checklist.md](references/review-checklist.md). Inspect final numbers, actual link destinations, changed pages
+   and neighbors, cover, contents, index and last page where applicable. For ledger closure use
+   `report --require-complete --output HANDOFF.md`. Record direct visual coverage separately from text extraction and automated
+   checks.
 5. Report the source edition, presentation authority, exact scope reviewed, repaired and verified, commands and outcomes, final PDF path, page count and hash, outstanding issues and intentional source deferrals. For partial work report only the checks performed.
+
+## Shared tools and regression checks
+
+`mathtranslation` maintains the following files. `latex-book-retypeset` ships
+identical copies for independent use. Edit the master first, synchronize the
+copies and run the suite digest check plus both test directories.
+
+- `scripts/book_project.py` resolves inputs, wrappers and recorder evidence.
+  Set input argument positions and required files in `book-audit.json`.
+  Existing `mathtranslation-audit.json` takes precedence.
+- `scripts/book_build.py` uses `scripts/box_report.py` for box locations.
+  Choose `--bib auto|biber|bibtex|none`. Auto checks the first pass's BCF and main AUX.
+  Read the final job log and `_build_report.txt` together. Logs and baselines
+  accept UTF-8 and BOM-marked UTF-16. Overfull boxes fail by default.
+  Severe vertical underfill (badness 10000) fails even with an overflow waiver.
+- `scripts/figure_page_pair_review.py` accepts repeatable `--pair SRC DST` for
+  physical page pairs at common scale. `scripts/figure_size_review.py` keeps
+  the CSV measurement mode. Use `--source ORIGINAL --book FINAL` to verify crops
+  against placements and optionally `--fls RECORDER` to reconcile current assets.
+- `scripts/source_intake.py` requires PDF evidence when OCR blocks are absent.
+  A verified blank is recorded by physical page number.
+- Shared checks live in `tests/test_source_intake.py` and `tests/test_shared_contract.py`.
+  Standalone copies of `references/project-workflow.md` and `references/source-intake.md`
+  follow the same ownership rule.
+
+The master of `references/source-diagrams.md` is in `latex-array-diagram-audit`.
+Synchronize its standalone copies in `mathtranslation` and `latex-book-retypeset`
+and check all three digests together.
+
+For terminology provenance consult `references/math_terminology_glossary_20261216.md`
+and the matching `references/math_terminology_glossary_20261216.json` data.
+Use `scripts/reference_plan.py` for reviewed link plans, `scripts/display_review.py`
+for display inventories and `scripts/analysis_review.py` for analysis-specific checks.
+Use [Windows notes](references/windows-build-notes.md) for environment troubleshooting.

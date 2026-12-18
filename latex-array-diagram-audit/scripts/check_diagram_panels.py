@@ -72,3 +72,4 @@ if __name__=='__main__':
         rows=[inspect(doc[s['page']-1],s) for s in specs]
     print(json.dumps(rows,indent=2))
     raise SystemExit(int(any(not r['ok'] for r in rows)))
+

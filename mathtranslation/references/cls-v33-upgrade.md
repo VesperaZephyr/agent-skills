@@ -1,9 +1,3 @@
----
-name: mathtranslation-cls-v33-upgrade
-description: "Use when migrating a Chinese math-book translation from the OLD mathtranslation template (v1.x, ctexart-based, single-file or thin wrapper) onto the NEW mathtranslation.cls v3.3 (ctexbook-based, kvoptions class options; the ctexbook line was introduced at v3.1 and is current at v3.3). Covers the three-layer heading remap (Section->Chapter->Subsection), continuous equation numbering on ctexbook, the shared-theorem-counter / \\@addtoreset hook traps, and the pymupdf-based regression audit that proves nothing was lost. NOTE: as of v3.2, \\makebibliography and \\printterminology already enter \\backmatter and emit unnumbered \\chapter* — the old manual \\printterminology starred-chapter override is no longer needed."
-agent_created: true
----
-
 # Migrate a translation to mathtranslation.cls v3.3
 
 ## Purpose
@@ -18,7 +12,7 @@ numbering. This skill is the safe, auditable recipe.
 ## When to use
 
 - A translation uses the old ctexart template and must move to
-  `.../mathtranslations-translation-template/mathtranslation.cls` (v3.3).
+  [the bundled class](../assets/template-v3.3/mathtranslation.cls) (v3.3).
 - The old source uses `\section` for chapters (because old `\section` rendered like a chapter).
 - Symptom that this skill is needed: after the swap, equations become `(n.m)`, theorem numbers
   restart inside chapters, or "术语索引" becomes "第 N 章".
@@ -154,7 +148,10 @@ Override the chapter command locally:
 ## Step 7 — Verify (do not trust "rc=0")
 
 1. Build with the project driver (`xelatex` ×3 + `biber`/`bibtex`; `texindy` for the index).
-   Require **errors=0, undefined=0**; treat `overfull`/`underfull` as cosmetic only.
+   Require zero errors and undefined references. With the shared driver, any Overfull
+   hbox or vbox and `Underfull \vbox (badness 10000)` fail by default. Review other
+   underfull diagnostics visually. See [log checks](build-verify.md#scan-the-log)
+   for baselines and the precise scope of the overflow waiver.
 2. **Regression-audit the PDF against the pre-swap baseline** with `pymupdf` (text, since the
    renderer cannot see images):
    - Record and compare: heading sequence; equation-label multiset; theorem/lemma/prop numbering
@@ -165,11 +162,4 @@ Override the chapter command locally:
 3. Intended visual changes (the ctexbook cls makes `\headfont` a *real* hei font, chapter label layout differs)
    are expected and must not be "fixed".
 
-## Environment notes (this Windows/WorkBuddy box)
-
-- `dirname`/`head`/`ls`/`wc`/`tail` are **broken** in the Bash tool. Use Python for all file work:
-  `C:/Users/asus/.workbuddy/binaries/python/versions/3.13.12/python.exe`.
-- TeX binaries live in `D:\texlive\2026\bin\windows\`.
-- Preserve each source file's original line endings (many are CRLF); do not let an editor flip them.
-- Deleting many temp files (`_cltest*`) can trip `SAFE_DELETE_BULK_CONFIRM_REQUIRED`; just re-issue
-  the build instead of chaining a big delete.
+Preserve existing source line endings. For Windows-specific issues see [build notes](windows-build-notes.md).

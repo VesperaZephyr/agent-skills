@@ -8,7 +8,8 @@ description: >
   rendered numbers, when a numbered display was flattened into inline text, when a
   chapter's opening section does not restart the counter, or when the original used
   roman-numeral equation tags (i)(ii)(iii) that came out as arabic.
-agent_created: true
+metadata:
+  agent_created: true
 ---
 
 # LaTeX equation-numbering audit against the original book
@@ -48,7 +49,7 @@ Then every `\newlabel` in `main.aux` gives the **rendered** number while the lab
 gives the **intended (original)** number. Run `scripts/audit_eq_numbering.py`:
 
 ```bash
-python tools/audit_eq_numbering.py [--aux main.aux]
+python scripts/audit_eq_numbering.py [--aux main.aux]
 ```
 
 - **CHECK 1** rendered ≠ name; group by section — a *constant offset over a run*
@@ -57,9 +58,9 @@ python tools/audit_eq_numbering.py [--aux main.aux]
 - **CHECK 3** duplicated integer inside a section (often a legitimate `\tag{1'}`).
 
 **The label names are a clue, never the metric.** They are frequently **sparse**, but when a
-whole section is short by one, the names still list the original set: e.g. `XIII.7` labelled
-`.1, .3, .4, …, .14` is proof that the original's **(2)** exists and we dropped it. Likewise a
-gap `{3,4,5,8,13}` means those five numbers are missing.
+section appears short by one, compare the original and the printed result. For example, `XIII.7` labelled
+`.1, .3, .4, …, .14` is evidence to check whether the original's **(2)** exists and was dropped. Likewise a
+gap `{3,4,5,8,13}` identifies five candidates to compare with the original.
 
 > **Fingerprint**: a **hard-coded literal** like `($13$)`, `($1$)`, `($4$)` in the prose is
 > nearly always a numbered display that was flattened into inline text. Grep for it.
@@ -67,11 +68,20 @@ gap `{3,4,5,8,13}` means those five numbers are missing.
 ### Also recompute the counter ourselves
 
 ```bash
-python tools/simulate_eq_numbers.py --check-aux   # must print "0 mismatches"
+python scripts/simulate_eq_numbers.py --check-aux   # require positive coverage and mismatches: 0
 ```
 
-This proves the counter model equals the real LaTeX output, so later "our number" claims
-rest on something verified rather than assumed.
+Check the actual reset policy before simulation. The default models a continuous
+integer counter in a flat list of `\input` files from `main.tex`. For the Yosida
+edition add `--profile references/yosida.json`. Adapt aliases and reset boundaries
+for other books. The simulator writes `_ours_eqseq.json` and `_ours_displays.json`
+in the project. Its `scripts/aux_labels.py` reader follows balanced AUX groups.
+Only matched labels support counter comparisons. Check unlabelled displays,
+custom numbering formats and nested includes independently.
+
+Run from the project directory, qualifying the scripts directory with the skill
+root. Set `ORIG_PDF` or supply `--pdf` for original pages. Calibrate the band
+with the probe before using example coordinates. `dump_tags.py` uses 1-based pages.
 
 ## Step 2 — ground truth from the original (pixels)
 
@@ -80,12 +90,12 @@ rest on something verified rather than assumed.
 > **But its right-margin TAG BAND is reliable** — that is what Step 3 exploits.
 
 ```bash
-python tools/find_orig_page.py "Cayley transform"        # fuzzy search of the original OCR layer
-python tools/find_page.py ours "Unitary Operators"       # same, for our PDF
-python tools/render_orig_strip.py 218 222 out.png --layout row
-python tools/render_orig_strip.py 234 239 out.png --layout col --band 335 400
-python tools/verify_sections.py [CH.SEC ...]             # section-bounded side-by-side
-python tools/dump_tags.py orig 218 222                   # raw tag list, one PDF
+python scripts/find_orig_page.py "Cayley transform"        # fuzzy search of the original OCR layer
+python scripts/find_page.py ours "Unitary Operators"       # same, for our PDF
+python scripts/render_orig_strip.py 218 222 out.png --layout row
+python scripts/render_orig_strip.py 234 239 out.png --layout col --band 335 400
+python scripts/verify_sections.py [CH.SEC ...]             # section-bounded side-by-side
+python scripts/dump_tags.py orig 218 222 --xmin 352                   # raw tag list, one PDF
 ```
 
 Read the rendered image yourself. Tags sit flush right at a fixed x — measure once with
@@ -111,15 +121,15 @@ equation tags. Three tricks make it dependable:
    the previous section's tail shares that page) without needing the heading's y.
 
 ```bash
-python tools/textlayer_eqseq.py            # whole book: per-section max + writes _textlayer_eqseq.json
-python tools/textlayer_eqseq.py VIII.5     # one section, page by page
+python scripts/textlayer_eqseq.py            # whole book: per-section max + writes _textlayer_eqseq.json
+python scripts/textlayer_eqseq.py VIII.5     # one section, page by page
 ```
 
 Then vote:
 
 ```bash
-python tools/triangulate_eqnums.py          # 4-source verdict
-python tools/triangulate_eqnums.py --strong # only CONFLICT
+python scripts/triangulate_eqnums.py          # 4-source verdict
+python scripts/triangulate_eqnums.py --strong # only CONFLICT
 ```
 
 **Source D out-performs source B on prose-line tags.** On Yosida it caught six sections

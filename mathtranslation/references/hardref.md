@@ -1,9 +1,3 @@
----
-name: mathtranslation-hardref
-description: "This skill should be used when working on Chinese math book translations (mathtranslation.cls 数译 / mathtranslations.org, OR a book class like AJbook.cls / ctexbook / gtm11.cls) and the task is to convert hard-coded references into clickable cross-references. Covers three families: (A) theorem/equation references like 定理 3.4 / 方程 (22) → \\ref / \\eqref, (B) bare printed-number references like (2.3) / 见 3.25 / cross-chapter (II, § 1) / internal page refs (p. 3) → \\ref / \\hyperlink / \\pageref, and (C) backmatter Index and List of Symbols page numbers → clickable \\hyperpage links. It captures the (non-obvious) counter models, the safe aux-derived mapping rule, the cover pageanchor trap, and the hand-typeset-item technique."
-agent_created: true
----
-
 # Convert hard-coded references to clickable cross-references (mathtranslation.cls)
 
 ## Purpose

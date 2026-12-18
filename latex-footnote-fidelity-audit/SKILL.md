@@ -5,10 +5,11 @@ description: >
   reaches the printed PDF, then fix the ones that do not. Use when a scanned classic is
   being re-typeset (chapters/*.tex built from an OCR source) and you must prove nothing
   silently vanished â€” especially when a footnote reference was written by the scanner in
-  an odd form ($^3$, {~}^2, .^4, ^{	extrm{5}}, {}^{2}, \ldots^{7}, Unicode superscripts),
+  an odd form ($^3$, {~}^2, .^4, ^{\textrm{5}}, {}^{2}, \ldots^{7}, Unicode superscripts),
   when a note body is missing, when a footnote band sits above the usual page threshold,
   or when an index entry disappeared because the \index{} mark lived inside a lost note.
-agent_created: true
+metadata:
+  agent_created: true
 ---
 
 # Footnote fidelity audit for OCR-based LaTeX re-typesetting
@@ -55,7 +56,7 @@ Accept a candidate number **only when a note with that number really exists** â€
 that single guard makes all seven rules safe.
 
 Two references defeat every generic rule and need an explicit repair table:
-`$\theta$` for note 6, `^{	ext S}` for note 9. Always read the original page
+`$\theta$` for note 6, `^{\text S}` for note 9. Always read the original page
 (ABBYY/`pdftotext -layout` text layer is a fast guide) and register them by hand.
 
 ## Three independent loss modes

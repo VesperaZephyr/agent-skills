@@ -28,10 +28,11 @@
 
 ```text
 latex-footnote-fidelity-audit/
-├── SKILL.md
-└── scripts/
-    ├── footnote_survey.py        脚注普查（引用/注文/形式）
-    └── check_footnote_text.py    逐条比对 OCR 原文与 PDF 注文
+  README.md
+  scripts/check_footnote_text.py
+  scripts/footnote_survey.py
+  SKILL.md
+  tests/test_footnote_fidelity.py
 ```
 
 ## 脚本参考

@@ -36,17 +36,21 @@ FandolFang 缺粗体回退），再查**词汇/数学保真**（算符宏 `Frob`
 
 ```text
 latex-translation-fidelity-audit/
-├── SKILL.md
-└── scripts/
-    ├── section_parity.py          与原书目录逐节对齐
-    ├── xref_bare_scan.py          裸跨章引用扫描
-    ├── aux_number_map.py          从 .aux 建"打印编号→锚点"映射
-    ├── operator_macro_scan.py     算符宏（Frob/Nm…）审计
-    ├── fraktur_audit.py           fraktur 花体字母保真
-    ├── residual_english_scan.py   残留未译英文
-    ├── math_cluster_audit.py      按节数学簇等价（尽力而为）
-    ├── show_context.py            展示问题上下文
-    └── extract_pdf_text.py        抽取 PDF 文本供比对
+  README.md
+  references/cases.md
+  references/comparison.md
+  references/structural.md
+  scripts/aux_number_map.py
+  scripts/extract_pdf_text.py
+  scripts/fraktur_audit.py
+  scripts/math_cluster_audit.py
+  scripts/operator_macro_scan.py
+  scripts/residual_english_scan.py
+  scripts/section_parity.py
+  scripts/show_context.py
+  scripts/xref_bare_scan.py
+  SKILL.md
+  tests/test_translation_fidelity.py
 ```
 
 ## 脚本参考

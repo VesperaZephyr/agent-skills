@@ -108,3 +108,5 @@ def main():
             allowed=['reviewed'] if r[3]=='file-review' else ['external','nonref','verified-link','source-ambiguity']
             if len(r)!=10 or r[8] not in allowed or not r[9].strip(): raise SystemExit(f'Unresolved row {n}')
 if __name__=='__main__': main()
+
+

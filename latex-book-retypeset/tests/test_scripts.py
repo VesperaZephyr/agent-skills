@@ -225,6 +225,7 @@ class AuditLog4PassTests(unittest.TestCase):
         self.assertTrue(all(len(v) == 0 for v in results.values()))
 
         dirty_log = (
+            "Underfull \\vbox (badness 10000) detected at line 8\n"
             "! Undefined control sequence.\n"
             "./chapters/ch01.tex:42: Undefined control sequence.\n"
             "Missing character: There is no 暅 (U+6685) in font FandolSong!\n"
@@ -295,7 +296,8 @@ class RepoIntegrityTests(unittest.TestCase):
         self.assertGreaterEqual(len(scripts), 20)
         for script in scripts:
             with self.subTest(script=script.name):
-                py_compile.compile(str(script), doraise=True)
+                with tempfile.TemporaryDirectory() as cache:
+                    py_compile.compile(str(script), cfile=str(Path(cache) / (script.stem + ".pyc")), doraise=True)
 
     def test_compare_index_ledgers_and_gen_tikz_curve_cli(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

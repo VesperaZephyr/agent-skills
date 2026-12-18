@@ -56,7 +56,7 @@ TOKEN=re.compile(rb'%[^\r\n]*|<[^>]*>|\([^()]*\)|/[^\s<>\[\]()]+|[-+]?(?:\d+\.\d
 FLOAT=re.compile(rb'[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[Ee][-+]?\d+)?')
 IDENTITY=(1,0,0,1,0,0)
 
-def rendered_forms(page):
+def rendered_forms(page, placements=None):
     """Read nested PDF form placements and report transformed dimensions."""
     objects=page.get_xobjects()
     if not objects: return {}
@@ -82,6 +82,9 @@ def rendered_forms(page):
         x0,y0,x1,y1=form_box(xref); a,b,c,d,_,_=ctm
         width=abs(a)*(x1-x0)+abs(c)*(y1-y0)
         height=abs(b)*(x1-x0)+abs(d)*(y1-y0)
+        if placements is not None:
+            box = fitz.Rect(x0,y0,x1,y1) * fitz.Matrix(*ctm) * page.transformation_matrix
+            placements.append((xref,box))
         hits.setdefault((round(x1-x0,2),round(y1-y0,2)),[]).append((width,height))
 
     def scan(stream_xrefs,parent_xref,initial,depth,active):
@@ -275,6 +278,163 @@ def build_summary(results, pages, page_flags, manifest, book, threshold, height_
         'warning': 'Signals are review candidates, not visual pass/fail judgments; flags can overlap.',
     }
 
+
+def crop_key(doc, objects, wrapper):
+    """Identify an imported PyMuPDF clip using both source stream and crop geometry."""
+    full = [x for x,name,parent,_ in objects if parent==wrapper and name=='fullpage']
+    if len(full)!=1:
+        return None
+    kind,raw = doc.xref_get_key(wrapper,'BBox')
+    box = tuple(round(float(v),3) for v in FLOAT.findall(raw.encode()))
+    if kind!='array' or len(box)!=4:
+        return None
+    return hashlib.sha256(doc.xref_stream(full[0])).hexdigest(),box
+
+
+def recorder_rows(rows, manifest, fls):
+    """Replace obsolete asset lists in the manifest's own figure directories only."""
+    from figure_page_pair_review import normalize_manifest_id
+    root=manifest.resolve().parent
+    known={(root/r['asset']).resolve():r for r in rows}
+    parents={p.parent for p in known}
+    inputs=set()
+    cwd=fls.resolve().parent
+    for line in fls.read_text(encoding='utf-8-sig').splitlines():
+        if line.startswith('PWD '):
+            cwd=Path(line[4:])
+        if line.startswith('INPUT '):
+            path=(cwd/line[6:].strip('"')).resolve()
+            if path.parent in parents and path.suffix.lower()=='.pdf':
+                inputs.add(path)
+    if not inputs:
+        raise ValueError('no recorder assets in manifest directories')
+    if any(not p.exists() or p.stat().st_mtime_ns>fls.stat().st_mtime_ns for p in inputs):
+        raise ValueError('stale recorder asset')
+    extra=sorted(inputs-set(known))
+    return ([r for r in rows if (root/r['asset']).resolve() in inputs]+
+            [dict(id=p.stem,asset=str(p.relative_to(root)) if p.is_relative_to(root) else str(p)) for p in extra],
+            dict(removed=[r['id'] for p,r in known.items() if p not in inputs],added=[p.name for p in extra]))
+
+
+def compare_placements(manifest, src, book, out, source_caps, translation_caps, fls=None):
+    from figure_page_pair_review import normalize_manifest_id
+    lookup=defaultdict(list)
+    for page in book:
+        objects=page.get_xobjects()
+        if not any(name=='fullpage' for _,name,_,_ in objects):
+            continue
+        placements=[]
+        rendered_forms(page,placements)
+        wrappers={parent for _,name,parent,_ in objects if name=='fullpage'}
+        for x,box in placements:
+            if x in wrappers:
+                key=crop_key(book,objects,x)
+                if key and not box.is_empty:
+                    lookup[key].append((page.number+1,box))
+    with manifest.open(encoding='utf-8-sig',newline='') as f:
+        rows=list(csv.DictReader(f))
+    if not rows or not {'id','asset'} <= rows[0].keys():
+        raise ValueError('nonempty id,asset manifest required')
+    changes={}
+    if fls:
+        rows,changes=recorder_rows(rows,manifest,fls)
+    results=[]
+    for row in rows:
+        label,_=normalize_manifest_id(row['id'])
+        r=dict(id=row['id'],asset=row['asset'],figure_id=label,old_page=row.get('pdf_page',''),
+               status='unresolved',review='pending')
+        results.append(r)
+        try:
+            with fitz.open(manifest.resolve().parent/row['asset']) as asset:
+                ap=asset[int(number(row.get('asset_page') or 1,'asset_page',True))-1]
+                objects=ap.get_xobjects()
+                keys=[crop_key(asset,objects,x) for x in {p for _,n,p,_ in objects if n=='fullpage'}]
+                if len(keys)!=1 or not keys[0]:
+                    raise ValueError('not a single identifiable PyMuPDF crop')
+                key=keys[0]
+                candidates=lookup.get(key,[])
+                if len(candidates)!=1:
+                    raise ValueError(f'{len(candidates)} matching placements')
+                num,box=candidates[0]
+                cap=translation_caps.get(label,[])
+                r.update(pdf_page=num,caption_pages=';'.join(str(c['page']) for c in cap),
+                         page_changed=bool(r["old_page"]) and str(num)!=str(r["old_page"]),rendered_mm=round(box.width*25.4/72,2),
+                         translated_bbox_pt=','.join(f'{v:.2f}' for v in box))
+                source=source_caps.get(label,[])
+                if len(source)!=1:
+                    raise ValueError('missing or ambiguous original caption')
+                sp=src[source[0]['page']-1]
+                if sp.rotation or book[num-1].rotation:
+                    raise ValueError('rotated page needs manual measurement')
+                clip=fitz.Rect(key[1])*sp.transformation_matrix
+                if clip.is_empty or not (sp.rect+(-.1,-.1,.1,.1)).contains(clip):
+                    raise ValueError('crop outside original page')
+                # Check the source independently: a caption can be on another page.
+                def thumb(page,rect):
+                    pix=page.get_pixmap(matrix=fitz.Matrix(1,1),clip=rect,alpha=False,
+                                        colorspace=fitz.csGRAY,annots=False)
+                    return pix
+                if abs(ap.rect.width-clip.width)>1 or abs(ap.rect.height-clip.height)>1:
+                    raise ValueError('non-unit crop transform')
+                if clip.width*clip.height>4000000:
+                    raise ValueError('large crop, check manually')
+                # Give both rasters identical pixel origins. Direct fractional page
+                # clips round outwards and can move thin axes into adjacent bins.
+                with fitz.open() as test:
+                    temp=test.new_page(width=clip.width,height=clip.height)
+                    temp.show_pdf_page(temp.rect, src, sp.number, clip=clip)
+                    a=thumb(temp,temp.rect)
+                b=thumb(ap,ap.rect)
+                # Compare coarse ink distribution with edge rounding tolerance.
+                def tiles(pix):
+                    data=pix.samples
+                    bins=[0]*256
+                    for y in range(pix.height):
+                        for x,c in enumerate(data[y*pix.width:(y+1)*pix.width]):
+                            if c<245:
+                                bins[(16*y//pix.height)*16+16*x//pix.width]+=255-c
+                    return bins
+                u,v=tiles(a),tiles(b)
+                delta=sum(abs(x-y) for x,y in zip(u,v))/max(1,sum(u)+sum(v))
+                r.update(source_page=sp.number+1,source_bbox_pt=','.join(f'{v:.2f}' for v in clip),
+                         ink_difference=round(delta,4))
+                if not sum(u) or not sum(v) or delta>.24:
+                    raise ValueError('original crop mismatch or blank')
+                scale=box.width/clip.width
+                flags=[]
+                if abs(scale-1)>.15: flags.append('larger' if scale>1 else 'smaller')
+                if abs(scale/(box.height/clip.height)-1)>.02:flags.append('aspect')
+                if not book[num-1].rect.contains(box):flags.append('outside_page')
+                if len(cap)!=1 or cap[0]['page']!=num:flags.append('caption_page')
+                layers=[]
+                for im in ap.get_image_info():
+                    if min(im['width'],im['height'])<16:continue
+                    a1,b1,c1,d1,_,_=im['transform']
+                    w,h=math.hypot(a1,b1),math.hypot(c1,d1)
+                    if w*h:
+                        layers.append(min(im['width']*72/w/scale, im['height']*72/h/(box.height/clip.height)))
+                r.update(layer_min_ppi=round(min(layers),1) if layers else '',
+                         height_scale=round(box.height/clip.height,4),
+                         status='measured',scale=round(scale,4),source_mm=round(clip.width*25.4/72,2),
+                         source_page_share=round(clip.width/sp.rect.width,4),
+                         target_page_share=round(box.width/book[num-1].rect.width,4),
+                         signals=';'.join(flags))
+        except (ValueError,RuntimeError,IndexError,OSError) as exc:
+            r['reason']=str(exc)
+    with (out/'scale.csv').open('w',newline='',encoding='utf-8-sig') as f:
+        writer=csv.DictWriter(f,fieldnames=list(dict.fromkeys(k for r in results for k in r)))
+        writer.writeheader()
+        writer.writerows(results)
+    scales=[r['scale'] for r in results if r['status']=='measured']
+    summary=dict(recorder_changes=changes,rows=len(rows),unresolved=len(rows)-len(scales),measured=len(scales),
+                 median_scale=statistics.median(scales) if scales else None,
+                 larger=sum(v>1.15 for v in scales),smaller=sum(v<.85 for v in scales),
+                 page_changes=sum(r.get('page_changed',False) for r in results),
+                 source_sha256=sha256_file(Path(src.name)),book_sha256=sha256_file(Path(book.name)),
+                 manifest_sha256=sha256_file(manifest),review='unreviewed crop boxes, not ink bounds')
+    (out/'scale.json').write_text(json.dumps(summary,indent=2),encoding='utf8')
+    return summary
+
 def main():
     p = argparse.ArgumentParser(description='Review-only size triage from an explicit CSV manifest; never edits source or decides pass/fail.')
     p.add_argument('manifest', type=Path, help='UTF-8 CSV: id,asset,width_mm; optional pdf_page,asset_page')
@@ -284,7 +444,22 @@ def main():
     p.add_argument('--height-limit-mm', type=float, help='optional image-height flag; caption height is not included')
     p.add_argument('--contact-columns', type=int, default=4, help='contact-sheet columns (default: 4)')
     p.add_argument('--contact-rows', type=int, default=4, help='contact-sheet rows (default: 4)')
+    p.add_argument('--fls', type=Path, help='with --source reconcile PDF assets in manifest directories against this recorder')
+    p.add_argument('--source', type=Path, help='compare original crops with current compiled placements, ignoring obsolete CSV pages')
     a=p.parse_args()
+    if a.fls and not a.source: p.error('--fls requires --source')
+    if a.source:
+        if not a.book: p.error('--source requires --book')
+        if a.out.exists() and any(a.out.iterdir()): p.error('choose an empty output directory')
+        a.out.mkdir(parents=True, exist_ok=True)
+        sys.path.insert(0,str(Path(__file__).resolve().parent))
+        from figure_page_pair_review import scan_captions, SOURCE_CAPTION, TRANSLATION_CAPTION
+        with fitz.open(a.source) as src, fitz.open(a.book) as book:
+            report = compare_placements(a.manifest, src, book, a.out,
+                scan_captions(src, SOURCE_CAPTION, 'source'),
+                scan_captions(book, TRANSLATION_CAPTION, 'translation'),a.fls)
+        print(json.dumps(report))
+        return int(report['unresolved'] > 0)
     if not math.isfinite(a.label_threshold_pt) or a.label_threshold_pt <= 0: p.error('label threshold must be positive')
     if a.height_limit_mm is not None and (not math.isfinite(a.height_limit_mm) or a.height_limit_mm <= 0): p.error('height limit must be positive')
     if a.contact_columns <= 0 or a.contact_rows <= 0: p.error('contact-sheet rows and columns must be positive integers')

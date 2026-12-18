@@ -1,7 +1,13 @@
 ---
 name: latex-display-layout-audit
-description: Audit display-math layout in a re-typeset LaTeX math book against the ORIGINAL book PDF, then repair anomalies — over-wrapped formulas, "fake alignment" blocks (align misused for hanging indent), display envs nested in display envs, and spaced hyphens inside \text{} — WITHOUT changing any equation number. Use when a user shows a badly laid-out formula page and says "compare with the original" / "原书对比" / "奇奇怪怪的排版".
-agent_created: true
+description: >-
+  Audit display-math layout in a re-typeset LaTeX math book against the ORIGINAL book PDF, then repair
+  anomalies — over-wrapped formulas, "fake alignment" blocks (align misused for hanging indent), display
+  envs nested in display envs, and spaced hyphens inside \text{} — WITHOUT changing any equation number.
+  Use when a user shows a badly laid-out formula page and says "compare with the original" / "原书对比" /
+  "奇奇怪怪的排版".
+metadata:
+  agent_created: true
 ---
 
 # Display-Math Layout Audit (Against Original PDF)
@@ -18,8 +24,20 @@ Audit and repair display-math layout anomalies in re-typeset or translated LaTeX
 
 ## Core Principles
 
-1. **Always check the original PDF page first**: locate the page via phrase search on the text layer (if present), compute `folio_offset = hit_page_1based - printed_folio`, and render high-DPI crops (`pymupdf.Matrix(4, 4)` or higher) for visual ground truth. OCR text-layer bounding boxes can fragment lines — use them to locate, never as layout truth. If the active model lacks vision, fall back to geometric measurements (line count, `(x0+x1)/2` centers vs. textblock center, font names) and explicitly disclose that visual confirmation was not performed.
+1. **Always check the original PDF page first**: locate the page via phrase search on the text layer (if present), compute
+   `folio_offset = hit_page_1based - printed_folio`, and render high-DPI crops (`pymupdf.Matrix(4, 4)` or higher) for visual
+   ground truth. OCR text-layer bounding boxes can fragment lines — use them to locate, never as layout truth. If the active
+   model lacks vision, fall back to geometric measurements (line count, `(x0+x1)/2` centers vs. textblock center, font names) and
+   explicitly disclose that visual confirmation was not performed.
 2. **Measure layout truth**: check (a) line count, (b) centered vs. aligned geometry (comparing each line's `(x0+x1)/2` against the body-block center), and (c) exact glyph family (e.g., `\Re` Fraktur vs. italic `Re` — never mass-change a book-wide notation choice without evidence and user approval).
+
+## Cross-template review
+
+Treat consecutive blocks as candidates. Compare the original first and retain independent objects and numbered displays when
+appropriate. Check main relation and explanation columns separately, including detached vertical labels. When mathtranslation is
+installed, follow its [recorder-based ledger](../mathtranslation/references/latex-quality.md#display-review-ledger) for all
+templates. Otherwise record the same source lines, original and final pages, layout, columns, visual decisions and justified
+exceptions manually.
 
 ## Workflow
 
@@ -35,7 +53,10 @@ Audit and repair display-math layout anomalies in re-typeset or translated LaTeX
 4. **Batch-fix OCR spaced hyphens inside `\text{...}`**: first verify the closed hyphenated spelling against the original PDF, then run `python scripts/fix_hyphen_spacing.py <chapters_dir>` (dry-run by default; pass `--apply` to write with automatic backup and preserved LF/CRLF line endings).
 5. **Compile and verify**:
    - Run the project's actual compiler (`xelatex` / `pdflatex` × 2–3 passes, avoiding `latexmk` Perl encoding failures on Chinese Windows).
-   - Check the final log for **0 errors** (both `^!` and `-file-line-error` `file.tex:line:`), **0 `may have changed` / rerun warnings**, and verify that **`.aux` `\newlabel` count and rendered equation numbers are 100% unchanged** (use `../latex-book-retypeset/scripts/audit_log_4pass.py --audit-only` and `audit_label_numbers.py` cross-platform rather than relying solely on POSIX `grep`).
+   - Check the final log for **0 errors** (both `^!` and `-file-line-error` `file.tex:line:`), **0 `may have changed` / rerun
+     warnings**, and verify that **`.aux` `\newlabel` count and rendered equation numbers are 100% unchanged** (use
+     `../latex-book-retypeset/scripts/audit_log_4pass.py --audit-only` and `audit_label_numbers.py` cross-platform rather than
+     relying solely on POSIX `grep`).
    - If total page count changes, check whether any hard-coded index page numbers require recalibration.
 6. **Produce before/after vs. original comparison image**: stack the original crop and repaired crop at matched width, labeled with folio numbers, and visually confirm the result.
 

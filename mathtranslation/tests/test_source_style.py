@@ -12,6 +12,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class SourceStyleTests(unittest.TestCase):
+    def test_numbered_bookmarks(self):
+        for path in ("assets/source-style/sourcebook.cls", "assets/template-v3.3/mathtranslation.cls",
+                     "assets/mathtranslations-translation-template.tex"):
+            self.assertIn("bookmarksnumbered=true", (ROOT / path).read_text("utf8"))
+
     def test_route(self):
         for name in ("SKILL.md", "references/workflow.md", "references/review-checklist.md"):
             self.assertIn("source-style.md", (ROOT / name).read_text("utf8"))

@@ -22,7 +22,7 @@ python MT/build_and_check.py . --entry main.tex --verify-pdf
 python RT/audit_log_4pass.py main.tex --verify-pdf
 ~~~
 
-按工程选一条。XeLaTeX 启用 recorder，按 bcf 运行 Biber，索引选择 --index makeindex 或 --index texindy。翻译默认 texindy，重排默认 none，发现 idx 而未选择后端时会报错。沿用项目自有构建系统时，用相应构建流程并独立核查产物。--audit-only 仅核日志，不覆盖构建报告。
+按工程选一条。XeLaTeX 启用 recorder，首遍后按本轮 BCF 或主 AUX 的 `\bibdata` 自动选择 Biber 或 BibTeX，可用 `--bib auto|biber|bibtex|none` 指定，`--no-biber` 等同 `--bib none`，索引选择 --index makeindex 或 --index texindy。翻译默认 texindy，重排默认 none，发现 idx 而未选择后端时会报错。沿用项目自有构建系统时，用相应构建流程并独立核查产物。--audit-only 仅核日志，不覆盖构建报告。
 
 检查子进程、末遍日志及 PDF 更新、正页数、文件头尾、日志错误、缺字、引用、重复目标、重跑警告和水平/垂直溢出。报告 _build_report.txt 记录 SHA-256。--verify-pdf 另查 PDF 可解析性、实际页数和可枚举内部链接的目标页范围。零链接、目标存在或页码一致均不能证明链接完整、语义正确或排版合格。对照链接原文、目标锚点及落点图像复核。
 

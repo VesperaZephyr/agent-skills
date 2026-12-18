@@ -8,6 +8,21 @@ from pathlib import Path
 import pymupdf
 
 
+def raster_layers(page,clip):
+    layers=[]
+    for obj in page.get_image_info():
+        r=pymupdf.Rect(obj['bbox'])
+        if min(obj['width'],obj['height'])<2 or not r.intersects(clip):
+            continue
+        a,b,c,d,_,_=obj['transform']
+        w,h=math.hypot(a,b),math.hypot(c,d)
+        if w*h:
+            layers.append(dict(pixels=[obj['width'],obj['height']],
+                               native_ppi=[round(obj['width']*72/w,1),round(obj['height']*72/h,1)],
+                               crosses_clip=not clip.contains(r)))
+    return layers
+
+
 def capture(source, page_number, output, bbox=None, dpi=180, overwrite=False):
     source, output = Path(source).resolve(), Path(output).resolve()
     if not math.isfinite(dpi) or not 36 <= dpi <= 600:
@@ -56,7 +71,11 @@ def capture(source, page_number, output, bbox=None, dpi=180, overwrite=False):
             with pymupdf.open() as asset:
                 target = asset.new_page(width=clip.width, height=clip.height)
                 if page.get_contents():
-                    target.show_pdf_page(target.rect, normalized, 0, clip=clip)
+                    # Keep a single identifiable source clip on standard pages.
+                    if not rotation and original_page.cropbox==original_page.mediabox and original_page.rect==original_page.mediabox:
+                        target.show_pdf_page(target.rect,original,page_number-1,clip=clip)
+                    else:
+                        target.show_pdf_page(target.rect, normalized, 0, clip=clip)
                 pix = target.get_pixmap(dpi=dpi, alpha=False)
                 with source.open('rb') as stream:
                     digest = hashlib.sha256()
@@ -72,6 +91,10 @@ def capture(source, page_number, output, bbox=None, dpi=180, overwrite=False):
                     'coordinate_system': 'visible-page-top-left-points',
                     'visible_page_bounds_pt': list(bounds),
                     'bbox_pt': values, 'dpi': dpi,
+                    'natural_size_mm': [round(v*25.4/72,3) for v in (clip.width,clip.height)],
+                    'page_width_share': round(clip.width/bounds.width,5),
+                    'raster_layers': raster_layers(page,clip),
+                    'size_basis': 'physical crop including margins, not ink bounds or preview DPI',
                     'preview_size_px': [pix.width, pix.height],
                     'outputs': {k: str(v) for k, v in paths.items()},
                     'status': 'exported_unreviewed',

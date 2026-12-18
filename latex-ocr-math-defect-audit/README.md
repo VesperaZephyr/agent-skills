@@ -29,12 +29,13 @@
 
 ```text
 latex-ocr-math-defect-audit/
-├── SKILL.md
-└── scripts/
-    ├── mathaudit.py     全文数学缺陷扫描
-    ├── fnaudit.py       脚注数学缺陷审计
-    ├── fndump.py        导出脚注数学供核对
-    └── fnshow.py        展示单条脚注上下文
+  README.md
+  scripts/fnaudit.py
+  scripts/fndump.py
+  scripts/fnshow.py
+  scripts/mathaudit.py
+  SKILL.md
+  tests/test_ocr_math_defect.py
 ```
 
 ## 脚本参考

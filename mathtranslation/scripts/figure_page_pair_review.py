@@ -98,6 +98,15 @@ def scan_captions(doc, pattern: str, label: str):
         for block in page.get_text('blocks'):
             block_text = block[4].strip()
             match = rx.match(block_text)
+            if not match and pattern==TRANSLATION_CAPTION:
+                # Space-separated captions only when a distinct bold label starts the block.
+                probe=re.match(r'^图\s*((?:\d+|[A-Z])\.\d+[a-z]?)(?=\s)',block_text)
+                if probe:
+                    spans=page.get_text('dict',clip=fitz.Rect(block[:4])+(-1,-1,1,1),flags=0)['blocks']
+                    first=next((s for b in spans for line in b.get('lines',[]) for s in line['spans']
+                                if s['text'].strip().startswith('图') and abs(s['bbox'][0]-block[0])<4),None)
+                    if first and (first['flags'] & 16 or re.search('SimHei|Bold|Heavy',first['font'],re.I)):
+                        match=probe
             if not match:
                 continue
             figure_id = match.group('label') if 'label' in rx.groupindex else match.group(1)
@@ -126,8 +135,10 @@ def build_mapping(source_caps, translation_caps, placement_manifest=None):
             status = 'translation_caption_missing'
         elif placement_manifest is not None and not placement_items:
             status = 'placement_missing'
-        elif len(source_pages) > 1 or len(translated_pages) > 1:
+        elif len(source)>1 or len(translated)>1:
             status = 'multiple_caption_pages'
+        elif placement_pages and not set(translated_pages).issubset(placement_pages):
+            status = 'caption_placement_disagree'
         else:
             status = 'matched'
         used_translation_pages = placement_pages if placement_manifest is not None else translated_pages
@@ -143,6 +154,38 @@ def build_mapping(source_caps, translation_caps, placement_manifest=None):
             'translation_captions': translated,
         })
     return rows
+
+
+def page_geometry(page):
+    """Evidence only: wide text lines can include equations and long captions."""
+    import statistics
+    lines=[]
+    for block in page.get_text('dict',flags=0)['blocks']:
+        for line in block.get('lines',[]):
+            rect=fitz.Rect(line['bbox'])*page.rotation_matrix
+            if rect.width < page.rect.width*.48 or not line['spans']:
+                continue
+            if sum(len(s['text'].strip()) for s in line['spans'])<18:
+                continue
+            lines.append(rect)
+    result={'paper_mm':[round(v*25.4/72,2) for v in (page.rect.width,page.rect.height)],
+            'wide_text_lines':len(lines),'wide_text_top_mm':None,'wide_text_width_mm':None,
+            'wide_text_bottom_mm':None}
+    if lines:
+        result.update(wide_text_top_mm=round(min(r.y0 for r in lines)*25.4/72,2),
+                      wide_text_bottom_mm=round(max(r.y1 for r in lines)*25.4/72,2),
+                      wide_text_width_mm=round(statistics.median(r.width for r in lines)*25.4/72,2))
+    return result
+
+
+def physical_boxes(left, right, source, translated):
+    """Preserve size differences across trim sizes by sharing one points-to-pixels factor."""
+    factor=min(left.width/source.width,left.height/source.height,
+               right.width/translated.width,right.height/translated.height)
+    def fit(cell,page):
+        x=cell.x0+(cell.width-page.width*factor)/2
+        return fitz.Rect(x,cell.y0,x+page.width*factor,cell.y0+page.height*factor)
+    return fit(left,source),fit(right,translated)
 
 
 def draw_pair_sheets(rows, source_doc, translation_doc, out: Path, columns: int, rows_per_sheet: int):
@@ -176,6 +219,8 @@ def draw_pair_sheets(rows, source_doc, translation_doc, out: Path, columns: int,
             translation_box = fitz.Rect(x + 16 + half_w, y + 32, x + cell_w - 6, y + cell_h - 8)
             sheet.insert_text((source_box.x0 + 2, y + 27), f'EN p.{source_page}', fontsize=7, color=(0.22, 0.22, 0.22))
             sheet.insert_text((translation_box.x0 + 2, y + 27), f'ZH p.{translation_page}', fontsize=7, color=(0.22, 0.22, 0.22))
+            source_box,translation_box=physical_boxes(source_box,translation_box,
+                source_doc[source_page-1].rect,translation_doc[translation_page-1].rect)
             sheet.show_pdf_page(source_box, source_doc, source_page - 1, keep_proportion=True)
             sheet.show_pdf_page(translation_box, translation_doc, translation_page - 1, keep_proportion=True)
 
@@ -201,6 +246,8 @@ def main():
                         help='optional CSV with id,pdf_page columns for actual translated figure placement pages; missing IDs are reported, never silently replaced by caption pages')
     parser.add_argument('--columns', type=int, default=2, help='page-pair columns per sheet (default: 2)')
     parser.add_argument('--rows', type=int, default=2, help='page-pair rows per sheet (default: 2)')
+    parser.add_argument('--pair', nargs=2, type=int, action='append', metavar=('SRC','DST'),
+                        help='render only selected physical page pairs at shared scale, including non-figure pages')
     args = parser.parse_args()
     if args.columns < 1 or args.rows < 1:
         parser.error('--columns and --rows must be positive integers')
@@ -220,7 +267,7 @@ def main():
     try:
         source_caps = scan_captions(source_doc, args.source_caption_regex, 'source')
         translation_caps = scan_captions(translation_doc, args.translation_caption_regex, 'translation')
-        if not source_caps and not translation_caps:
+        if not args.pair and not source_caps and not translation_caps:
             raise ValueError('caption patterns found no figures in either PDF; supply patterns for the book')
         placement_manifest = (scan_placement_manifest(args.translation_placement_manifest)
                               if args.translation_placement_manifest else None)
@@ -230,8 +277,22 @@ def main():
             if invalid_pages:
                 raise ValueError(f'placement manifest pages exceed translation PDF page count ({translation_page_count}): {invalid_pages}')
         mapping = build_mapping(source_caps, translation_caps, placement_manifest)
+        preview=mapping
+        if args.pair:
+            preview=[]
+            for sp,tp in args.pair:
+                if not (1<=sp<=len(source_doc) and 1<=tp<=len(translation_doc)):
+                    raise ValueError('selected physical page outside document')
+                preview.append(dict(source_pages=[sp],used_translation_pages=[tp],figure_id='manual'))
         pairs, pair_labels, sheet_names = draw_pair_sheets(
-            mapping, source_doc, translation_doc, out, args.columns, args.rows)
+            preview, source_doc, translation_doc, out, args.columns, args.rows)
+        evidence=[]
+        for sp,tp in pairs:
+            evidence.append(dict(source_page=sp,translation_page=tp,
+                                 source=page_geometry(source_doc[sp-1]),
+                                 translation=page_geometry(translation_doc[tp-1]),
+                                 status='visual_review_pending'))
+        (out/'page-geometry.json').write_text(json.dumps(evidence,indent=2),encoding='utf8')
     finally:
         source_doc.close()
         translation_doc.close()
@@ -249,6 +310,7 @@ def main():
 
     status_counts = Counter(item['status'] for item in mapping)
     summary = {
+        'selected_pairs': args.pair, 'shared_physical_scale': True,
         'source_pdf': args.source_pdf.name,
         'source_sha256': sha256_file(args.source_pdf),
         'source_pages': source_page_count,

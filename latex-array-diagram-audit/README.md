@@ -30,15 +30,31 @@
 
 ```text
 latex-array-diagram-audit/
-├── SKILL.md
-├── references/
-│   ├── no-vision-verification.md     无视觉能力时的核查流程
-│   ├── review-workflow.md            审图与修复流程
-│   ├── layout-review.md              版面核对
-│   ├── continuous-review.md          连续审阅
-│   └── reusable-tools.md             工具使用与证据边界
-├── scripts/                          盘点、冻结、修复、回归和碰撞检测工具
-└── tests/                            审图工具测试
+  README.md
+  references/continuous-review.md
+  references/curved-panels.md
+  references/layout-review.md
+  references/no-vision-verification.md
+  references/reusable-tools.md
+  references/review-workflow.md
+  references/source-diagrams.md
+  scripts/apply_exact_repairs.py
+  scripts/check_diagram_panels.py
+  scripts/check_label_collisions.py
+  scripts/check_matrix_fences.py
+  scripts/check_matrix_shapes.py
+  scripts/compare_pdf_pages.py
+  scripts/count_diagrams_by_section.py
+  scripts/freeze_review_pdf.py
+  scripts/generate_clipped_lattice.py
+  scripts/inventory_diagrams.py
+  scripts/scan_diagram_defect_families.py
+  SKILL.md
+  tests/test_diagram_panels.py
+  tests/test_iversen_matrices.py
+  tests/test_iversen_panels.py
+  tests/test_matrix_fences.py
+  tests/test_review_tools.py
 ```
 
 ## 安装与调用
@@ -56,3 +72,7 @@ latex-array-diagram-audit/
 
 编译成功、候选数相等都不等于图正确；几何量测与源图比对才算证据。无法看图时，
 必须把"结构性核查 / 几何核查 / 直接视觉核查"分开报告，未核实项明确标注未验证。
+
+图稿来源说明 `references/source-diagrams.md` 由 latex-array-diagram-audit 维护，三处副本同步校验。
+
+Iversen 版次回归另需原版及修订版文件，命令与定位基线见 [图板与矩阵](references/curved-panels.md)。

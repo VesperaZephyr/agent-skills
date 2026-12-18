@@ -25,4 +25,8 @@ Run check_label_collisions.py on affected pages. REAL means a bounding-box candi
 
 ## Regression
 
-Run `python scripts/test_iversen_panels.py BEFORE.zip AFTER.pdf AFTER_CH11.tex` with the 357-page retypesets. The backup contains chapters/ch11.tex and the old named PDF. The old upper cap lacks D to B and lower lacks B to C. Each corrected cap has four directed rim edges and four spokes. The braid changes from two strands to four. Synthetic arcs test actual contact and chord false alarms. These counts are case-specific. Inspect the homotopy on physical page 347 and cone diagram on 349 separately.
+Run `python tests/test_iversen_panels.py BEFORE.zip AFTER.pdf AFTER_CH11.tex` with the 357-page retypesets. The backup contains chapters/ch11.tex and the old named PDF. The old upper cap lacks D to B and lower lacks B to C. Each corrected cap has four directed rim edges and four spokes. The braid changes from two strands to four. Synthetic arcs test actual contact and chord false alarms. These counts are case-specific. Inspect the homotopy on physical page 347 and cone diagram on 349 separately.
+
+## Matrix baseline
+
+- Regression: python tests/test_iversen_matrices.py BOOK_ROOT on Iversen's 357-page baseline. PDF pages 32, 38 and 39 cover Cyl contact and matrix collisions. ch01 lines 1047 and 1390 are respectively a printed anomaly and a transcription error. Page 38 requires distinct 4 by 2 matrices despite equal dimensions. Page 349 requires a separate endpoint review. Never reuse these page numbers after repagination.

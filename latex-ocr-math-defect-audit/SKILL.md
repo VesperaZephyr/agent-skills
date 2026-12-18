@@ -9,7 +9,8 @@ description: >
   set-builder notation, a differential sits outside math, or a whole word is typeset in
   math; or when you must decide whether the OCR dump or the printed page is the
   authority (spoiler: the page image).
-agent_created: true
+metadata:
+  agent_created: true
 ---
 
 # OCR-inherited math defect audit for a re-typeset LaTeX book
@@ -115,13 +116,16 @@ which ~2 are real; the rest are legitimate words (`shell`, `band`, `pt`, `act`).
 Not every breakage is OCR. Splitting a long `aligned` row across source lines left a
 `{{}` group unclosed, producing a genuine `Missing } inserted.` — but only visible
 under `-file-line-error` as `ch04.tex:665:`, **not** as `! `. See the sibling skill
-`mathtranslation-build-verify` (§ Scan the log) for that trap. Check brace balance
+[build verification](../mathtranslation/references/build-verify.md#scan-the-log) (§ Scan the log) for that trap. Check brace balance
 **per alignment row** (split on unescaped `\\`, then count `{}` with `\{`/`\}` removed)
 rather than per source line — that is what localises it to one row.
 
 ## Method
 
-For ambiguous marks, render the physical source page and a high-DPI crop directly from the PDF. Record what the scan prints, what the current text says, and any mathematical basis for correcting a printed error. Re-render from the delivered PDF after recompiling. See the shared [page evidence procedure](../latex-book-retypeset/references/page-evidence-review.md) and [capture tool](../latex-book-retypeset/scripts/render_page_evidence.py).
+For ambiguous marks, render the physical source page and a high-DPI crop directly from the PDF. Record what the scan prints, what
+the current text says, and any mathematical basis for correcting a printed error. Re-render from the delivered PDF after
+recompiling. See the shared [page evidence procedure](../latex-book-retypeset/references/page-evidence-review.md) and
+[capture tool](../latex-book-retypeset/scripts/render_page_evidence.py).
 
 1. **Locate the reader's complaint by page.** Dump the PDF text
    (`pdftotext main.pdf /tmp/mt.txt`), split on `\f`, and search for the phrases

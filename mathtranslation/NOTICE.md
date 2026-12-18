@@ -1,6 +1,7 @@
 # Attribution
 
-This independent Codex skill was derived from the public workflow described in:
+The mathtranslation skill is part of a suite for translating and retypesetting
+mathematics. Its workflow draws on the public guide:
 
 - MathTranslations, "Guide / 数学翻译指南"
 - <https://mathtranslations.org/guide/>
@@ -32,3 +33,26 @@ template.
 
 MathTranslations and its website are not affiliated with or responsible for
 this repository.
+
+## Book starter and glossary
+
+`assets/template-v3.3/` contains a MathTranslations (数译) book starter.
+The bundled `mathtranslation.cls` identifies itself as version 3.3 dated
+2026-11-04. The directory includes the example project, bibliography, graphics
+and build script. The archive hashes and permission statement above document
+the earlier single-file template and logo only.
+
+The Markdown and JSON files named `math_terminology_glossary_20261216` in
+`references/` are a dated Math Translations English–Chinese glossary snapshot.
+The Markdown preface credits `math-translations-terms-full_upgraded_20261216.md`
+and documents deduplication, sense disambiguation and additional Chinese
+textbook references. The 3,062 senses retain their IDs and source fields in
+the structured data. Consult the original publications for quoted passages.
+The project decisions and exceptions are separate from this snapshot.
+
+## Shared maintenance
+
+The shared build, project, figure and source-intake utilities are maintained in
+mathtranslation. The latex-book-retypeset package carries standalone copies.
+The diagram source guide is maintained in latex-array-diagram-audit. These
+maintenance assignments do not change the template attribution above.

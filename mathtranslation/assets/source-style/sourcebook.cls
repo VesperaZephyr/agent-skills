@@ -8,7 +8,7 @@
 \geometry{paperwidth=158mm,paperheight=230mm,inner=22mm,outer=18mm,
   top=27mm,bottom=25mm,headheight=14pt,headsep=7mm,footskip=12mm}
 \RequirePackage{amsmath,amssymb,amsthm,fancyhdr,emptypage}
-\RequirePackage[unicode,hidelinks]{hyperref}
+\RequirePackage[unicode,bookmarksnumbered=true,hidelinks]{hyperref}
 \ctexset{
   chapter={name={第,章},number=\arabic{chapter},format=\raggedright\huge\bfseries,
            beforeskip=12mm,afterskip=13mm},

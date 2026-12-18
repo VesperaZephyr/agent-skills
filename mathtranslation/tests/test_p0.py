@@ -32,6 +32,7 @@ class BuildTests(unittest.TestCase):
                 tool = Path(args[0]).stem
                 if tool == "xelatex":
                     passes += 1
+                    Path("main.bcf").write_text(f"pass {passes}", encoding="utf8")
                     log.write_text("Output written on main.pdf (1 page)." if output
                                    else "No pages of output.", encoding="utf8")
                     os.utime(log, (passes, passes))

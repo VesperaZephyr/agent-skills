@@ -30,15 +30,22 @@
 
 ```text
 latex-eq-numbering-audit/
-├── SKILL.md
-└── scripts/
-    ├── audit_eq_numbering.py     Step 1：精确的内部一致性检查
-    ├── textlayer_eqseq.py        Step 3：采收原书右缘标签带
-    ├── triangulate_eqnums.py     四源投票（消费 _orig_struct.json）
-    ├── probe_eq_tags.py          量测 PDF 右缘标签带（几何 + 间隙特征）
-    ├── render_orig_strip.py      渲染原书标签带/整页供目检
-    ├── find_orig_page.py         定位原书对应页
-    └── verify_sections.py        节结构与编号重启核对
+  README.md
+  references/yosida.json
+  scripts/audit_eq_numbering.py
+  scripts/aux_labels.py
+  scripts/dump_tags.py
+  scripts/find_orig_page.py
+  scripts/find_page.py
+  scripts/probe_eq_tags.py
+  scripts/render_orig_strip.py
+  scripts/simulate_eq_numbers.py
+  scripts/textlayer_eqseq.py
+  scripts/triangulate_eqnums.py
+  scripts/verify_sections.py
+  SKILL.md
+  tests/test_eq_numbering.py
+  tests/test_equation_tools.py
 ```
 
 ## 脚本参考
@@ -52,6 +59,9 @@ latex-eq-numbering-audit/
 | `render_orig_strip.py` | 渲染原书标签带 / 整页 |
 | `find_orig_page.py` | 定位原书对应页 |
 | `verify_sections.py` | 节结构与重启点核对 |
+| `simulate_eq_numbers.py`、`aux_labels.py` | 从 main.tex 的直接输入重建公式计数，与 AUX 的印刷编号比较。按项目设置 `--profile`，输出两份 JSON。 |
+| `find_page.py` | 通过 orig 或 ours 选择 PDF，支持 `--pdf`。|
+| `dump_tags.py` | 按从 1 起算的物理页区间列出右缘标签，须提供实测 `--xmin`。|
 
 ## 安装与调用
 

@@ -1,0 +1,14 @@
+{
+  "aliases": {
+    "yoschapter": "chapter",
+    "yoschapterstar": "chapterstar",
+    "yossection": "section",
+    "yosparagraphtag": "paragraphtag",
+    "yoslines": "lines"
+  },
+  "reset": [
+    "chapterstar",
+    "chapter",
+    "section"
+  ]
+}

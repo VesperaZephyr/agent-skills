@@ -28,10 +28,11 @@
 
 ```text
 latex-display-layout-audit/
-├── SKILL.md
-└── scripts/
-    ├── scan_layout_oddities.py    扫嵌套显示环境 / 全 notag 编号环境
-    └── fix_hyphen_spacing.py      关闭 \text{} 内空格连字符（自动备份、保留 CRLF）
+  README.md
+  scripts/fix_hyphen_spacing.py
+  scripts/scan_layout_oddities.py
+  SKILL.md
+  tests/test_display_layout.py
 ```
 
 ## 脚本参考

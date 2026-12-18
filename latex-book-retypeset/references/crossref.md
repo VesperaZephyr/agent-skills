@@ -15,7 +15,7 @@
 2. 独立于候选逐段复读，按章节作用域追查 previous lemma、the following lemma、above、this claim、并列续号、证明步骤与跨页指代。核查数学模式、宏参数和被屏蔽区域。不能按最近距离自动链接。原书疑误保持印文，列明页码、可能目标和冲突证据。新发现的漏引要补入修订记录和回归样例。
 3. CSV 按命中片段列出，存在重叠及误报。仅填 decision 和 evidence。每个 file-review 行填 reviewed，并写审阅起止、独立复读发现和证据位置。候选允许 external、nonref、verified-link、source-ambiguity，分别写外部出处、排除理由、实测目标或原书疑误依据。未解决的普通漏引不得豁免。修复后另存新清单，保留旧清单及修复前后映射，重新核对变化。不要批量填充结论。
 4. --check 校验输入指纹、行集合及必填字段，不能验证判定真伪。终审另核最终 PDF 点击区域、目标附近印文、跨行和分项、目录与页锚；比对去链接后的正文、页数与版面。报告未决项和覆盖限制。缺文件、未复读、证据过期或未裁决时不得宣告完整。
-5. 更新规则后运行 python scripts/test_xref_coverage.py，可追加 --katz 和 --toroidal 两个书根目录参数。真实回归以指定版本行号和变更表为准，逐处移除链接后检查命中区间与目标文字相交；不衡量全书准确率。旧脚本只作补充，显式给出文件范围，不依赖 chapters 默认值。
+5. 更新规则后运行 python tests/test_xref_coverage.py，可追加 --katz 和 --toroidal 两个书根目录参数。真实回归以指定版本行号和变更表为准，逐处移除链接后检查命中区间与目标文字相交；不衡量全书准确率。旧脚本只作补充，显式给出文件范围，不依赖 chapters 默认值。
 
 实战来源：Conway GTM 96 全书（436 页）。最终：1828 label 全局 0 重复、\ref/\eqref 1492 处、
 PDF 内部跳转 1606 个、4 遍编译 0 错。坑位 A–E 见 `pitfalls.md` §8。
@@ -184,3 +184,5 @@ audit_label_numbers.py 首跑 16 处错位，逐簇回原书渲染页裁决，�
 本来就对（勿盲目改名）；少步情形须补建缺的 label（stmt:XI.3.4）。
 
 修复后复跑：926 compared, 0 mismatches；链接 1120 不变；357 页 0/0/0。
+
+Iversen 原版章文件的定位回归：`python tests/test_iversen_xref.py BOOK_ROOT`。仅适用于未修订的对应版本。

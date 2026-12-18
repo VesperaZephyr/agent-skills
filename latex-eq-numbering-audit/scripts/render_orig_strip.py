@@ -19,16 +19,14 @@ import sys
 def load_font():
     from PIL import ImageFont
 
-    for p in (
-        r"C:\Windows\Fonts\arialbd.ttf",
-        r"C:\Windows\Fonts\arial.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-    ):
-        if os.path.isfile(p):
-            try:
-                return ImageFont.truetype(p, 22)
-            except Exception:
-                pass
+    fonts = ["DejaVuSans-Bold.ttf", "arialbd.ttf", "arial.ttf"]
+    if os.environ.get("WINDIR"):
+        fonts.extend(os.path.join(os.environ["WINDIR"], "Fonts", n) for n in fonts[1:])
+    for font in fonts:
+        try:
+            return ImageFont.truetype(font, 22)
+        except OSError:
+            continue
     return ImageFont.load_default()
 
 

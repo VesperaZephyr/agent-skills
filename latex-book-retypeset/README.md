@@ -32,47 +32,56 @@
 
 ```text
 latex-book-retypeset/
-├── SKILL.md                           英文技能主文件（含快速路由表与全套红线）
-├── README.md                          中文说明
-├── references/
-│   ├── discipline.md                  文档类/计数器速查、页码映射、文献区参数
-│   ├── pitfalls.md                    西文书坑位总表
-│   ├── cjk-retypeset.md               中文书（xeCJK）专项
-│   ├── chapcode-retypeset.md          分章页码专著专项（Serre 类）
-│   ├── samuel-style-retypeset.md      单卷裸编号专著专项（Samuel 类）
-│   ├── math-font-retypeset.md         OCR 数学字体与行内/行间字形专项
-│   ├── handwritten-notes-retypeset.md 手写扫描稿细读与双向校勘
-│   ├── narrow-ams-retypeset.md        窄版心与左置编号 AMS 排版案例
-│   ├── recalled-exams.md              中文回忆版试卷合集专项
-│   ├── crossref.md                    交叉引用七轮 + 习题重建 + 裸编号书链接化
-│   ├── content-audit.md               逐句审阅流程与 Conway 两册复盘
-│   ├── page-evidence-review.md        原页高清取证与最终 PDF 修订复核
-│   ├── evidence-comparison.md         原书—重排对照材料（无文字层配对与裁切）
-│   ├── parallel-retypeset.md          有界并行、来源映射台账与页级 OCR 底稿
-│   └── verification.md                构建命令、正文三项终检与验收清单
-├── scripts/
-│   ├── audit_log_4pass.py             多遍 XeLaTeX（按需 Biber/索引）与全面日志审计
-│   ├── audit_label_numbers.py         label 编号尾段 ↔ aux 渲染号一致性核对（支持 --roman-as-is）
-│   ├── audit_internal_links.py        \ref/\eqref/\pageref/\autoref/\cref/\hyperref 全量核验
-│   ├── audit_bare_xrefs.py            屏蔽已链接文本后的裸引用枚举
-│   ├── audit_text_refs.py             硬编码关键词引用扫描（只读清单）
-│   ├── audit_display_paragraphs.py    行间公式前后空行与 \item 衔接候选扫描
-│   ├── audit_math_fonts.py            单字母正体包装扫描 + 允许清单 + --strict 回归
-│   ├── unify_punct_halfwidth.py       全角→半角标点与 TeX 引号统一（保护注释/verbatim/单 BOM）
-│   ├── rebuild_exercise_labels.py     习题 label 安全重建（默认 dry-run）
-│   ├── verify_cjk_book.py             中文书全书终检（?? / 书签 / 回填落点 / 文献 / 缺字）
-│   ├── dump_page_heads.py             分章页码书页眉/页码 + 目录 page.* 超链接终检
-│   ├── check_link_color.py            PDF Link 矩形像素采样，断言链接颜色
-│   ├── gen_tikz_curve.py              参数/笛卡尔/极坐标曲线 → plot[smooth] coordinates
-│   ├── render_page_evidence.py        物理页整页图、高清局部图与 SHA-256 取证清单导出
-│   ├── pair_page_by_text.py           扫描件无文字层单调 OCR 文本对页配对
-│   ├── make_compare_crops.py          原书—重排归一化对照裁切与墨迹行带坐标
-│   ├── figure_page_pair_review.py     按图号生成原书/重排稿整页配对表（与 mathtranslation 同步）
-│   ├── figure_size_review.py          测量最终 PDF 插图尺寸并生成可读性复核候选（与 mathtranslation 同步）
-│   ├── sample_math_glyphs.py          成品 PDF 行内/行间字形裁样与拼图台账
-│   └── compare_index_ledgers.py       原书 vs 成品三列 TSV 索引台账对账
-└── tests/
-    └── test_scripts.py                核心审计与规范化脚本单元测试套件
+  README.md
+  references/chapcode-retypeset.md
+  references/cjk-retypeset.md
+  references/content-audit.md
+  references/crossref.md
+  references/discipline.md
+  references/evidence-comparison.md
+  references/handwritten-notes-retypeset.md
+  references/math-font-retypeset.md
+  references/narrow-ams-retypeset.md
+  references/page-evidence-review.md
+  references/parallel-retypeset.md
+  references/pitfalls.md
+  references/project-workflow.md
+  references/recalled-exams.md
+  references/samuel-style-retypeset.md
+  references/source-diagrams.md
+  references/source-intake.md
+  references/verification.md
+  scripts/audit_bare_xrefs.py
+  scripts/audit_display_paragraphs.py
+  scripts/audit_internal_links.py
+  scripts/audit_label_numbers.py
+  scripts/audit_log_4pass.py
+  scripts/audit_math_fonts.py
+  scripts/audit_text_refs.py
+  scripts/audit_xref_coverage.py
+  scripts/book_build.py
+  scripts/book_project.py
+  scripts/box_report.py
+  scripts/check_link_color.py
+  scripts/compare_index_ledgers.py
+  scripts/dump_page_heads.py
+  scripts/figure_page_pair_review.py
+  scripts/figure_size_review.py
+  scripts/gen_tikz_curve.py
+  scripts/make_compare_crops.py
+  scripts/pair_page_by_text.py
+  scripts/rebuild_exercise_labels.py
+  scripts/render_page_evidence.py
+  scripts/sample_math_glyphs.py
+  scripts/source_intake.py
+  scripts/unify_punct_halfwidth.py
+  scripts/verify_cjk_book.py
+  SKILL.md
+  tests/test_iversen_xref.py
+  tests/test_scripts.py
+  tests/test_shared_contract.py
+  tests/test_source_intake.py
+  tests/test_xref_coverage.py
 ```
 
 ## 脚本参考
@@ -109,3 +118,11 @@ python -m unittest discover -s latex-book-retypeset/tests -v
 ## 边界
 
 纯翻译使用 mathtranslation。翻译兼重排时，可按原书设计样式并结合两套技能验收。重排要求「忠于原书、不改内容」；任何疑似原书错误的修正都必须单独记录并经确认。
+
+## 共享工具维护
+
+以 mathtranslation 的构建、项目读取、图页配对、图幅测量、原书接收和盒子定位脚本为主本，另在 latex-book-retypeset 保留独立运行副本。对应清单见 [技能入口](SKILL.md)。修改后共同运行两个技能的单元测试和套件 SHA-256 检查。图页配对可追加 `--pair SRC DST`，图幅复核用 `--source ORIGINAL --book FINAL`，可选 `--fls RECORDER`。文献后端可用 `--bib auto|biber|bibtex|none` 选择。末轮日志及基线支持 UTF-8 或带 BOM 的 UTF-16。核对退出码和 `_build_report.txt`。编译日志中 badness 10000 的竖直欠满会阻止通过。
+
+图稿来源说明 `references/source-diagrams.md` 由 latex-array-diagram-audit 维护，三处副本同步校验。
+
+真实书稿回归参数见 [交叉引用](references/crossref.md)。

@@ -45,7 +45,7 @@ class EqNumberingTests(unittest.TestCase):
         for script in sorted(SCRIPTS.glob("*.py")):
             with self.subTest(script=script.name):
                 txt = script.read_text(encoding="utf-8")
-                self.assertNotIn("F:\\", txt)
+                self.assertNotRegex(txt, r"(?i)(?<!\w)[a-z]:[\\/](?!/)")
                 self.assertNotIn("吉田耕作", txt)
                 res = subprocess.run(
                     [sys.executable, str(script), "--help"],

@@ -45,6 +45,8 @@ def aux_tree(path):
 
 def audit_options(root):
     path = Path(root) / "mathtranslation-audit.json"
+    if not path.exists():
+        path = Path(root) / "book-audit.json"
     opts = json.loads(path.read_text("utf-8-sig")) if path.exists() else {}
     for field in ("inputs", "links"):
         for name, idx in opts.get(field, {}).items():
@@ -132,7 +134,13 @@ def project(entry, fls=None):
                     continue
             events.append((p, pos, begin))
             pos = end
-            for name in (value.split(",") if kind in suffix else [value]):
+            # Preserve literal comma filenames and the legacy input-list convention.
+            literal = Path(value)
+            if not literal.suffix:
+                literal = literal.with_suffix(".tex") if literal.name else literal
+            split_list = kind in suffix or ("," in value and not any(
+                (folder / literal).is_file() for folder in (root, p.parent)))
+            for name in (value.split(",") if split_list else [value]):
                 name = name.strip().strip('"')
                 if not name or "\\" in name or "#" in name:
                     if kind not in suffix:
