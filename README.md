@@ -52,6 +52,13 @@ Claude Code 或任何支持该加载机制的 Agent 都能直接用。
 `exam-passing` 是本仓库唯一不面向「文档本身」、而面向「课程内容」的技能。它同样不含任何
 具体课程的教材与题库：教材 OCR、作业、真题、课件都由当前项目提供。
 
+### 五、技能管理（Agent 无关）
+
+| 技能 | 做什么 | 典型触发 |
+|---|---|---|
+| **[`skill-creator`](skill-creator/README.md)** | **Agent 无关**的技能创建、维护与工程校验：初始化骨架（`agents/openai.yaml` 改为可选）、`--strict` 静态检查（断链/EOL/YAML 控制字符/本机路径/资源对账）与多技能套件漂移审计 | 「新建一个技能」「校验这个技能」「查一下多技能漂移」 |
+| **[`skill-installer`](skill-installer/README.md)** | **Agent 无关**的 GitHub 技能安装与生命周期管理：支持列出远端技能、固定 commit 安装、`.skill-source.json` 溯源、`check` / `update` / `rollback` 及安装后自检；默认目录按 `$SKILLS_HOME` → `$CODEX_HOME/skills` → `~/.agents/skills` 解析 | 「从 GitHub 安装技能」「检查技能更新」「回滚技能」 |
+
 ## 如何选择技能
 
 - 重排原书选择 `latex-book-retypeset`；中文翻译或综合审校选择 `mathtranslation`。
@@ -79,7 +86,9 @@ agent-skills/
 ├── pdf-image-text-extractor/        图片 / PDF 文字提取
 ├── pdf-scanned-ocr-bookmark/        扫描件 OCR + 书签
 ├── math-pdf-bookmark/               数学 PDF 批量精确书签
-└── exam-passing/                    课程备考
+├── exam-passing/                    课程备考
+├── skill-creator/                   Agent 无关技能创建与严格审计
+└── skill-installer/                 Agent 无关技能安装与生命周期管理
 ```
 
 ## 快速开始
@@ -141,6 +150,8 @@ git sparse-checkout set math-lecture-notes
 |---|---|---|
 | `mathtranslation/` | MIT | 用户维护的 v3.3 类文件随技能分发；logo 授权及来源见该目录 `NOTICE.md` |
 | `math-lecture-notes/` | MIT | 以技能目录中的 `LICENSE` 为准 |
+| `skill-creator/` | Apache-2.0 | 衍生自 OpenAI `skill-creator`，原文许可与修改说明见 `license.txt` 及 `NOTICE.md` |
+| `skill-installer/` | Apache-2.0 | 衍生自 OpenAI `skill-installer`，原文许可与修改说明见 `LICENSE.txt` 及 `NOTICE.md` |
 | `pdf/` | Proprietary | 第三方技能声明引用的 `LICENSE.txt` 未随包提供；使用或再分发前应核实条款 |
 
 引用、改编上述两个目录的内容时，请遵循其自身条款。
