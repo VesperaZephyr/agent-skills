@@ -94,6 +94,40 @@ final pages for punctuation spacing and line breaks. If text extraction omits
 the relevant glyphs, inspect the rendered pages directly. Corrections to
 generated text belong in the project's template or generator.
 
+## Display review ledger
+
+Run the ordinary audit for every template. Enable the MathTranslations profile
+only for its own template. Compile with the project's recorder enabled and use
+paths from the project root. Replace SCRIPTS with this skill's scripts directory.
+
+~~~sh
+python SCRIPTS/audit_latex.py . --strict --entry main.tex --fls main.fls
+python SCRIPTS/display_review.py main.tex --fls main.fls --pdf main.pdf layout.tsv
+python SCRIPTS/display_review.py main.tex --fls main.fls --pdf main.pdf layout.tsv --check
+~~~
+
+The second command creates a new TSV and refuses to overwrite existing work.
+The third is for sign-off after review. Keep the first five columns unchanged.
+Record original page, final physical PDF page, layout, principal relation and
+annotation columns (use n/a when absent). Mark visual checked only after comparing
+both pages. Set status verified or exception with a specific reason for each
+exception. Rebuild after edits, refresh the ledger under a new name, reconcile
+old decisions and recheck page shifts, anchors, index and labels. A changed PDF
+hash or changed group invalidates prior sign-off. The check verifies records,
+not visual evidence. Strict warnings remain visible even for documented exceptions.
+
+Adjacent blocks are one candidate with a boundary count. Do not merge unrelated
+objects or renumber displays. Check relation-leading displays, missing alignment
+tabs, false indentation columns and detached parallel labels against the source.
+For Milne 27.6 compare all four main equals signs and the starts of all four
+reasons separately. Ignore equals signs inside sums. Preserve vertical
+correspondences and check their endpoints. Separately inventory similar glyphs
+with distinct meaning, such as ordinary and canonical isomorphisms.
+
+The scanner covers literal bracket, equation, align, gather, multline and
+gtmeq-style displays within each file. Manually supplement macro-generated,
+cross-file, nested and custom displays. Do not infer completeness from zero hits.
+
 <a id="display-alignment"></a>
 
 ## Display Alignment And Acceptance
@@ -373,3 +407,18 @@ Compilation proves syntactic and toolchain consistency. It does not prove that
 the translation or mathematics is correct, and a clean build can still ship
 wrong displayed numbers — verify the rendered numbering (定理 X.Y, 定义 X.M.K,
 图 X.Y) by extracting text from the PDF.
+
+<a id="width-probe"></a>
+## 用 TeX 实测冗余断行
+
+仅在可信项目副本运行。以下命令在副本根目录执行，SCRIPTS 指技能脚本目录。探针会使用原导言区，须按项目替换引擎。工作目录保留字体、类和宏文件。
+
+~~~sh
+python SCRIPTS/probe_display_widths.py main.tex --fls main.fls --out probe.tex
+xelatex -no-pdf -halt-on-error -interaction=nonstopmode probe.tex
+python SCRIPTS/probe_display_widths.py main.tex --fls main.fls --log probe.log --out widths.csv
+~~~
+
+脚本只建议合行，不改正文。按主关系划分步骤，区分顶层换行与 substack 内的换行。比较最长左列加候选右列和当地可用宽度。0.96 是筛查阈值。显式比例 parbox 可估算；列表、分栏、盒内嵌套、局部字号、标签和自定义环境须另查实际宽度。跳过多列、带编号和复杂嵌套时不能据此宣称无问题。宏或字体变化后重新生成探针和日志。
+
+先看原版。将属于同一个乘积的因子、同一求和项及其上下限连在一起。不要让一串 qquad 代替结构，也不要横向缩放或缩小字号来通过检测。若整行过长，保留原书的主分界，另测每个分段。换行处核对二元运算符间距、左右括号、外微分的符号、下标和注释。逐组比较实际 PDF，检查盒宽、页边、行号和分页。Fortney 原书 PDF 106–107 页的洗牌推导有四个逻辑行；122 页的长求和需要在第二个求和项前保留断行。

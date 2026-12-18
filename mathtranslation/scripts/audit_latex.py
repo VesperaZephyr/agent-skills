@@ -10,6 +10,8 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from analysis_review import analysis_notes
+from display_review import scan as scan_displays
 from book_project import active, project, audit_options
 from audit_bare_references import mask_tex, group_end
 
@@ -48,6 +50,7 @@ HARDCODED_REFERENCE_RE = re.compile(
     r"\s*[~ ]*(?:第\s*)?\(?(?:[A-Z]\.)?\d+(?:\.\d+){0,3}\)?"
 )
 LOG_PATTERNS = (
+    ("warning", re.compile(r"^(?:Underfull \\vbox \(badness 10000\)|Overfull \\vbox|Missing character:)")),
     ("error", re.compile(r"^! (?:LaTeX|Package|Class)? ?Error", re.IGNORECASE)),
     ("error", re.compile(r"Undefined control sequence", re.IGNORECASE)),
     ("error", re.compile(r"Emergency stop", re.IGNORECASE)),
@@ -56,7 +59,7 @@ LOG_PATTERNS = (
     ("warning", re.compile(r"Citation .+ undefined", re.IGNORECASE)),
     ("warning", re.compile(r"multiply defined", re.IGNORECASE)),
     ("warning", re.compile(r"Rerun to get cross-references right", re.IGNORECASE)),
-    ("warning", re.compile(r"Overfull \\\\hbox", re.IGNORECASE)),
+    ("warning", re.compile(r"^Overfull \\hbox", re.IGNORECASE)),
 )
 NEWTERM_RE = re.compile(
     r"\\newterm\s*\{([^{}]+)\}\s*\{([^{}]+)\}\s*\{([^{}]+)\}"
@@ -68,7 +71,6 @@ COMMAND_DEFINITION_RE = re.compile(
 )
 FULLWIDTH_PUNCTUATION_RE = re.compile("[，。．、；：！？（）［］【】「」『』]")
 CURLY_QUOTE_RE = re.compile("[“”‘’]")
-CONSECUTIVE_DISPLAY_MATH_RE = re.compile(r"\\\]\s*\\\[")
 MANUAL_NUMBERING_LINE_RE = re.compile(r"^\s*\d+[.、)]\s+\S")
 PROSE_CALQUE_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (
@@ -232,6 +234,8 @@ def parse_args() -> argparse.Namespace:
         choices=("mathtranslations",),
         help="Apply checks for a named translation template profile",
     )
+    parser.add_argument("--source-lang", choices=["ja"], help="Review Japanese terminology candidates")
+    parser.add_argument("--analysis-layout", action="store_true", help="Review display paragraphs and alignment chains")
     parser.add_argument("--entry", help="entry relative to project root")
     parser.add_argument("--fls", help="explicit recorder path for --entry")
     return parser.parse_args()
@@ -348,13 +352,6 @@ def audit_mathtranslations_profile(
                     )
             else:
                 manual_numbering_run = 0
-
-        for match in CONSECUTIVE_DISPLAY_MATH_RE.finditer(active):
-            warnings.append(
-                f"{display}:{line_number(active, match.start())}: consecutive "
-                "display-math blocks; use a single align/aligned/align* "
-                "environment instead"
-            )
 
     raw_text = "\n".join(raw_parts)
     active_text = "\n".join(active_parts)
@@ -521,7 +518,7 @@ def audit_mathtranslations_profile(
 
 
 def audit(
-    root: Path, profile: str | None = None, entry=None, fls=None
+    root: Path, profile: str | None = None, entry=None, fls=None, analysis_layout=False, source_lang=None
 ) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     warnings: list[str] = []
@@ -576,6 +573,14 @@ def audit(
         text = read_text(tex_file)
         active_text = active(text) if entry else strip_comments(text)
         display = tex_file.relative_to(project_root)
+        if analysis_layout or source_lang:
+            for number, note in analysis_notes(active(text), source_lang=="ja"):
+                if analysis_layout or note.startswith("check Japanese"):
+                    warnings.append(f"{display}:{number}: {note}")
+        for first, last, flags, _ in scan_displays(text):
+            if flags:
+                warnings.append(f"{display}:{first}-{last}: {', '.join(flags)}. "
+                                "Review source and PDF before regrouping. Preserve tags and labels.")
 
         for pattern, prefix in generated:
             for hit in pattern.finditer(active_text):
@@ -638,6 +643,13 @@ def audit(
             )
 
         for match in HARDCODED_REFERENCE_RE.finditer(mask_tex(active_text, links)):
+            # Masked \ref{...}(3) leaves a parenthesized part, not a bare theorem number.
+            if re.search(r"\\(?:ref|autoref|cref|Cref)\*?\s*\{[^{}]+\}\s*\(\d+\)$",
+                         active_text[match.start():match.end()]):
+                continue
+            if (re.fullmatch(r"定义\s*\d+",match[0])
+                    and re.match(r"\s*[-‐‑–]\s*形式",match.string[match.end():])):
+                continue
             warnings.append(
                 f"{display}:{line_number(active_text, match.start())}: possible "
                 f"hard-coded reference {match.group(0)!r}"
@@ -709,7 +721,7 @@ def audit(
 
 def main() -> int:
     args = parse_args()
-    errors, warnings = audit(args.path.resolve(), profile=args.profile, entry=args.entry, fls=args.fls)
+    errors, warnings = audit(args.path.resolve(), profile=args.profile, entry=args.entry, fls=args.fls, analysis_layout=args.analysis_layout, source_lang=args.source_lang)
 
     for message in errors:
         print(f"ERROR: {message}")

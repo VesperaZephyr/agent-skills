@@ -6,8 +6,10 @@ from pathlib import Path
 import re
 import subprocess
 from book_project import digest
+from analysis_review import box_report
 
 LOG_CHECKS = (
+    ("Severe underfull vbox", r"(?m)^Underfull \\vbox \(badness 10000\).*$"),
     ("Errors (^!)", r"(?m)^! .*$"),
     ("Errors (file:line)", r"(?m)^[^\r\n]+\.tex:\d+:.*$"),
     ("Missing characters", r"(?m)^Missing character:.*$"),
@@ -159,6 +161,8 @@ def run(argv, translation):
         lines.append(f"Overfull differences against {args.baseline_log} ({digest(args.baseline_log)})")
     if args.allow_overfull:
         lines.append("Overfull waiver active")
+    lines.extend(box_report(data))
+    lines.append("Underfull vbox total: %d" % data.count(r"Underfull \vbox"))
     for title, matches in results.items():
         lines.append(f"{title}: {len(matches)}")
         lines.extend(matches[:20])

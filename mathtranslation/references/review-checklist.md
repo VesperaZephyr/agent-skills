@@ -176,3 +176,8 @@ Record:
 - any intentional departure from the source.
 - coverage ledger totals, finding dispositions, and which final-PDF destination
   checks were actually performed; distinguish reviewed, repaired and validated.
+
+## Multiline sign-off
+
+- [ ] Reconcile the [display ledger](latex-quality.md#display-review-ledger) with compiled inputs and manually covered displays. No unresolved groups remain. Record justified exceptions, source and final PDF checks, and build results separately.
+- [ ] Check notation distinctions against the original independently of alignment.
