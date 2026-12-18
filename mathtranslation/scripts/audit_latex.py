@@ -10,7 +10,8 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from book_project import active, project
+from book_project import active, project, audit_options
+from audit_bare_references import mask_tex, group_end
 
 EXCLUDED_DIRS = {
     ".git",
@@ -43,8 +44,8 @@ COMMAND_PATTERNS = {
 BIB_ENTRY_RE = re.compile(r"@\w+\s*\{\s*([^,\s]+)\s*,", re.IGNORECASE)
 TODO_RE = re.compile(r"\b(?:TODO|FIXME|XXX)\b|待译|待确认|待校", re.IGNORECASE)
 HARDCODED_REFERENCE_RE = re.compile(
-    r"(?:定理|引理|命题|推论|定义|公式|方程|式|图|表|章节?|附录)"
-    r"\s*[~ ]*(?:第\s*)?\(?\d+(?:\.\d+){0,3}\)?"
+    r"(?:定理|引理|命题|推论|定义|例|公式|方程|式|图|表|章节?|附录)"
+    r"\s*[~ ]*(?:第\s*)?\(?(?:[A-Z]\.)?\d+(?:\.\d+){0,3}\)?"
 )
 LOG_PATTERNS = (
     ("error", re.compile(r"^! (?:LaTeX|Package|Class)? ?Error", re.IGNORECASE)),
@@ -529,6 +530,7 @@ def audit(
         return [f"Path does not exist: {root}"], warnings
 
     project_root = root if root.is_dir() else root.parent
+    links = audit_options(project_root).get("links", {}) if entry else {}
     if fls and not entry:
         return ["--fls requires --entry"], []
     if entry:
@@ -550,10 +552,60 @@ def audit(
     bibliography_keys: set[str] = set()
     bibliography_files: set[Path] = ({p for p in inputs if p.suffix == ".bib"} if entry else set(collect_files(project_root, ".bib")))
 
+    # Discover labels only in definitions that use a literal prefix + one parameter.
+    declarations = {}
+    for path in (inputs if entry else tex_files):
+        if path.suffix not in {".tex",".ltx",".cls",".sty"}:
+            continue
+        code = active(read_text(path))
+        for decl in re.finditer(r"\\(?:newcommand|providecommand|DeclareRobustCommand|newenvironment)\*?\s*\{(\\?[A-Za-z@]+)\}\s*\[([1-9])\]\s*\{",code):
+            try:
+                body = code[decl.end():group_end(code,decl.end()-1)-1]
+            except ValueError:
+                continue
+            matches = re.findall(r"\\label\s*\{([A-Za-z0-9:_-]*)#([1-9])\}",body)
+            if len(matches)==1 and int(matches[0][1])<=int(decl[2]):
+                declarations[decl[1]] = matches[0]
+    generated=[]
+    for name,(prefix,index) in declarations.items():
+        token=name if name.startswith("\\") else r"\begin{"+name+"}"
+        pattern=re.escape(token)+r"(?:\s*\{[^{}]*\})"*(int(index)-1)+r"\s*\{([^{}]+)\}"
+        generated.append((re.compile(pattern),prefix))
+
     for tex_file in tex_files:
         text = read_text(tex_file)
         active_text = active(text) if entry else strip_comments(text)
         display = tex_file.relative_to(project_root)
+
+        for pattern, prefix in generated:
+            for hit in pattern.finditer(active_text):
+                if "#" not in hit[1]:
+                    location = f"{display}:{line_number(active_text, hit.start())}"
+                    label_locations.setdefault(prefix + hit[1].strip(), []).append(location)
+        for macro, arity in {"sourceref": 2, **links}.items():
+            for hit in re.finditer(r"\\" + re.escape(macro) + r"\s*\{([^{}]+)\}", active_text):
+                key = hit[1].strip()
+                if "#" in key:
+                    continue
+                location = f"{display}:{line_number(active_text, hit.start())}"
+                reference_locations.setdefault(key, []).append(location)
+                if macro != "sourceref" or arity != 2:
+                    continue
+                shown = re.match(r"\s*\{",active_text[hit.end():])
+                if not shown:
+                    continue
+                a = hit.end()+shown.end()-1
+                visible = re.sub(r"[\s~]", "", active_text[a+1:group_end(active_text,a)-1])
+                role = key.partition(":")[0]
+                tag = re.fullmatch(r"(公式|式|例|定理|命题|引理|推论|定义|图|表)?[（(]?([A-Z\d]+(?:\.\d+)+)[）)]?",visible)
+                if tag and role in ("stmt","eq","fig","tab"):
+                    expected = {"公式":"eq","式":"eq","图":"fig","表":"tab"}.get(tag[1],"stmt")
+                    if tag[1] and role != expected:
+                        errors.append(f"{location}: object type mismatch: {visible} -> {key}")
+                    if re.fullmatch(r"[A-Z\d]+(?:\.\d+)+",key.partition(":")[2]) and key.partition(":")[2]!=tag[2]:
+                        warnings.append(f"{location}: check printed number: {visible} -> {key}")
+                if role=="srcp" and re.search(r"答案见\s*$",active_text[max(0,hit.start()-12):hit.start()]):
+                    warnings.append(f"{location}: check answer paragraph, not just page start: {key}")
 
         for name, pattern in COMMAND_PATTERNS.items():
             for match in pattern.finditer(active_text):
@@ -585,17 +637,11 @@ def audit(
                 f"{match.group(0)!r}"
             )
 
-        for match in HARDCODED_REFERENCE_RE.finditer(active_text):
-            line_start = active_text.rfind("\n", 0, match.start()) + 1
-            line_end = active_text.find("\n", match.end())
-            if line_end == -1:
-                line_end = len(active_text)
-            line = active_text[line_start:line_end]
-            if "\\ref{" not in line and "\\eqref{" not in line:
-                warnings.append(
-                    f"{display}:{line_number(active_text, match.start())}: possible "
-                    f"hard-coded reference {match.group(0)!r}"
-                )
+        for match in HARDCODED_REFERENCE_RE.finditer(mask_tex(active_text, links)):
+            warnings.append(
+                f"{display}:{line_number(active_text, match.start())}: possible "
+                f"hard-coded reference {match.group(0)!r}"
+            )
 
         for pattern, advice in PROSE_CALQUE_PATTERNS:
             for match in pattern.finditer(active_text):

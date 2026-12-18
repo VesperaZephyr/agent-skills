@@ -59,3 +59,19 @@ actual link annotation/destination; do not infer correctness from AUX text or
 matching page counts alone. When colored links are required, inspect the
 rendered annotation color separately from its destination: color shows the
 link's presence, not that it points to the intended heading or object.
+
+## Translation coverage
+
+**翻译时**按原书页和段落建立“原文称引 → 译文措辞 → 对象与分项”对照。检查省译、把编号意译为“上一定理”、法语 renvoi、正文及公式中的说明、图注、脚注、译注和并列省略项。原文没有对应目标的译注另记。原书有误时保留印文和证据。不要按中文出现顺序猜目标。
+
+**复审时**从实际编译入口生成清单。以下命令在技能目录执行，替换项目路径。使用 recorder 时两次都附 `--fls PROJECT/main.fls`，核对它属于这次构建。
+
+```sh
+python scripts/audit_translation_xrefs.py PROJECT/main.tex --out review-v1.csv
+python scripts/audit_translation_xrefs.py PROJECT/main.tex --check review-v1.csv
+```
+
+- 两条命令之间只填写 decision、evidence。每个 file-review 行填 reviewed，写复读范围、原书对照页和证据位置。没有命中的文件也独立通读。对照正文和原书双向查漏，尤其注意源文被整段漏译的情形。
+- 候选可重叠。逐项判断 external（外部出处）、nonref（数学变量或编号定义等）、verified-link（已有链接及实际落点）、source-ambiguity（原书疑误及冲突证据）。真实漏链须先修复。按 project-workflow.md 原有审批计划转换，保留显示文字，重编译并另存新版本，记录旧行到新目标的对应关系。禁止批量填结论。清单不授权改稿。
+- 复核 `II.2.2.i`、`II 6.11`、分项、第一项已链接的并列项及同号异章目标。译文换行或分栏后核对每个点击区域、目的页附近印文与实际分项。分离原书页码、译本印刷页和 PDF 物理页。重新检查分页受影响的目录、书签、索引及相邻图。
+- `--check` 检查输入与脚本指纹、行序、判定和非空证据，不能鉴定证据真伪。另记最终 PDF 哈希。条件分支、自定义宏、重复输入、文献定位和函数记号仍需人工排查。无法解析的输入须补录范围和限制，不能据此宣布全书通过。原 JSON 接口保留。

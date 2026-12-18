@@ -47,12 +47,30 @@ def unpack(v):
     return str(v or '')
 
 
-def load_ocr(path, n):
+def load_ocr(path, n, doc=None, verified=None):
     raw = read(path)
     if isinstance(raw, dict) and isinstance(raw.get('pages'), list):
         pages = sorted(raw['pages'], key=lambda p: p['page_idx'])
         if [p['page_idx'] for p in pages] != list(range(n)):
             raise ValueError(f'{path}: missing, duplicate or shifted page_idx')
+        for i, record in enumerate(pages):
+            where = f'{path}: physical page {i+1} (page_idx={i})'
+            if 'blocks' not in record:
+                if doc is None:
+                    raise ValueError(f'{where}: missing blocks; original PDF required')
+                page = doc[i]
+                if (page.get_text().strip() or page.get_image_info() or page.get_drawings()
+                        or page.first_annot or page.first_widget or page.get_links()
+                        or page.cropbox != page.mediabox):
+                    raise ValueError(f'{where}: missing blocks; cannot certify blank PDF page')
+                pix = page.get_pixmap(dpi=144, alpha=False)
+                if pix.samples.count(255) != pix.stride * pix.height:
+                    raise ValueError(f'{where}: missing blocks; nonwhite PDF page')
+                record['blocks'] = []
+                if verified is not None:
+                    verified.append(i+1)
+            if not isinstance(record['blocks'], list):
+                raise ValueError(f'{where}: blocks must be a list')
         return 'mineru', [p['blocks'] for p in pages]
     if isinstance(raw, list) and raw and all(isinstance(p, dict) and 'prunedResult' in p for p in raw):
         if len(raw) != n:
@@ -116,13 +134,14 @@ def build(pdf, ocr, out):
         n = len(doc)
         sources = {}
         files = {'pdf': pdf}
+        verified = []
         for path in ocr:
-            name, pages = load_ocr(path, n)
+            name, pages = load_ocr(path, n, doc, verified)
             if name in sources:
                 raise ValueError('Use one export per engine, not two views of the same OCR')
             sources[name] = pages
             files[name] = path
-        manifest = dict(pages=n, toc=doc.get_toc(), script=digest(Path(__file__)),
+        manifest = dict(verified_blank_pages=verified, pages=n, toc=doc.get_toc(), script=digest(Path(__file__)),
                         inputs={k:dict(path=str(v.resolve()), sha256=digest(v)) for k,v in files.items()})
         out.mkdir(parents=True, exist_ok=False)
         with (out/'inventory.csv').open('w', encoding='utf-8-sig', newline='') as f, \

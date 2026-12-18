@@ -75,6 +75,8 @@ def main():
         writer.writeheader()
         writer.writerows(findings)
     counts = Counter(row["status"] for row in findings)
+    if not findings:
+        parser.error("zero index locators or annotations: verify ledger and PDF pages")
     print(dict(counts))
     return int(any(status != "match" for status in counts))
 

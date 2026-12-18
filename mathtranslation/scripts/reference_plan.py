@@ -9,7 +9,7 @@ import tempfile
 import uuid
 
 from audit_bare_references import mask_tex, group_end
-from book_project import active, project, aux_tree, digest
+from book_project import audit_options, active, project, aux_tree, digest
 
 TYPES = dict(定理="theorem", 定义="definition", 引理="lemma", 推论="corollary",
              命题="proposition", 注="remark", 例="example", 问题="problem",
@@ -44,7 +44,7 @@ def plan(entry, fls, bare, config, aux_path=None):
             continue
         raw[p] = p.read_bytes().decode("utf8")
         clean[p] = active(raw[p])
-        text = mask_tex(clean[p])
+        text = mask_tex(clean[p], audit_options(root).get("links", {}))
         masked[p] = MATH.sub(lambda m: re.sub(r"[^\r\n]", " ", m[0]), text)
     chapter, stack, refs = 0, [], []
     targets = defaultdict(list)
@@ -93,7 +93,8 @@ def plan(entry, fls, bare, config, aux_path=None):
         rows.append(dict(file=name, line=raw[p].count("\n", 0, i)+1, offset=i, prefix=prefix,
                          scope=scope, kind=kind or "bare", number=num, label=label,
                          candidates=list(map(list, candidates)), context=raw[p][max(0,i-40):j+40], approved=False))
-    inputs = paths + auxfiles + ([config] if config else []) + ([Path(fls)] if fls else [])
+    profile = root / "mathtranslation-audit.json"
+    inputs = paths + ([profile] if profile.exists() else []) + auxfiles + ([config] if config else []) + ([Path(fls)] if fls else [])
     return dict(entry=str(entry), mode=mode, bare=bare, hashes={str(p.resolve()):digest(p) for p in inputs}, rows=rows)
 
 

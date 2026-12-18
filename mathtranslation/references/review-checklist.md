@@ -67,7 +67,7 @@ This checklist alone is not evidence that the passes occurred.
   complete and in the correct order.
 - [ ] Source and translation exercise identifiers and special marks match;
       second-printing additions are checked explicitly.
-- [ ] Every arrow-and-node mathematical diagram is rebuilt with `tikzcd`;
+- [ ] Arrow diagrams use `tikzcd` or native TikZ for complex geometry;
   nodes, labels, directions, arrow styles, and commutativity match the source.
 - [ ] The diagram inventory covers every actually compiled source, including
   legacy `array/aligned/matrix/CD/xymatrix`, custom macros, footnotes and appendices;
@@ -95,6 +95,8 @@ This checklist alone is not evidence that the passes occurred.
 - [ ] Numbered equation drift prevented: only formulas explicitly tagged with numbers in the original book use numbering environments; unnumbered displays use an unnumbered environment; alphabetical suffix equations (e.g. 1.19a) use sub-tags without incrementing base counters.
 - [ ] Proof boundaries are sound: auxiliary proofs inside a main theorem proof do NOT nest `\begin{proof} ... \end{proof}`, but use `\noindent\textbf{引理~\ref{lem:...} 的证明.} ... $\blacksquare$` (or the project's Chinese inline-proof heading).
 - [ ] High-DPI micro-glyph verification performed: complex conjugation overbars (`\bar{}` vs `\overline{}`), accents, prime symbols, and fine subscripts checked via $\ge 800$ DPI crops with ascender headroom.
+- [ ] [Reference coverage](hardref-completeness.md#translation-coverage) includes source-to-Chinese comparison, indirect mentions, parallel items, zero-hit files, fresh evidence and final PDF target checks.
+- [ ] [Matrix and panel review](diagram-practice.md#matrix-and-panel-review) covers source entries and products, separate edge and label checks, Chinese reflow and visual evidence for all affected pages.
 - [ ] Labels are unique and all references resolve to the intended objects.
 - [ ] If printed folios differ from PDF or source page numbers, every `\pageref`
       used in scope was checked against the PDF target page label and actual link.
