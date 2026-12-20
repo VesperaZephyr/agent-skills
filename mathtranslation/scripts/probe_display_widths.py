@@ -5,9 +5,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from display_review import MASK
 from book_project import project
 
-ENV=re.compile(r'\\begin\{(align\*|aligned|split)\}(.*?)\\end\{\1\}',re.S)
+ENV=re.compile(r'\\begin\{(align\*|aligned|split)\}(?:\[[^\]]*\])?(.*?)\\end\{\1\}',re.S)
 INDENT=re.compile(r'^(?:\\(?:qquad|quad)\b\s*|\\[,;:! ]\s*)+')
-OP=re.compile(r'(?:[+\-]|\\(?:cdot|times|wedge|otimes|circ|pm)\b)')
+OP=re.compile(r'(?:[+\-]|\\(?:cdot|times|wedge|vee|otimes|oplus|cup|cap|setminus|circ|pm|mp)\b)')
 def top_rows(body):
     depth=start=0
     for m in re.finditer(r'\\\\|\\[{}]|[{}]',body):
@@ -20,7 +20,7 @@ def top_rows(body):
 
 
 def local_width(prefix):
-    """Known fraction for literal parboxes. Never assume arbitrary boxes use the full measure."""
+    """Known fraction for literal parboxes and minipages. Never assume arbitrary boxes use the full measure."""
     # Track unmatched opening braces, ignoring escaped braces.
     stack=[]
     for match in re.finditer(r'\\[{}\\]|[{}]',prefix):
@@ -28,10 +28,20 @@ def local_width(prefix):
         elif stack and match[0]=='}':stack.pop()
     width=1.
     for i in stack:
-        match=re.search(r'\\parbox(?:\[[^]]*\])?\{(\d*\.?\d*)\\(textwidth|linewidth)\}\s*$',prefix[max(0,i-100):i])
+        match=re.search(r'\\parbox(?:\[[^]]*\]){0,3}\{(\d*\.?\d*)\\(textwidth|linewidth)\}\s*$',prefix[max(0,i-120):i])
         if match:
             value=float(match[1] or 1)
             width=value if match[2]=='textwidth' else width*value
+    # Track unclosed minipage environments with literal fractional widths.
+    mp_stack=[]
+    for m in re.finditer(r'\\begin\{minipage\}(?:\[[^]]*\]){0,3}\{(\d*\.?\d*)\\(textwidth|linewidth)\}|\\end\{minipage\}',prefix):
+        if m[0].startswith(r'\end'):
+            if mp_stack:
+                mp_stack.pop()
+        else:
+            mp_stack.append((float(m[1] or 1), m[2]))
+    for value, unit in mp_stack:
+        width = value if unit == 'textwidth' else width * value
     return width
 
 
@@ -39,7 +49,7 @@ def candidates(text):
     code=MASK.sub(lambda m:m[0] if m[0] in (r'\%',r'\\') else re.sub('[^\n]',' ',m[0]),text)
     for env in ENV.finditer(code):
         body=env[2]
-        if re.search(r'\\(?:begin|end|intertext|shortintertext|tag|label|notag|ref|input|include|write|footnote|verb|displaybreak)\b|\\\\\s*[\[*]',body):
+        if re.search(r'\\(?:begin|end|intertext|shortintertext|tag|label|notag|input|include|write|footnote|verb|displaybreak)\b|\\\\\s*[\[*]',body):
             continue
         rows=[r.strip() for r in top_rows(body) if r.strip()]
         if len(rows)<2 or any(r.count('&')!=1 for r in rows):continue
@@ -89,7 +99,7 @@ def main():
         with a.out.open('x',encoding='utf8') as f:f.write('\n'.join(lines))
     else:
         log=a.log.read_text(encoding='utf8',errors='replace')
-        if 'DISPLAYKEY='+key not in log or re.search('^!',log,re.M) or 'Here is how much' not in log:ap.error('stale or failed TeX probe')
+        if 'DISPLAYKEY='+key not in log or re.search(r'(?:^!|^[^\s:]+:\d+: )',log,re.M) or 'Here is how much' not in log:ap.error('stale or failed TeX probe')
         sizes=re.findall(r'^DW(\d+)=(\d+)/(\d+)',log,re.M)
         if len(sizes)!=len(items):ap.error('incomplete probe')
         with a.out.open('x',encoding='utf-8-sig',newline='') as f:

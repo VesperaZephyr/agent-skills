@@ -71,6 +71,22 @@ class DisplayLayoutTests(unittest.TestCase):
             self.assertEqual(nested[0][3], "align")
             self.assertEqual(len(unnumbered), 1)
 
+    def test_scan_stacked_and_ignores_verbatim(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ch = Path(tmp) / "chapters"
+            sub = ch / "part1"
+            sub.mkdir(parents=True)
+            (sub / "ch02.tex").write_text(
+                "\\[a=b\\]\n\\[c=d\\]\n"
+                "\\begin{verbatim}\n\\[x\\]\n\\[y\\]\n\\end{verbatim}\n"
+                "$$e=f$$\n\n$$g=h$$\n",
+                encoding="utf-8",
+            )
+            stacked = SCAN.scan_stacked(ch)
+            self.assertEqual(len(stacked), 2)
+            self.assertEqual(stacked[0][0], "part1/ch02.tex")
+            self.assertEqual(stacked[0][2], 2)
+
 
 if __name__ == "__main__":
     unittest.main()

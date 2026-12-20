@@ -52,9 +52,79 @@ def multiply(new, old):
     a,b,c,d,e,f=new; g,h,i,j,k,l=old
     return (a*g+c*h,b*g+d*h,a*i+c*j,b*i+d*j,a*k+c*l+e,b*k+d*l+f)
 
-TOKEN=re.compile(rb'%[^\r\n]*|<[^>]*>|\([^()]*\)|/[^\s<>\[\]()]+|[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[Ee][-+]?\d+)?|[A-Za-z*]+|[\[\]]')
 FLOAT=re.compile(rb'[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[Ee][-+]?\d+)?')
 IDENTITY=(1,0,0,1,0,0)
+_WS=b' \t\r\n\f\x00'
+_DELIM=b'()<>[]{}/%'
+RASTER_EXTS={'.png','.jpg','.jpeg','.tif','.tiff','.bmp'}
+
+
+def iter_pdf_tokens(data: bytes):
+    """Tokenize a PDF content stream safely, handling escaped/nested literal strings and inline images."""
+    n=len(data); i=0; pending_inline=False
+    while i<n:
+        b=data[i]
+        if b in _WS:
+            i+=1; continue
+        if b==0x25:  # '%' comment
+            j=data.find(b'\n',i)
+            i=n if j<0 else j+1
+            continue
+        if b==0x28:  # '(' literal string with nesting & backslash escapes
+            depth=1; i+=1
+            while i<n and depth>0:
+                c=data[i]
+                if c==0x5c:  # '\\'
+                    i+=2; continue
+                if c==0x28: depth+=1
+                elif c==0x29: depth-=1
+                i+=1
+            continue
+        if b==0x3c:  # '<' hex string or '<<' dict
+            if i+1<n and data[i+1]==0x3c:
+                i+=2; continue
+            j=data.find(b'>',i+1)
+            i=n if j<0 else j+1
+            continue
+        if b==0x3e:  # '>>' dict end
+            i+=2 if (i+1<n and data[i+1]==0x3e) else 1
+            continue
+        if b in (0x5b,0x5d):  # '[' or ']'
+            i+=1; continue
+        if b==0x2f:  # '/Name'
+            start=i; i+=1
+            while i<n and data[i] not in _WS and data[i] not in _DELIM:
+                i+=1
+            yield data[start:i]
+            continue
+        start=i
+        while i<n and data[i] not in _WS and data[i] not in _DELIM:
+            i+=1
+        tok=data[start:i]
+        if tok==b'BI':
+            pending_inline=True
+            continue
+        if pending_inline and tok==b'ID':
+            # Skip binary inline-image payload up to whitespace + 'EI' + delimiter/EOF
+            if i<n and data[i] in _WS:
+                i+=1
+            pos=i
+            while True:
+                hit=data.find(b'EI',pos)
+                if hit<0:
+                    i=n; break
+                prev_ok=(hit==0 or data[hit-1] in _WS)
+                nxt=hit+2
+                next_ok=(nxt>=n or data[nxt] in _WS or data[nxt] in _DELIM)
+                if prev_ok and next_ok:
+                    i=nxt; break
+                pos=hit+1
+            pending_inline=False
+            continue
+        if pending_inline:
+            continue
+        yield tok
+
 
 def rendered_forms(page, placements=None):
     """Read nested PDF form placements and report transformed dimensions."""
@@ -90,9 +160,8 @@ def rendered_forms(page, placements=None):
     def scan(stream_xrefs,parent_xref,initial,depth,active):
         state=initial; stack=[]; operands=[]
         for stream_xref in stream_xrefs:
-            for match in TOKEN.finditer(parent.xref_stream(stream_xref)):
-                token=match.group()
-                if token.startswith((b'%',b'<',b'(')) or token in (b'[',b']'): continue
+            raw_stream=parent.xref_stream(stream_xref) or b''
+            for token in iter_pdf_tokens(raw_stream):
                 if FLOAT.fullmatch(token) or token.startswith(b'/'):
                     operands.append(token); continue
                 if token==b'q': stack.append(state)
@@ -157,9 +226,12 @@ def measure(row, root, book, out, idx, threshold, height_limit):
                 notes.append('text estimates include fragments, subscripts and possibly hidden text')
             else:
                 signals.append('no_extractable_text'); notes.append('outlined or raster labels still need visual review')
-            if path.suffix.lower() in {'.png', '.jpg', '.jpeg', '.tif', '.tiff', '.bmp'}:
-                pix = fitz.Pixmap(str(path)); result['effective_ppi'] = round(pix.width / (width / 25.4), 1)
+            if path.suffix.lower() in RASTER_EXTS:
+                pix = fitz.Pixmap(str(path)); raster_px_w = pix.width
+                result['effective_ppi'] = round(raster_px_w / (width / 25.4), 1)
                 notes.append('ppi is for the whole raster file at declared width')
+            else:
+                raster_px_w = None
             if height_limit is not None and height > height_limit: signals.append('height_candidate')
             name = f'{idx:04d}-{safe_file(result["id"])}-asset.png'
             page.get_pixmap(matrix=fitz.Matrix(1.4, 1.4), alpha=False).save(str(out / name))
@@ -176,6 +248,8 @@ def measure(row, root, book, out, idx, threshold, height_limit):
             result['page_preview'] = name
         else: signals.append('page_not_provided')
         estimate_width = float(result.get('rendered_width_mm') or width)
+        if raster_px_w is not None and result.get('rendered_width_mm'):
+            result['effective_ppi'] = round(raster_px_w / (estimate_width / 25.4), 1)
         result['text_size_basis'] = ('measured_pdf_placement'
                                      if result.get('rendered_width_mm') else 'declared_width')
         if spans:
@@ -304,7 +378,7 @@ def recorder_rows(rows, manifest, fls):
             cwd=Path(line[4:])
         if line.startswith('INPUT '):
             path=(cwd/line[6:].strip('"')).resolve()
-            if path.parent in parents and path.suffix.lower()=='.pdf':
+            if path.parent in parents and path.suffix.lower() in (RASTER_EXTS | {'.pdf'}):
                 inputs.add(path)
     if not inputs:
         raise ValueError('no recorder assets in manifest directories')

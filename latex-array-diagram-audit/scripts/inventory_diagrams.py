@@ -16,7 +16,9 @@ HORIZ_ARROW = re.compile(r'\\(?:to|xrightarrow|xleftarrow|hookrightarrow|hooklef
                          r'rightarrow|leftarrow|leftrightarrow|mapsto|mapsfrom|Rightarrow|Leftarrow)(?![A-Za-z])')
 VERT_DIAG_ARROW = re.compile(r'\\(?:Biggl|Bigl|Big|biggl|bigl|big)?\s*\\?(?:uparrow|downarrow|Uparrow|Downarrow|'
                              r'nearrow|searrow|swarrow|nwarrow|shortparallel)(?![A-Za-z])')
-SINGLE_COL_ARRAY = re.compile(r'\\begin\{array\}\s*\{\s*c\s*\}')
+SINGLE_COL_ARRAY = re.compile(
+    r'\\begin\{array\}\s*(?:\[[^\]]*\]\s*)?\{((?:[|:@! ]|\{[^{}]*\})*[lcr](?:[|:@! ]|\{[^{}]*\})*)\}'
+)
 ARROW = re.compile(r'\\(?:arrow|ar|xrightarrow|xleftarrow|hookrightarrow|hookleftarrow|'
                    r'twoheadrightarrow|twoheadleftarrow|longrightarrow|longleftarrow|'
                    r'rightarrow|leftarrow|uparrow|downarrow|nearrow|searrow|swarrow|nwarrow|'
@@ -60,7 +62,7 @@ def classify_heuristic(env, block):
     has_h = bool(HORIZ_ARROW.search(block))
     has_vd = bool(VERT_DIAG_ARROW.search(block))
     is_single_col = bool(SINGLE_COL_ARRAY.search(block))
-    if env in {'array','aligned','alignedat','CD'} and has_h and has_vd:
+    if env in {'array','aligned','alignedat','CD','matrix','gathered','split'} and has_h and has_vd:
         return 'likely_flattened_array_diagram', is_single_col
     if env in BRACKETED_MATRIX_ENVS or (not has_vd):
         return 'likely_ordinary_matrix_or_chain', False

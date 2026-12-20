@@ -25,8 +25,8 @@ def raster_layers(page,clip):
 
 def capture(source, page_number, output, bbox=None, dpi=180, overwrite=False):
     source, output = Path(source).resolve(), Path(output).resolve()
-    if not math.isfinite(dpi) or not 36 <= dpi <= 600:
-        raise ValueError("dpi must be finite and between 36 and 600")
+    if not math.isfinite(dpi) or not 36 <= dpi <= 1200:
+        raise ValueError("dpi must be finite and between 36 and 1200")
     if not callable(getattr(pymupdf.Page, 'remove_rotation', None)):
         raise ValueError("PyMuPDF Page.remove_rotation is required; upgrade PyMuPDF")
     # Treat output as a prefix, including dots in figure identifiers.

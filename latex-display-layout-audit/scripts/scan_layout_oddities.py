@@ -10,6 +10,8 @@ Reports:
  (A) display env nested inside another display env  <-- reliable "fake alignment" detector
  (B) numbered env (align/gather/multline/...) where EVERY top-level row is \\notag
      <-- usually legitimate unnumbered multi-line derivations; spot-check only
+ (C) stacked consecutive single-line displays (\\[...\\], $$...$$, equation/gtmeq)
+     separated only by whitespace/comments
 """
 import argparse
 import re
@@ -34,15 +36,29 @@ ENVS = [
     "flalign",
     "flalign*",
     "displaylines",
+    "equation",
+    "equation*",
 ]
 NUMBERED = {"align", "gather", "multline", "flalign", "alignat", "eqnarray"}
 ENV_PATTERN = "|".join(map(re.escape, ENVS))
 BEGIN_RE = re.compile(r"\\begin\{(" + ENV_PATTERN + r")\}")
 END_RE = re.compile(r"\\end\{(" + ENV_PATTERN + r")\}")
+OPAQUE_RE = re.compile(
+    r"\\begin\{(verbatim\*?|Verbatim|lstlisting|minted|comment)\}.*?\\end\{\1\}"
+    r"|\\verb\*?([^\w\s]).*?\2",
+    re.S,
+)
+STACK_BLOCK_RE = re.compile(
+    r"\\\[.*?\\\]|\$\$.*?\$\$|\\begin\{(equation\*?|gtm[\w]*eq[\w]*\*?)\}.*?\\end\{\1\}",
+    re.S,
+)
 
 
-def strip_comments(text: str) -> str:
-    """Replace unescaped `%` comment bodies with spaces, preserving line numbers."""
+def strip_comments(text: str, mask_opaque_token: str = " ") -> str:
+    """Mask verbatim/comment envs and `%` comment bodies while preserving line numbers."""
+    text = OPAQUE_RE.sub(
+        lambda m: re.sub(r"[^\r\n]", mask_opaque_token, m.group(0)), text
+    )
     out = []
     for line in text.splitlines(keepends=True):
         i = 0
@@ -125,15 +141,15 @@ def top_level_rows(body: str):
 
 def scan_dir(chapters_dir: Path):
     nested, unnumbered = [], []
-    for path in sorted(chapters_dir.glob("*.tex")):
-        base = path.name
+    for path in sorted(chapters_dir.rglob("*.tex")):
+        base = path.relative_to(chapters_dir).as_posix()
         src, recs = scan_file(path)
 
         def lineno(p):
             return src.count("\n", 0, p) + 1
 
         for r in recs:
-            if r["outer"]:
+            if r["outer"] and r["outer"][-1] not in {"equation", "equation*"}:
                 nested.append((base, lineno(r["begin"]), r["env"], r["outer"][-1]))
             if r["env"] in NUMBERED:
                 body = src[r["body_start"] : r["body_end"]]
@@ -143,6 +159,25 @@ def scan_dir(chapters_dir: Path):
                 ):
                     unnumbered.append((base, lineno(r["begin"]), r["env"], len(rows)))
     return nested, unnumbered
+
+
+def scan_stacked(chapters_dir: Path):
+    stacked = []
+    for path in sorted(chapters_dir.rglob("*.tex")):
+        base = path.relative_to(chapters_dir).as_posix()
+        raw = path.read_text(encoding="utf-8-sig", errors="replace")
+        # Keep opaque (verbatim/comment) blocks non-blank so displays across them do not merge.
+        src = strip_comments(raw, mask_opaque_token="\x00")
+        groups = []
+        for m in STACK_BLOCK_RE.finditer(src):
+            if groups and not src[groups[-1][-1].end() : m.start()].strip():
+                groups[-1].append(m)
+            else:
+                groups.append([m])
+        for g in groups:
+            if len(g) >= 2:
+                stacked.append((base, src.count("\n", 0, g[0].start()) + 1, len(g)))
+    return stacked
 
 
 def main(argv=None):
@@ -159,6 +194,7 @@ def main(argv=None):
         parser.error(f"not a directory: {chapters_dir}")
 
     nested, unnumbered = scan_dir(chapters_dir)
+    stacked = scan_stacked(chapters_dir)
     print(f"=== (A) NESTED display envs ({len(nested)}) ===")
     for b, l, e, o in nested:
         print(f"  {b:<16s} L{l:<6d} {e:<12s}  inside  {o}")
@@ -166,6 +202,10 @@ def main(argv=None):
     print(f"=== (B) numbered env with ALL rows \\notag ({len(unnumbered)})  [spot-check only] ===")
     for b, l, e, n in unnumbered:
         print(f"  {b:<16s} L{l:<6d} {e:<12s}  rows={n}")
+    print()
+    print(f"=== (C) STACKED single-line displays ({len(stacked)}) ===")
+    for b, l, n in stacked:
+        print(f"  {b:<16s} L{l:<6d} blocks={n}")
     return 0
 
 

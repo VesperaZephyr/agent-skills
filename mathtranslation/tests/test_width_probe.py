@@ -20,3 +20,10 @@ class WidthTests(unittest.TestCase):
     def test_sum(self):
         r,=candidates(r'\begin{align*}x&=y\\&\quad+a\\&\qquad+b\end{align*}')
         self.assertEqual(r['proposed'],'x&=y +a +b')
+    def test_extended_width_probe(self):
+        self.assertEqual(local_width(r'\parbox[c][2cm][t]{0.5\textwidth}{'),0.5)
+        self.assertEqual(local_width(r'\begin{minipage}[t]{0.45\textwidth}'),0.45)
+        self.assertEqual(local_width(r'\begin{minipage}{0.45\textwidth}x\end{minipage}'),1.0)
+        self.assertEqual(len(list(candidates(r'\begin{align*}S&=A\cup B\\&\cup C\end{align*}'))),1)
+        self.assertEqual(len(list(candidates(r'\begin{align*}x&=a\\&+b\text{ by \ref{lem:1}}\end{align*}'))),1)
+        self.assertEqual(len(list(candidates(r'\begin{aligned}[t]x&=a\\&+b\end{aligned}'))),1)

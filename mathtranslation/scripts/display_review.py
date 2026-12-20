@@ -8,11 +8,14 @@ from pathlib import Path
 from book_project import project
 
 BLOCK = re.compile(
-    r"\\\[(.*?)\\\]|\\begin\s*\{((?:equation|align|gather|multline|gtm[\w]*eq[\w]*)\*?)\}"
-    r"(.*?)\\end\s*\{\2\}", re.S)
+    r"\\\[(.*?)\\\]|\$\$(.*?)\$\$|\\begin\s*\{((?:equation|align|alignat|flalign|gather|multline|eqnarray|displaylines|yoslines|gtm[\w]*eq[\w]*)\*?)\}"
+    r"(.*?)\\end\s*\{\3\}", re.S)
 MASK = re.compile(r"\\begin\{(verbatim\*?|lstlisting|minted|comment)\}.*?\\end\{\1\}"
                   r"|\\verb\*?([^\w\s]).*?\2|\\[%\\]|%[^\r\n]*", re.S)
 REL = re.compile(r"(?:[=<>]|\\(?:leq?|geq?|iff|cong|simeq|equiv|sim|approx|subset(?:eq)?|supset(?:eq)?|implies)\b)")
+INNER_NON_DISPLAY = re.compile(
+    r"\\begin\{(pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|matrix|smallmatrix|cases|dcases|array|subarray|CD|tikzcd)\}.*?\\end\{\1\}",
+    re.S)
 FIELDS = "file lines kind digest pdf_sha256 source_page pdf_page layout relation_column notes_column visual status reason".split()
 
 
@@ -44,20 +47,23 @@ def scan(text):
         if len(group) > 1:
             flags.append(f"consecutive display-math ({len(group)-1} boundaries)")
         for block in group:
-            body = (block[1] if block[1] is not None else block[3]).strip()
+            body = (block[1] if block[1] is not None else (block[2] if block[2] is not None else block[4])).strip()
+            env_name = block[3] or ""
             if REL.match(body):
                 flags.append("leading relation")
             if re.fullmatch(r"(?:&|\s|\\parallel)+", body) and r"\parallel" in body:
                 flags.append("isolated parallel")
-            inner = re.fullmatch(r"\\begin\{(aligned|split)\}(.*?)\\end\{\1\}", body, re.S)
+            inner = re.fullmatch(r"\\begin\{(aligned|split)\}(?:\[[^\]]*\])?(.*?)\\end\{\1\}\s*[.,;:]?", body, re.S)
             if inner:
                 body = inner[2]
-            if inner or block[2] in ("align", "align*"):
-                if r"\begin" in body:
+            if inner or env_name in ("align", "align*", "alignat", "alignat*", "flalign", "flalign*"):
+                # Replace harmless inner matrices/cases/arrays so outer alignment is still audited.
+                cleaned = INNER_NON_DISPLAY.sub(" MATRIX ", body)
+                if r"\begin" in cleaned:
                     continue
                 # Drop braced substack and annotation contents before splitting rows.
-                body = outer_row(body)
-                rows = [r.strip() for r in re.split(r"\\\\(?:\[[^\]]*\])?", body) if r.strip()]
+                cleaned = outer_row(cleaned)
+                rows = [r.strip() for r in re.split(r"\\\\(?:\[[^\]]*\])?", cleaned) if r.strip()]
                 if len(rows) > 1:
                     relations = [r for r in rows if REL.search(r)]
                     if len(relations) >= 2 and any("&" not in r for r in relations):

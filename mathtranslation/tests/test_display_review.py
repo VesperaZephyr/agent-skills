@@ -84,3 +84,14 @@ class HarmonicReview(unittest.TestCase):
             p=Path(name)/'main.tex'
             p.write_text(r'命题~\ref{prop:4.6.2} (1) 与命题 (2)', encoding='utf8')
             self.assertEqual(1,sum('hard-coded reference' in w for w in audit(p)[1]))
+
+    def test_extended_display_coverage(self):
+        for text in (
+            "\\begin{align*}\nA &= \\begin{pmatrix} 1 \\\\ 2 \\end{pmatrix} \\\\\nB = C\n\\end{align*}",
+            "\\[\n\\begin{aligned}\nA &= B \\\\\nC = D\n\\end{aligned}.\n\\]",
+            "\\[\n\\begin{aligned}[t]\nA &= B \\\\\nC = D\n\\end{aligned}\n\\]",
+            "\\begin{alignat*}{2}\nA &= B \\\\\nC = D\n\\end{alignat*}",
+            "\\begin{flalign*}\nA &= B \\\\\nC = D\n\\end{flalign*}",
+        ):
+            self.assertIn("missing alignment tab", list(scan(text))[0][2])
+        self.assertIn("consecutive display-math (1 boundaries)", list(scan("$$A = B$$\n$$C = D$$"))[0][2])

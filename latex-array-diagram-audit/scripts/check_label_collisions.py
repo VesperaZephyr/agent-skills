@@ -132,22 +132,53 @@ def _is_white_fill(d):
 
 
 def _is_thin_rule_bbox(bb):
-    """过滤极薄水平下划线/分数线样字形，避免 \\underline/\\frac 导致误报。"""
+    """过滤极薄水平下划线/分数线样字形，保留正常负号与短横杠。"""
     w = bb[2] - bb[0]
     h = bb[3] - bb[1]
     if w <= 0 or h <= 0:
         return True
-    return (h < 1.0 and w > 8.0) or (h < 1.2 and w > 4.0 * h)
+    return (h < 1.0 and w > 8.0) or (h < 0.45 and w > 4.0 * h)
+
+
+def _is_closed_items(items, tol=0.5):
+    """判断路径端点是否几何闭合（捕获 closePath=False 的圆/多边形白底光晕）。"""
+    start = None
+    end = None
+    for it in items:
+        kind = it[0]
+        if kind in ('l', 'c'):
+            p0 = it[1]
+            p1 = it[-1]
+            if start is None:
+                start = (float(p0[0]), float(p0[1]))
+            end = (float(p1[0]), float(p1[1]))
+        elif kind == 're':
+            return True
+        elif kind == 'qu':
+            return True
+    if start is None or end is None:
+        return False
+    return ((start[0] - end[0]) ** 2 + (start[1] - end[1]) ** 2) <= tol * tol
+
+
+def _is_full_page_rect(box, page_rect, ratio=0.90):
+    """跳过整页白色背景矩形，避免将其误判为白底光晕。"""
+    if page_rect is None:
+        return False
+    pa = max((page_rect.x1 - page_rect.x0) * (page_rect.y1 - page_rect.y0), 1e-6)
+    ba = max(box[2] - box[0], 0.0) * max(box[3] - box[1], 0.0)
+    return ba / pa >= ratio
 
 
 def page_draw_layers(page):
     """返回 (stroke_segs, white_boxes)。
 
     stroke_segs: [(p1, p2, seqno)] —— 可见描边线段（跳过无描边的纯白填充盒）。
-    white_boxes: [(bbox, seqno)] —— 不透明白色/近白矩形填充盒及其绘制顺序。
+    white_boxes: [(bbox, seqno)] —— 不透明白色/近白矩形/闭合光晕及其绘制顺序。
     """
     stroke_segs = []
     white_boxes = []
+    page_rect = getattr(page, 'rect', None)
     try:
         drawings = page.get_drawings()
     except Exception:
@@ -159,11 +190,15 @@ def page_draw_layers(page):
         items = d.get('items', [])
         if is_white and len(items) == 1 and items[0][0] == 're':
             rr = items[0][1]
-            white_boxes.append(((rr.x0, rr.y0, rr.x1, rr.y1), seq))
-        elif is_white and d.get('rect') is not None and d.get('closePath'):
-            # 闭合白色多边形/圆光晕（如 TikZ fill=white circle），保守记录 rect
+            box = (rr.x0, rr.y0, rr.x1, rr.y1)
+            if not _is_full_page_rect(box, page_rect):
+                white_boxes.append((box, seq))
+        elif is_white and d.get('rect') is not None and (d.get('closePath') or _is_closed_items(items)):
+            # 闭合白色多边形/圆光晕（兼容 xdvipdfmx/PyMuPDF 的 closePath=False 圆路径）
             rr = d['rect']
-            white_boxes.append(((rr.x0, rr.y0, rr.x1, rr.y1), seq))
+            box = (rr.x0, rr.y0, rr.x1, rr.y1)
+            if not _is_full_page_rect(box, page_rect):
+                white_boxes.append((box, seq))
         if not has_stroke:
             # 无描边纯白填充盒不计为碰撞线段
             if is_white:
@@ -175,6 +210,12 @@ def page_draw_layers(page):
                 r = it[1]
                 corners = [(r.x0, r.y0), (r.x1, r.y0),
                            (r.x1, r.y1), (r.x0, r.y1)]
+                for k in range(4):
+                    stroke_segs.append((corners[k], corners[(k + 1) % 4], seq))
+            elif it[0] == 'qu':
+                q = it[1]
+                corners = [(q.ul.x, q.ul.y), (q.ur.x, q.ur.y),
+                           (q.lr.x, q.lr.y), (q.ll.x, q.ll.y)]
                 for k in range(4):
                     stroke_segs.append((corners[k], corners[(k + 1) % 4], seq))
             elif it[0] == 'c':

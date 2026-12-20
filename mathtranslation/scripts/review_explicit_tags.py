@@ -29,8 +29,8 @@ def inspect_source(text, name, aux, explicit=False, seen=None):
         seen = {}
     explicit = explicit or bool(TAG.search(text))
     for block in BLOCK.finditer(text):
-        env = block[2] or 'display*'
-        body = block[3] if block[2] else block[1]
+        env = block[3] or 'display*'
+        body = block[4] if block[3] else (block[1] if block[1] is not None else block[2])
         loc = f'{name}:{text.count(chr(10),0,block.start())+1}'
         if not env.endswith('*') and explicit:
             parts = rows(body) if env in ('align','gather') else [body]

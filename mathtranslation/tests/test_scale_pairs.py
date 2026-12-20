@@ -41,3 +41,16 @@ class ScaleTests(unittest.TestCase):
             hits=[]
             size.rendered_forms(page,hits)
             self.assertTrue(any(abs(box.x0-30)<.1 and abs(box.width-200)<.1 for _,box in hits))
+    def test_lexer_and_raster_recorder(self):
+        stream=rb"q (foo \(bar\) /Im1 Do) Tj BI /W 1 /H 1 ID x/F9 Do EI Q 0.5 0 0 0.5 0 0 cm /F1 Do"
+        toks=list(size.iter_pdf_tokens(stream))
+        self.assertNotIn(b'/Im1',toks)
+        self.assertNotIn(b'/F9',toks)
+        self.assertIn(b'/F1',toks)
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/'fig-1.png').touch()
+            fls=root/'main.fls'
+            fls.write_text(f'PWD {root}\nINPUT ./fig-1.png\n',encoding='utf8')
+            rows,_=size.recorder_rows([dict(id='fig-1',asset='fig-1.png')],root/'a.csv',fls)
+            self.assertEqual([r['id'] for r in rows],['fig-1'])

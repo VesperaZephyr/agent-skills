@@ -107,7 +107,14 @@ class CaptureTests(unittest.TestCase):
                 MODULE.capture(self.source, page, self.folder / 'bad')
         with self.assertRaises(ValueError):
             MODULE.capture(self.source, 1, self.folder / 'bad', dpi=0)
+        with self.assertRaises(ValueError):
+            MODULE.capture(self.source, 1, self.folder / 'bad', dpi=1201)
         self.assertFalse(list(self.folder.glob('bad.*')))
+
+    def test_high_dpi_small_crop_allowed(self):
+        out = self.folder / 'accent-hi'
+        meta = MODULE.capture(self.source, 1, out, [20, 10, 40, 30], dpi=800)
+        self.assertEqual(meta['dpi'], 800)
 
     def test_refuses_accidental_overwrite(self):
         out = self.folder / 'existing'

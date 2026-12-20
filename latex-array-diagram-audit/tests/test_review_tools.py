@@ -252,6 +252,48 @@ class ToolsTest(unittest.TestCase):
         ]
         self.assertEqual(len(scanner.scan_lines(tex_bad)['F6']), 1)
 
+    def test_diagram_regression_fixes(self):
+        # F3 must NOT fire on a single dl or ul arrow
+        self.assertEqual(scanner.scan_lines([r'\begin{tikzcd}', r'A \ar[dl]', r'\end{tikzcd}'])['F3'], [])
+        self.assertEqual(scanner.scan_lines([r'\begin{tikzcd}', r'A \ar[ul]', r'\end{tikzcd}'])['F3'], [])
+        # F2 must NOT be bypassed by "equal" inside a quoted label
+        self.assertEqual(len(scanner.scan_lines([r'\begin{tikzcd}', r'A \arrow[d, "\text{equal}"] \\ B', r'\end{tikzcd}'])['F2']), 1)
+        # Nested braces & multiline arrows must still be parsed
+        self.assertEqual(len(scanner.scan_lines([r'\begin{tikzcd}', r'A \arrow[l, {shift left={2pt}}] & B', r'\end{tikzcd}'])['F1']), 1)
+        self.assertEqual(len(scanner.scan_lines([r'\begin{tikzcd}', r'A \arrow[l,', r'"f"]', r'\end{tikzcd}'])['F1']), 1)
+        # Duplicate identical shift left must trigger F5
+        self.assertEqual(len(scanner.scan_lines([r'\begin{tikzcd}', r'A \arrow[r, shift left] \arrow[r, shift left] & B', r'\end{tikzcd}'])['F5']), 1)
+        # Trailing phantom corner mark must NOT trigger F6 on preceding crossing over
+        self.assertEqual(scanner.scan_lines([
+            r'\begin{tikzcd}',
+            r'A & B \\ C & D \arrow[from=1-1, to=2-2, crossing over] \arrow[from=1-1, to=2-2, phantom]',
+            r'\end{tikzcd}',
+        ])['F6'], [])
+        # Back-to-back tikzcd on one line
+        self.assertEqual(len(scanner.scan_lines([
+            r'\begin{tikzcd} A \arrow[r] & B \end{tikzcd} outside \arrow[l] \begin{tikzcd} C \arrow[l] & D \end{tikzcd}'
+        ])['F1']), 1)
+
+        # Inventory: non-bare single-column arrays and matrix/gathered diagrams
+        self.assertEqual(inventory.classify_heuristic('array', r'\begin{array}[t]{c} A \to B \\ \downarrow \\ C \end{array}'), ('likely_flattened_array_diagram', True))
+        self.assertEqual(inventory.classify_heuristic('array', r'\begin{array}{|c|} A \to B \\ \downarrow \\ C \end{array}'), ('likely_flattened_array_diagram', True))
+        self.assertEqual(inventory.classify_heuristic('matrix', r'\begin{matrix} A & \to & B \\ \downarrow & & \downarrow \\ C & \to & D \end{matrix}'), ('likely_flattened_array_diagram', False))
+
+        # Collisions: minus sign kept; closePath=False white circle detected; full-page white rect ignored
+        self.assertFalse(collisions._is_thin_rule_bbox((10, 10, 16, 10.6)))
+        self.assertTrue(collisions._is_thin_rule_bbox((10, 10, 30, 10.4)))
+        p_circ = self.root / 'col_circle_halo.pdf'
+        with pymupdf.open() as doc:
+            pg = doc.new_page(width=200, height=200)
+            pg.draw_rect(pg.rect, color=None, fill=(1, 1, 1))  # full-page background
+            pg.draw_line((20, 100), (180, 100), color=(0, 0, 0), width=1)
+            pg.draw_circle((100, 100), 18, fill=(1, 1, 1), color=None)
+            pg.insert_text((94, 103), 'f', fontsize=10)
+            doc.save(p_circ)
+        real, masked = collisions.check_pages(str(p_circ), [1])
+        self.assertEqual(real, [])
+        self.assertEqual(len(masked), 1)
+
 
 if __name__ == '__main__':
     unittest.main()
