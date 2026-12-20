@@ -36,6 +36,28 @@
 - 三维/透视图中，后景实线被前景横边遮断，不一定是数学上的虚线。先辨清遮挡与交点，再决定是否用 `crossing over` 等路径遮挡；这种图形透视遮挡与用白底掩盖标签碰撞不同。
 - 扫描无法区分实虚线时保留该边的具体未决，不由“唯一映射通常画虚线”等习惯推断。源书记号疑似错误也单列：保留印刷事实与上下文疑点，未经裁定不静默改正。
 
+<a id="visual-occlusion-and-z-order"></a>
+
+## 视图遮挡与绘制顺序（TikZ / 3D / 白底光晕）
+
+除拓扑保真与标签有无外，所有原生 `tikzpicture`、三维透视图及带 `fill=white` 光晕的 `tikzcd` 图均须单独核查视图遮挡与绘制顺序（z-order）：
+
+1. **绘制顺序（z-order）**：TikZ 按源码顺序绘层，后画的线条/虚轴会穿透先画的 `fill=white` 节点直接盖住文字。凡用 `fill=white`（或 `description`）断开被遮线条，必须确保**被遮线段先画 → 白底光晕后画 → 文字最后画**（即光晕节点声明放在所有可能穿过该标签的 `\draw` / `\begin{scope}` 之后）。
+2. **标签避让优先于白底遮盖**：先通过调整锚点、`pos`、外移到开阔象限或局部扩大间距消除压线；白底光晕仅作无法外移处的局部断口，不得用不透明白盒盖掉必要几何边界、箭头头、刻度线或相邻标签。
+3. **禁止残留死光晕与浮空几何**：修改坐标或视角后，同步核查所有手写 `\fill[white] ... circle (...)`、断开白线及圆弧起点是否仍落在真实交点/顶点上；避免浮空虚线圆弧、断开的角标弧以及藏在箭头尖端后的多余 `\fill` 圆点。
+4. **网格与阶梯/三维景深**：行阶梯形/分块格图中，符号应居中于各自单元格且阶梯边界紧贴格界，`\ddots` 等跨格记号须以白光晕断开线角；普通三维交换立方体无需放弃 `tikz-cd`——`tikz-cd` 原生支持 `crossing over`，正确做法是在矩阵内先画背面边与虚线隐藏边，然后在矩阵末尾用显式坐标延迟绘制正面跨越边（仅非网格任意角度多面体或裁切整数格才切换原生 `tikzpicture`）：
+   ```tex
+   \arrow[from=2-1, to=2-3, crossing over, "f" near start]
+   \arrow[from=1-2, to=3-2, crossing over, "g" near end]
+   ```
+5. **自动闸门与人工目验闭环**：运行 `scripts/check_label_collisions.py FINAL.pdf --pages ...` 按 PDF 绘制顺序（`seqno`）排查：
+   - `MASKED`：交段完全落在白底光晕矩形内且满足 `stroke_seq < white_seq <= word_seq`（备案供布局披露）；
+   - `REAL [stroke]`：无线段遮蔽，字框与描边相交；
+   - `REAL [drawn_over_halo]`：白底光晕画在线段之前（高危真遮挡，需调换绘制顺序或外移标签）；
+   - `REAL [occluded_by_fill]`：不透明白色/近白填充盖在已绘制文字之后；
+   - `REAL [text_overlap]`：两个独立文本簇 bbox 发生实质重叠（可通过 `--no-text-overlap` 关闭；默认 `--bbox-mode glyph` 过滤极薄下划线/分数线误报）。
+   分式横线、`\overrightarrow` 等可能触发包围盒误报，零命中也不能排除浮空弧线、箭头压点或近碰；**每幅新增/修改的图必须在重编译后的最终 PDF 上重新渲染并直接目视打开确认**。
+
 ## 放大取证的完整性
 
 使用 `mathtranslation` 的 `references/figure-capture.md` 和 `scripts/capture_pdf_region.py`（安装可用时）：先导出并实际打开整页，定位后从原 PDF 重渲染局部，保存物理页、bbox、dpi、PDF哈希及图前后文字。高倍率图用于核端部，最终整页用于核实际尺寸与正文关系。

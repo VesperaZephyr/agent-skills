@@ -56,5 +56,10 @@ python '<skill-dir>/scripts/capture_pdf_region.py' '原书.pdf' --page 17 --bbox
   不以“TikZ 可编译”认证几何正确。用户明确要求重绘时，裁切图只作参考，不能充当已完成重绘。
 - 复用裁切 PDF 通常配 `\includegraphics[width=...\linewidth]{...pdf}`；TikZ 避免整体缩放到
   标签失读，优先调整坐标间距、面板布局和字体。两者都要检查最终书页与实际标签大小。
+- **视图遮挡与绘制顺序（z-order）硬性要求**：
+  - 所有标签优先外移到开阔空白区或调整锚点/`pos`，避免穿过坐标轴、虚线、弧线或边线；
+  - 确实需要 `fill=white` 光晕断线时，必须把节点放在所有被遮 `\draw` / `\begin{scope}` **之后**（确保 `stroke_seq < white_seq <= word_seq`），严禁先画带白底的标签再画轴线/虚线；
+  - 禁止残留错位或浮空的 `\fill[white]` 死光晕、浮空虚线圆弧及藏在箭头尖端后的多余圆点；行阶梯形/格图符号居中且界线紧贴格界；三维图区分被前景边遮挡的实线与数学虚线；
+  - 如已安装 `latex-array-diagram-audit`，对重绘页运行 `check_label_collisions.py FINAL.pdf --pages ...`（检查 `stroke` / `drawn_over_halo` / `occluded_by_fill`），并在重编译后重新渲染**每幅修改图**直接目视验收。
 
 交付前对照原书整页、独立资产和最终页三处；保存源/译物理页映射及逐图结论。

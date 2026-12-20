@@ -22,6 +22,9 @@ def load(name):
 freeze = load('freeze_review_pdf')
 compare = load('compare_pdf_pages')
 lattice = load('generate_clipped_lattice')
+collisions = load('check_label_collisions')
+inventory = load('inventory_diagrams')
+scanner = load('scan_diagram_defect_families')
 
 
 def pdf(path, texts):
@@ -130,6 +133,124 @@ class ToolsTest(unittest.TestCase):
             self.assertEqual(output.count('\\fill '), 42)
         with self.assertRaises(ValueError):
             lattice.generate(dx=0)
+
+    def test_label_collision_z_order(self):
+        # 1) Unmasked stroke crossing word -> REAL [stroke]
+        p_stroke = self.root / 'col_stroke.pdf'
+        with pymupdf.open() as doc:
+            pg = doc.new_page(width=200, height=200)
+            pg.draw_line((20, 47), (120, 47), color=(0, 0, 0), width=1)
+            pg.insert_text((40, 50), 'P1', fontsize=10)
+            doc.save(p_stroke)
+        real, masked = collisions.check_pages(str(p_stroke), [1])
+        self.assertEqual(len(real), 1)
+        self.assertEqual(real[0]['reason'], 'stroke')
+        self.assertEqual(masked, [])
+
+        # 2) Stroke -> white halo -> text -> MASKED
+        p_masked = self.root / 'col_masked.pdf'
+        with pymupdf.open() as doc:
+            pg = doc.new_page(width=200, height=200)
+            pg.draw_line((20, 47), (120, 47), color=(0, 0, 0), width=1)
+            pg.draw_rect(pymupdf.Rect(35, 38, 65, 56), color=None, fill=(1, 1, 1))
+            pg.insert_text((40, 50), 'P1', fontsize=10)
+            doc.save(p_masked)
+        real, masked = collisions.check_pages(str(p_masked), [1])
+        self.assertEqual(real, [])
+        self.assertEqual(len(masked), 1)
+
+        # 3) White halo -> text -> stroke painted after -> REAL [drawn_over_halo]
+        p_over = self.root / 'col_over_halo.pdf'
+        with pymupdf.open() as doc:
+            pg = doc.new_page(width=200, height=200)
+            pg.draw_rect(pymupdf.Rect(35, 38, 65, 56), color=None, fill=(1, 1, 1))
+            pg.insert_text((40, 50), '0', fontsize=10)
+            pg.draw_line((20, 47), (120, 47), color=(0, 0, 0), width=1)
+            doc.save(p_over)
+        real, masked = collisions.check_pages(str(p_over), [1])
+        self.assertEqual(len(real), 1)
+        self.assertEqual(real[0]['reason'], 'drawn_over_halo')
+        self.assertEqual(masked, [])
+
+        # 4) Text -> white fill painted after -> REAL [occluded_by_fill]
+        p_fill = self.root / 'col_fill.pdf'
+        with pymupdf.open() as doc:
+            pg = doc.new_page(width=200, height=200)
+            pg.insert_text((40, 50), 'P2', fontsize=10)
+            pg.draw_rect(pymupdf.Rect(35, 38, 65, 56), color=None, fill=(1, 1, 1))
+            doc.save(p_fill)
+        real, masked = collisions.check_pages(str(p_fill), [1])
+        self.assertEqual(len(real), 1)
+        self.assertEqual(real[0]['reason'], 'occluded_by_fill')
+        self.assertEqual(masked, [])
+
+    def test_text_overlap_and_multiline_span_split(self):
+        # Genuine overlapping independent text draws -> REAL [text_overlap]
+        p_ov = self.root / 'ov.pdf'
+        with pymupdf.open() as doc:
+            pg = doc.new_page(width=200, height=200)
+            pg.insert_text((40, 50), 'AB', fontsize=10)
+            pg.insert_text((42, 50), 'CD', fontsize=10)
+            doc.save(p_ov)
+        real, _ = collisions.check_pages(str(p_ov), [1], bbox_mode='glyph', check_text_overlap=True)
+        self.assertTrue(any(x['reason'] == 'text_overlap' for x in real))
+
+        # Simulated XeLaTeX wrapped span: line 1 ends right, line 2 starts left
+        chars = [
+            (ord('A'), 0, (0, 0), (380.0, 100.0, 390.0, 110.0)),
+            (ord('B'), 0, (0, 0), (390.0, 100.0, 400.0, 110.0)),
+            (ord('C'), 0, (0, 0), (50.0, 115.0, 60.0, 125.0)),
+            (ord('D'), 0, (0, 0), (60.0, 115.0, 70.0, 125.0)),
+        ]
+        clusters = collisions._split_span_clusters(chars, seq=7)
+        self.assertEqual([c['text'] for c in clusters], ['AB', 'CD'])
+        # Inner word between lines must not overlap either split cluster
+        items = clusters + [{'bbox': (120.0, 115.0, 150.0, 125.0), 'text': '3.2/3', 'seq': (8, 8)}]
+        self.assertEqual(collisions.find_text_overlaps(items, pno=1), [])
+
+    def test_inventory_heuristic_and_defect_scanner_f1_f6(self):
+        self.assertEqual(
+            inventory.classify_heuristic('array', r'\begin{array}{c} A \to B \\ \downarrow \\ C \end{array}'),
+            ('likely_flattened_array_diagram', True),
+        )
+        self.assertEqual(
+            inventory.classify_heuristic('pmatrix', r'\begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix}'),
+            ('likely_ordinary_matrix_or_chain', False),
+        )
+        self.assertEqual(
+            inventory.classify_heuristic('tikzcd', r'\begin{tikzcd} A \arrow[r] & B \end{tikzcd}'),
+            ('explicit_diagram_env', False),
+        )
+
+        # Comments ignored; nested [] option allowed; \arrow[...] supported; F1-F6 covered
+        tex = [
+            r'\begin{tikzcd}[row sep=large, column sep={3em,between origins}]',
+            r'% \arrow[l, "ignored"]',
+            r'A \arrow[l, "f"] \arrow[d, "g"] \arrow[r, "a,b"] \arrow[r] \arrow[r] & B \\',
+            r'C \arrow[dl] \arrow[dr] & D \\',
+            r'\arrow[from=1-1, to=2-2, crossing over]',
+            r'\arrow[from=1-2, to=2-1, crossing over]',
+            r'\arrow[from=2-1, to=1-2, crossing over]',
+            r'\end{tikzcd}',
+            r'\arrow[l, "outside-env-ignored"]',
+        ]
+        hits = scanner.scan_lines(tex)
+        self.assertEqual(len(hits['F1']), 1)
+        self.assertEqual(len(hits['F2']), 1)
+        self.assertEqual(len(hits['F3']), 1)
+        self.assertEqual(len(hits['F4']), 1)
+        self.assertEqual(len(hits['F5']), 1)
+        # All 3 crossing over edges sit strictly after the base matrix -> NO F6 false positive
+        self.assertEqual(hits['F6'], [])
+
+        # Crossing over placed in the middle (or missing from=) must fire F6
+        tex_bad = [
+            r'\begin{tikzcd}',
+            r'A \arrow[r, crossing over] & B \\',
+            r'C \arrow[r] & D',
+            r'\end{tikzcd}',
+        ]
+        self.assertEqual(len(scanner.scan_lines(tex_bad)['F6']), 1)
 
 
 if __name__ == '__main__':

@@ -126,9 +126,15 @@ This checklist alone is not evidence that the passes occurred.
   section by section.
 - [ ] Display equations, tables, figures, captions, footnotes, and page breaks
   are readable and not clipped.
-- [ ] Every `tikzcd` diagram compiles without overlap, clipping, missing labels,
-  or arrows pointing to the wrong node; hooks/double heads are checked in the final
-  page as well as isolated examples.
+- [ ] Every `tikzcd` and native `tikzpicture` diagram compiles without overlap,
+      clipping, missing labels, or arrows pointing to the wrong node; visual
+      occlusion and draw order (`z-order`) are checked on the final rendered
+      pages (labels clear of lines/axes, `fill=white` halos painted after the
+      occluded strokes and before text, no `drawn_over_halo` /
+      `occluded_by_fill`, no floating arcs, dead halos, or duplicate dots
+      behind arrowheads, and cell-border alignment in grid/stairstep diagrams);
+      hooks/double heads are checked in the final page as well as isolated
+      examples.
 - [ ] If image viewing fails, the path/viewer was checked and the failure was not
   treated as proof of a text-only model. Source topology, PDF path/glyph evidence
   and direct visual inspection are reported separately; missing extracted arrowhead

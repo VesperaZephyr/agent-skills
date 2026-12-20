@@ -1,6 +1,8 @@
 """Inventory diagram candidates in explicit compiled TeX files; no visual certification.
 
 Lists all array-like environments, not just blocks already using tikzcd.
+Adds a non-adjudicating `heuristic_hint` for array/aligned/matrix blocks so
+large books can prioritize flattened OCR diagrams without suppressing manual review.
 Treat output as a review queue, not proof that a block is a diagram or is correct.
 """
 from pathlib import Path
@@ -8,6 +10,13 @@ import argparse, json, re
 
 ENVIRONMENTS = {'tikzcd','array','aligned','alignedat','matrix','smallmatrix','pmatrix',
                 'bmatrix','Bmatrix','vmatrix','Vmatrix','CD','tikzpicture','split','gathered'}
+BRACKETED_MATRIX_ENVS = {'pmatrix','bmatrix','Bmatrix','vmatrix','Vmatrix'}
+HORIZ_ARROW = re.compile(r'\\(?:to|xrightarrow|xleftarrow|hookrightarrow|hookleftarrow|'
+                         r'twoheadrightarrow|twoheadleftarrow|longrightarrow|longleftarrow|'
+                         r'rightarrow|leftarrow|leftrightarrow|mapsto|mapsfrom|Rightarrow|Leftarrow)(?![A-Za-z])')
+VERT_DIAG_ARROW = re.compile(r'\\(?:Biggl|Bigl|Big|biggl|bigl|big)?\s*\\?(?:uparrow|downarrow|Uparrow|Downarrow|'
+                             r'nearrow|searrow|swarrow|nwarrow|shortparallel)(?![A-Za-z])')
+SINGLE_COL_ARRAY = re.compile(r'\\begin\{array\}\s*\{\s*c\s*\}')
 ARROW = re.compile(r'\\(?:arrow|ar|xrightarrow|xleftarrow|hookrightarrow|hookleftarrow|'
                    r'twoheadrightarrow|twoheadleftarrow|longrightarrow|longleftarrow|'
                    r'rightarrow|leftarrow|uparrow|downarrow|nearrow|searrow|swarrow|nwarrow|'
@@ -43,6 +52,19 @@ def mask_noncode(text):
         while j>=0 and text[j]=='\\':n+=1;j-=1
         if n%2==0:hide(*m.span())
     return ''.join(chars)
+
+def classify_heuristic(env, block):
+    """Non-adjudicating hint separating likely flattened array diagrams from ordinary matrices."""
+    if env in {'tikzcd','tikzpicture','xymatrix'}:
+        return 'explicit_diagram_env', False
+    has_h = bool(HORIZ_ARROW.search(block))
+    has_vd = bool(VERT_DIAG_ARROW.search(block))
+    is_single_col = bool(SINGLE_COL_ARRAY.search(block))
+    if env in {'array','aligned','alignedat','CD'} and has_h and has_vd:
+        return 'likely_flattened_array_diagram', is_single_col
+    if env in BRACKETED_MATRIX_ENVS or (not has_vd):
+        return 'likely_ordinary_matrix_or_chain', False
+    return 'needs_manual_classification', False
 
 def arrows_in(block):
     rows=[]
@@ -80,9 +102,11 @@ def inventory(path):
     rows=[]
     for env,a,b in sorted(blocks,key=lambda x:(x[1],-x[2])):
         block=text[a:b]
+        hint, flat_single_col = classify_heuristic(env, block)
         rows.append({'file':str(path),'environment_or_macro':env,'line':raw.count('\n',0,a)+1,
                      'end_line':raw.count('\n',0,b)+1,'start':a,'end':b,'source':raw[a:b],
                      'arrows':arrows_in(block),'classification':'needs-review',
+                     'heuristic_hint':hint,'flattened_single_col_array':flat_single_col,
                      'original_pdf_page':None,'visual_verification':False,
                      'style_resolution':'not-performed'})
     # Glyphs outside candidate blocks can indicate custom macros or hand-made diagrams.

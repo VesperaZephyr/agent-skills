@@ -12,7 +12,7 @@
 |矩形截取的规则网格|`generate_clipped_lattice.py`|选定格模型的可编辑TikZ；模型与原图对应仍须审阅|
 |大章分片矩阵|`count_diagrams_by_section.py`|节→行区间→环境计数的矩阵；只做统计不证明图数|
 |方向缺陷族清单|`scan_diagram_defect_families.py`|F1 \ar[l]/F2 无钩竖边/F3 顶点射出的候选清单；非裁决|
-|字形-杆碰撞检测|`check_label_collisions.py`|word bbox×矢量段 Liang-Barsky 相交，description 白盒豁免；REAL>0 退出码 1|
+|字形-杆碰撞与遮挡检测|`check_label_collisions.py`|word bbox×矢量段 Liang-Barsky 求交 + PDF 绘制顺序（`seqno`）判定：`MASKED`（光晕后画盖线）、`REAL [stroke]`、`REAL [drawn_over_halo]`（线画在光晕后）、`REAL [occluded_by_fill]`；REAL>0 退出码 1|
 
 下例`<audit>`为本技能绝对目录，`<translation>`为已安装的mathtranslation目录；先确认本机路径，不照抄占位符。
 
@@ -100,7 +100,7 @@ python '<audit>/scripts/check_label_collisions.py' main.pdf --pages 641-663 --ma
 
 `scan_diagram_defect_families.py`按三类系统性方向反向缺陷族出候选清单：F1 `\ar[l]`族（挂列反向高危，手写稿主流向右）、F2 无钩竖边（`\ar[u|d]`缺 hook/two heads）、F3 同行`dl+dr`/`ul+ur`顶点放射（泛性质三角顶点=余域时箭头应射入顶点）。只盘点不裁决：`\ar[l]`在从右向左的图完全合法，逐条仍须对照原稿。个案提案之外主动按族扫描——一轮按族修复可达150+幅。
 
-`check_label_collisions.py`对PDF矢量层做word bbox×绘图段Liang-Barsky求交，白色填充盒完全罩住word时记MASKED（description白盒遮蔽，备案供布局披露），否则REAL，退出码1可当验收闸门。word级bbox较粗，`--margin`收紧防边缘误报；曲线取弦近似、3D遮挡不判。它只判「字被杆压」，不代表内容正确；REAL须裁剪放大目验后按C类提案修复。
+`check_label_collisions.py`对PDF矢量层做word bbox×绘图段Liang-Barsky求交，并读取PyMuPDF绘制顺序`seqno`：仅当不透明白色填充框覆盖实际交段且满足`stroke_seq < white_seq <= word_seq`时记`MASKED`（备案供布局披露）；无光晕记`REAL [stroke]`，白底光晕画在被遮线段之前（后画线条穿透压字）记`REAL [drawn_over_halo]`，不透明白填充画在文字之后记`REAL [occluded_by_fill]`。退出码1可当验收闸门。word级bbox较粗，`--margin`收紧防边缘误报；曲线取弦近似，浮空弧线/错位圆点仍须目验。它只判几何与绘制顺序，不代表内容正确；REAL须裁剪放大目验后修复并重渲染复核。
 
 ## 验证与兼容
 

@@ -74,7 +74,11 @@ Read only the applicable tracks. Treat parameters and commands from named books 
    asset and final placement, including panels, orientation and label size.
 6. For diagrams inventory all compiled environments and macros, separating matrices from arrow diagrams. Prefer `tikzcd` and use
    native TikZ for geometry that requires it. Compare independent node grids and directed edges, including hook sides, double
-   heads, labels and empty rows. Check every instance of a repeated defect against its source before repair.
+   heads, labels and empty rows. Check every instance of a repeated defect against its source before repair. Also verify visual
+   occlusion and draw order (`z-order`) on rendered final pages for all TikZ / 3D / geometry figures (labels clear of lines,
+   `fill=white` halos painted after occluded strokes and before text, no floating arcs, dead halos, or cell-border piercing; see
+   [occlusion rules](../latex-array-diagram-audit/references/continuous-review.md#visual-occlusion-and-z-order) and
+   `check_label_collisions.py`).
 
 <a id="索引专项审阅与回归"></a>
 
