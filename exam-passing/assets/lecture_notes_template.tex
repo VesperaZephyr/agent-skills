@@ -10,7 +10,7 @@
 \usepackage{amsmath,amssymb,amsthm,mathtools,bm,enumerate,indentfirst}
 \usepackage{siunitx}
 \sisetup{per-mode=symbol}
-\usepackage{booktabs,tabularx,xcolor,fancyhdr,hyperref}
+\usepackage{booktabs,tabularx,xltabular,xcolor,fancyhdr,hyperref,needspace}
 % 选择题选项用 tasks 分栏排列 (A/B/C/D); 解题步骤每步换行用 enumerate.
 % 键名是 column-sep (不是 col-spaceX); label=(\Alph*) 给出 (A)(B)(C)(D).
 \usepackage{tasks}
@@ -232,6 +232,12 @@
 \maketitle
 \tableofcontents
 \newpage
+
+% L1 (有真题 / 教师强调卷面结构时) 可在此放一页「卷面结构与大题落点」速查表:
+% \section*{卷面结构与大题落点}
+% \addcontentsline{toc}{section}{卷面结构与大题落点}
+% 用 tabularx 列出「教材章 / 考查重点 / 须先写出的结论 / 落点 (\cref)」，\hsize 系数和须等于 X 列数.
+% 若某 \section 或 \subsection 紧跟 tcolorbox 触发 "Using nobreak failed" 警告, 在标题前加 \needspace{12\baselineskip}.
 
 \section{[考点或方法名, 例如: 某类问题的标准解法]}
 

@@ -254,6 +254,42 @@ class ExamPassingTests(unittest.TestCase):
         for key in ("tikz", "mathematica", "matlab", "asymptote", "python", "gnuplot"):
             self.assertIn(key, payload["tools"])
 
+    def test_audit_catches_empty_boxed_ref_prefix_hsize_and_handwave(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tex = Path(tmp) / "audit_new_checks.tex"
+            tex.write_bytes(
+                (
+                    "\\documentclass{article}\r\n"
+                    "\\begin{document}\r\n"
+                    "\\section{测试}\r\n"
+                    "\\begin{keyconclusion}[核心结论]\r\n"
+                    "\\label{kc:demo}\r\n"
+                    "这是核心结论.\r\n"
+                    "\\end{keyconclusion}\r\n"
+                    "由定理 \\ref{kc:demo} 可知, 把结果 \\boxed{}.\r\n"
+                    "\\begin{example}[教材习题 1.1]\r\n"
+                    "求范数.\r\n"
+                    "\\end{example}\r\n"
+                    "\\begin{solution}\r\n"
+                    "取使等号成立的函数得结果.\r\n"
+                    "\\end{solution}\r\n"
+                    "\\begin{tabularx}{\\textwidth}{>{\\hsize=0.8\\hsize}X >{\\hsize=0.8\\hsize}X c}\r\n"
+                    "甲 & 乙 & 丙 \\\\\r\n"
+                    "\\end{tabularx}\r\n"
+                    "\\end{document}\r\n"
+                ).encode("utf-8")
+            )
+            auditor = AUDIT.Auditor(str(tex), eol_mode="crlf", subject="math")
+            issues, _ = auditor.run()
+            codes = {i.code for i in issues}
+            for expected in (
+                "empty-boxed",
+                "manual-ref-prefix",
+                "tabularx-hsize-sum",
+                "handwave-construction",
+            ):
+                self.assertIn(expected, codes)
+
 
 if __name__ == "__main__":
     unittest.main()

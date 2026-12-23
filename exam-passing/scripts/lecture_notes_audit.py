@@ -740,6 +740,124 @@ class Auditor(object):
                      "第 %d 行连续堆叠两块 keyconclusion 且中间无正文过渡" % self.bl(m.start()),
                      self.body_start + m.start())
 
+        # 空 \boxed{} 残留 (会在正文中渲染成空方框 □)
+        for m in re.finditer(r"\\boxed\s*\{\s*\}", self.body):
+            self.add("ERROR", "empty-boxed",
+                     "第 %d 行存在空 \\boxed{} (正文中会印成空方框), 请填入最终式或改用文字描述" % self.bl(m.start()),
+                     self.body_start + m.start())
+
+        # 手写中文前缀 + \ref 与目标环境类型不一致 (如 定理 \ref{key:...})
+        ref_prefix_map = {
+            "定义": {"definition"},
+            "定理": {"theorem"},
+            "命题": {"proposition"},
+            "引理": {"lemma"},
+            "推论": {"corollary"},
+            "结论": {"conclusion"},
+            "核心结论": {"keyconclusion"},
+            "标准方法": {"method"},
+            "例": {"example"},
+            "练习": {"exercise"},
+            "题": {"example", "exercise"},
+        }
+        label_to_env = {}
+        for env in ALL_ENVS:
+            for s, e in self.env_ranges(env):
+                _, after_opt = self.optional_arg(self.code, s + len("\\begin{" + env + "}"))
+                head = self.code[after_opt:e]
+                nested = head.find(r"\begin{")
+                if nested >= 0:
+                    head = head[:nested]
+                lm = re.search(r"\\label\{([^}]+)\}", head)
+                if lm:
+                    label_to_env[lm.group(1).strip()] = env
+        prefix_re = re.compile(
+            r"(定义|定理|命题|引理|推论|结论|核心结论|标准方法|例|练习|题)\s*~?\\ref\{([^}]+)\}"
+        )
+        for m in prefix_re.finditer(self.body):
+            prefix, lbl = m.group(1), m.group(2).strip()
+            env = label_to_env.get(lbl)
+            if env and env not in ref_prefix_map[prefix]:
+                self.add("WARN", "manual-ref-prefix",
+                         "第 %d 行手写「%s \\ref{%s}」与目标环境 %s 不一致, 建议改用 \\cref{%s}" %
+                         (self.bl(m.start()), prefix, lbl, env, lbl),
+                         self.body_start + m.start())
+
+        # tabularx / xltabular 中 \hsize=k\hsize 系数和必须等于 X 列数
+        for m in re.finditer(r"\\begin\{(tabularx|xltabular)\}", self.body):
+            groups = self.brace_groups(self.body, m.end())
+            if len(groups) < 2:
+                continue
+            colspec = groups[1]
+            # 展开一次 *{n}{...} 重复列定义
+            def _expand_star(spec):
+                out = []
+                i = 0
+                n = len(spec)
+                while i < n:
+                    if spec[i] == "*" and i + 1 < n:
+                        sg = self.brace_groups(spec, i + 1)
+                        if len(sg) >= 2 and sg[0].strip().isdigit():
+                            out.append(sg[1] * int(sg[0].strip()))
+                            # 跳过 *{n}{...}
+                            j = i + 1
+                            for _ in range(2):
+                                while j < n and spec[j] in " \t\n":
+                                    j += 1
+                                if j < n and spec[j] == "{":
+                                    d = 1
+                                    j += 1
+                                    while j < n and d:
+                                        if spec[j] == "\\" and j + 1 < n:
+                                            j += 2
+                                            continue
+                                        if spec[j] == "{":
+                                            d += 1
+                                        elif spec[j] == "}":
+                                            d -= 1
+                                        j += 1
+                            i = j
+                            continue
+                    out.append(spec[i])
+                    i += 1
+                return "".join(out)
+            expanded = _expand_star(colspec)
+            hsize_vals = [float(x) for x in re.findall(r"\\hsize\s*=\s*([0-9]*\.?[0-9]+)\s*\\hsize", expanded)]
+            if not hsize_vals:
+                continue
+            # 去掉花括号内部内容后统计顶层 X 列数
+            top = []
+            depth = 0
+            i = 0
+            while i < len(expanded):
+                c = expanded[i]
+                if c == "\\" and i + 1 < len(expanded):
+                    i += 2
+                    continue
+                if c == "{":
+                    depth += 1
+                elif c == "}":
+                    depth = max(0, depth - 1)
+                elif depth == 0:
+                    top.append(c)
+                i += 1
+            x_cols = "".join(top).count("X")
+            if x_cols > 0 and abs(sum(hsize_vals) - x_cols) > 0.02:
+                self.add("WARN", "tabularx-hsize-sum",
+                         "第 %d 行 %s 的 \\hsize 系数和为 %.2f, 与 X 列数 (%d) 不一致, 会导致表宽错位" %
+                         (self.bl(m.start()), m.group(1), sum(hsize_vals), x_cols),
+                         self.body_start + m.start())
+
+        # voice §3.4: 提醒非显然构造处避免含混跳步
+        hw_re = re.compile(r"(取使[^，。.\n]{0,20}等号成立|适当选取常数|\(在[^，。.\n]{0,12}有界时\))")
+        for env in ("solution", "proof"):
+            for s, e in self.env_ranges(env):
+                blk = self.code[s:e]
+                for m in hw_re.finditer(blk):
+                    self.add("INFO", "handwave-construction",
+                             "第 %d 行 %s 含含混构造措辞「%s」; 按 voice §3.4 建议显式写出辅助对象与常数" %
+                             (self.line_of(s + m.start()), env, m.group(0)), s + m.start())
+
     def check_voice(self):
         """直陈文体基准 (references/lecture_notes_voice.md §9): 词面只定位, 达标靠连读一章."""
         stats = {}
