@@ -15,7 +15,7 @@
 
 ## 英汉术语表
 
-新版收录 3,062 个义项。翻译和审校时运行 `python scripts/terminology.py "line bundle" "character" --sources`，可同时查询新版双语出处、项目定译与疑点。参见[使用说明](references/terminology-guide.md)和[差异索引](references/terminology-crosswalk.md)。
+新版收录 3,064 个义项。翻译和审校时运行 `python scripts/terminology.py "line bundle" "character" --sources`，可同时查询新版双语出处、项目定译与疑点。参见[使用说明](references/terminology-guide.md)和[差异索引](references/terminology-crosswalk.md)。
 
 ## 能力总览
 
@@ -160,8 +160,8 @@ mathtranslation/
   references/input-link-verification.md
   references/latex-quality.md
   references/math-prose-pitfalls.md
-  references/math_terminology_glossary_20261216.json
-  references/math_terminology_glossary_20261216.md
+  references/math_terminology_glossary_20261223.json
+  references/math_terminology_glossary_20261223.md
   references/mathtranslations-template.md
   references/overbar-review.md
   references/project-workflow.md
@@ -346,7 +346,7 @@ python scripts/capture_pdf_region.py book.pdf --page 42 --bbox 80 120 500 640 \
 工作流依据 MathTranslations 公开指南整理，表述与实现独立完成。在线指南、术语资源与
 模板可能更新，实际项目应以[指南页面](https://mathtranslations.org/guide/)当前版本为准。
 
-v3.3 起手工程及 2026-12-16 术语库的来源见 [NOTICE](NOTICE.md)。下述授权记录对应早期单文件模板与 logo。
+v3.3 起手工程及 2026-12-23 术语库的来源见 [NOTICE](NOTICE.md)。下述授权记录对应早期单文件模板与 logo。
 
 旧版模板配置核对过官方 `mathtranslations-translation-template.zip`（2026-08-23 版；
 旧名 `MathTranslations-Template.c9598d4a8d56.zip` 为同一模板的早期发布）的实际 TeX

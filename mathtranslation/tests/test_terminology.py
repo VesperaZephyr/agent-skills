@@ -13,10 +13,10 @@ class TerminologyTests(unittest.TestCase):
 
     def test_complete_snapshot(self):
         summary = self.db.validate()
-        self.assertEqual(summary["rows"], 3062)
+        self.assertEqual(summary["rows"], 3064)
         self.assertEqual(summary["policy"], {"confirmed": 3141, "exception": 93})
-        self.assertEqual(summary["sources"], {"EN/ZH":1938, "EN":937, "ZH":35, "—":152})
-        self.assertEqual(summary["comparison"], {"same":2613, "variant":212, "review":44, "supplement":193})
+        self.assertEqual(summary["sources"], {"EN/ZH":2053, "EN":1000, "ZH":11})
+        self.assertEqual(summary["comparison"], {"same":2595, "variant":230, "review":44, "supplement":195})
 
     def test_project_precedence(self):
         for term, old, new in [("proper morphism", "紧合态射", "真态射"),

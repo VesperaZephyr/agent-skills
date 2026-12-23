@@ -1,6 +1,6 @@
 # 数学英汉术语查询与裁定
 
-2026-12-16 版是翻译和审校使用的最新双语资料。[Markdown 速查表](math_terminology_glossary_20261216.md) 可按学科浏览，[结构化原表](math_terminology_glossary_20261216.json) 保留外文与中文摘录、参考链接、别名、消歧说明及合并关系。两份文件记录同一批 3,062 个义项。旧版[项目定译](confirmed-terminology.md)和[例外表](terminology-exceptions.md)仍负责项目用词约定。
+2026-12-23 版是翻译和审校使用的最新双语资料。[Markdown 速查表](math_terminology_glossary_20261223.md) 可按学科浏览，[结构化原表](math_terminology_glossary_20261223.json) 保留外文与中文摘录、参考链接、别名、消歧说明及合并关系。两份文件记录同一批 3,064 个义项（`EN/ZH` 2,053 条、`EN` 1,000 条、`ZH` 11 条，0 条无出处）。旧版[项目定译](confirmed-terminology.md)和[例外表](terminology-exceptions.md)仍负责项目用词约定。
 
 ## 在技能目录查询
 
@@ -22,6 +22,6 @@ python scripts/terminology.py --check
 
 ## 更新与验证
 
-[对照索引](terminology-crosswalk.md) 列出需要关注的 449 行。按英文和旧表英文别名匹配，统一常见连字符、空白和普通文本大小写，数学表达式保留大小写。review 优先标记触及例外表者，supplement 表示英文未命中，variant 表示旧表有该词但中文字符串不同，same 表示有相同译名。它们只描述词形，不能直接认定为新概念、错译或语义一致。
+[对照索引](terminology-crosswalk.md) 列出需要关注的 469 行。按英文和旧表英文别名匹配，统一常见连字符、空白和普通文本大小写，数学表达式保留大小写。review 优先标记触及例外表者，supplement 表示英文未命中，variant 表示旧表有该词但中文字符串不同，same 表示有相同译名。它们只描述词形，不能直接认定为新概念、错译或语义一致。
 
 --check 检查主编号与合并编号是否冲突，逐行对照两版的顺序、编号、分类、英汉词形、别名、语境及出处标记，并检查对照索引。更换版本时更新脚本 BASE 和文件链接，用 Glossary().crosswalk() 生成候选索引，审阅差异后再更新测试。原始资料及旧表归属说明随表保留。

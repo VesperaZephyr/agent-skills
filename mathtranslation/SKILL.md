@@ -44,7 +44,7 @@ Read the relevant rows before working. Consult long glossaries by term.
 | Project scope, build acceptance, reference plans and resumable review | [project-workflow.md](references/project-workflow.md) | `scripts/book_project.py`, `scripts/book_build.py` |
 | 原书版式 / custom Chinese book template | [source-style.md](references/source-style.md), [workflow.md](references/workflow.md) | `scripts/sample_book_style.py`, `assets/source-style/` |
 | New project / chapter staging | [workflow.md](references/workflow.md), [mathtranslations-template.md](references/mathtranslations-template.md) | `assets/template-v3.3/` (MathTranslations only), `assets/mathtranslations-translation-template.tex` (legacy reference) |
-| Terminology & anti-calque prose | [2026-12-16 bilingual lookup](references/terminology-guide.md), [confirmed-terminology.md](references/confirmed-terminology.md), [terminology-exceptions.md](references/terminology-exceptions.md), [math-prose-pitfalls.md](references/math-prose-pitfalls.md) | `scripts/terminology.py` (lookup and sources), `scripts/audit_latex.py` (calques) |
+| Terminology & anti-calque prose | [2026-12-23 bilingual lookup](references/terminology-guide.md), [confirmed-terminology.md](references/confirmed-terminology.md), [terminology-exceptions.md](references/terminology-exceptions.md), [math-prose-pitfalls.md](references/math-prose-pitfalls.md) | `scripts/terminology.py` (lookup and sources), `scripts/audit_latex.py` (calques) |
 | French mathematical sources | [french-mathematics.md](references/french-mathematics.md), [french-calibration.json](references/french-calibration.json) | — |
 | Independent review & forensic audit | [independent-review.md](references/independent-review.md), [forensic-review.md](references/forensic-review.md), [fidelity-patterns.md](references/fidelity-patterns.md), [overbar-review.md](references/overbar-review.md) | `scripts/inventory_overbars.py` |
 | Review ledger | [batch import](references/batch-review-import.md) | `scripts/review_ledger.py`, `scripts/import_review_units.py` |
@@ -161,8 +161,8 @@ The master of `references/source-diagrams.md` is in `latex-array-diagram-audit`.
 Synchronize its standalone copies in `mathtranslation` and `latex-book-retypeset`
 and check all three digests together.
 
-For terminology provenance consult `references/math_terminology_glossary_20261216.md`
-and the matching `references/math_terminology_glossary_20261216.json` data.
+For terminology provenance consult `references/math_terminology_glossary_20261223.md`
+and the matching `references/math_terminology_glossary_20261223.json` data.
 Use `scripts/reference_plan.py` for reviewed link plans, `scripts/display_review.py`
 for display inventories and `scripts/analysis_review.py` for analysis-specific checks.
 Use [Windows notes](references/windows-build-notes.md) for environment troubleshooting.

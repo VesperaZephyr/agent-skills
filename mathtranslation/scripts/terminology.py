@@ -8,7 +8,7 @@ import sys
 import unicodedata
 
 ROOT = Path(__file__).resolve().parents[1] / "references"
-BASE = "math_terminology_glossary_20261216"
+BASE = "math_terminology_glossary_20261223"
 
 
 def key(text):

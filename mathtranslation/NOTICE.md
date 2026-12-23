@@ -42,13 +42,15 @@ The bundled `mathtranslation.cls` identifies itself as version 3.3 dated
 and build script. The archive hashes and permission statement above document
 the earlier single-file template and logo only.
 
-The Markdown and JSON files named `math_terminology_glossary_20261216` in
-`references/` are a dated Math Translations English–Chinese glossary snapshot.
-The Markdown preface credits `math-translations-terms-full_upgraded_20261216.md`
-and documents deduplication, sense disambiguation and additional Chinese
-textbook references. The 3,062 senses retain their IDs and source fields in
-the structured data. Consult the original publications for quoted passages.
-The project decisions and exceptions are separate from this snapshot.
+The Markdown and JSON files named `math_terminology_glossary_20261223` in
+`references/` are a dated Math Translations English–Chinese glossary snapshot
+(with matching `references/bibliography_complete_20261223.md`).
+The Markdown preface credits `math-translations-terms-full_20261223_working.md`
+and documents deduplication, sense disambiguation, 100% foreign-source
+completion and published original Chinese textbook references. The 3,064 senses
+retain their IDs and source fields in the structured data. Consult the original
+publications for quoted passages. The project decisions and exceptions are
+separate from this snapshot.
 
 ## Shared maintenance
 
