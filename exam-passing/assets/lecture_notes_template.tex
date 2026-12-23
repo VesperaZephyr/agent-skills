@@ -11,6 +11,8 @@
 \usepackage{siunitx}
 \sisetup{per-mode=symbol}
 \usepackage{booktabs,tabularx,xltabular,xcolor,fancyhdr,hyperref,needspace}
+% 生成带编号、默认展开的 PDF 书签 (bookmark 须在 hyperref 之后加载, 单轮即更新且无旧书签残留).
+\usepackage{bookmark}
 % 选择题选项用 tasks 分栏排列 (A/B/C/D); 解题步骤每步换行用 enumerate.
 % 键名是 column-sep (不是 col-spaceX); label=(\Alph*) 给出 (A)(B)(C)(D).
 \usepackage{tasks}
@@ -36,6 +38,7 @@
     citecolor=primary,
     urlcolor=primary
 }
+\bookmarksetup{open=true, openlevel=2, numbered=true}
 \setlength{\parskip}{5pt plus 2pt minus 1pt}
 \pagestyle{fancy}
 \fancyhf{}
@@ -147,6 +150,9 @@
 \tcolorboxenvironment{exercise}{examplestyle}
 \tcolorboxenvironment{remark}{theoremstyle}
 
+% 证毕符号防孤行约定: proof/solution 以行间公式、enumerate/itemize 或居中图结尾时,
+% 必须在末行显式写 \qedhere (如 \[ ... \qedhere \]、最后一个 \item 末尾), 使 \qed 与末行同行,
+% 避免证毕符号单独掉到下一行甚至下一页.
 \makeatletter
 \renewenvironment{proof}[1][\proofname]{\par
   \pushQED{\qed}%

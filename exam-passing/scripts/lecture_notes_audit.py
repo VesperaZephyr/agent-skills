@@ -1033,6 +1033,51 @@ class Auditor(object):
                     )
         self.stats["eponymous_transliterations"] = ep_hits
 
+    def check_bookmarks_and_qed(self):
+        # PDF 书签检查: 加载 hyperref 时建议搭配 bookmark + \bookmarksetup, 且不在 \hypersetup 重复传 bookmarks=
+        has_hyperref = bool(re.search(r"\\usepackage(?:\[[^\]]*\])?\{[^}]*\bhyperref\b[^}]*\}", self.preamble))
+        has_bookmark = bool(re.search(r"\\usepackage(?:\[[^\]]*\])?\{[^}]*\bbookmark\b[^}]*\}", self.preamble))
+        if has_hyperref and not has_bookmark:
+            self.add("WARN", "missing-bookmark",
+                     r"导言区已加载 hyperref 但未加载 bookmark; 建议添加 \usepackage{bookmark} "
+                     r"与 \bookmarksetup{open=true, openlevel=2, numbered=true} 生成带编号 PDF 书签 (spec §4)")
+        if has_bookmark:
+            for m in re.finditer(r"\\hypersetup\s*\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}", self.preamble, re.S):
+                if re.search(r"\bbookmarks\s*=", m.group(1)):
+                    self.add("WARN", "hypersetup-bookmarks-dup",
+                             r"已加载 bookmark 宏包时勿在 \hypersetup 内重复设置 bookmarks=... "
+                             r"(会触发 hyperref 警告), 改用 \bookmarksetup{open=true, openlevel=2, numbered=true}",
+                             m.start())
+
+        # 证毕符号同行收口检查: solution/proof 以行间公式、列表或居中图结尾时须加 \qedhere
+        orphan_qed = []
+        end_re = re.compile(r"\\end\{(solution|proof)\}")
+        for m in end_re.finditer(self.body):
+            before = self.body[:m.start()].rstrip()
+            if not before:
+                continue
+            prev_lines = before.split("\n")
+            prev = prev_lines[-1].strip()
+            needs_qedhere = False
+            if prev.endswith(r"\]") and r"\qedhere" not in prev:
+                needs_qedhere = True
+            elif prev in (r"\end{enumerate}", r"\end{itemize}"):
+                k = len(prev_lines) - 2
+                while k >= 0 and not prev_lines[k].strip():
+                    k -= 1
+                if k >= 0 and r"\qedhere" not in prev_lines[k]:
+                    needs_qedhere = True
+            elif prev == r"\end{center}" and r"\qedhere" not in before[-200:]:
+                needs_qedhere = True
+            if needs_qedhere:
+                ln = self.bl(m.start())
+                orphan_qed.append(ln)
+                self.add("WARN", "orphan-qed",
+                         r"第 %d 行 \end{%s} 前以行间公式/列表/居中图结尾但缺少 \qedhere, "
+                         r"可能导致证毕符号单独换行或跨页 (spec §4)" % (ln, m.group(1)),
+                         self.body_start + m.start())
+        self.stats["orphan_qed"] = len(orphan_qed)
+
     def run(self):
         self.check_encoding()
         self.check_environments()
@@ -1043,6 +1088,7 @@ class Auditor(object):
         self.check_language()
         self.check_layout()
         self.check_voice()
+        self.check_bookmarks_and_qed()
         return self.issues, self.stats
 
     def report(self, quiet=False):

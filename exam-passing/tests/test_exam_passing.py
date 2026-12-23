@@ -290,6 +290,75 @@ class ExamPassingTests(unittest.TestCase):
             ):
                 self.assertIn(expected, codes)
 
+    def test_audit_catches_bookmark_and_orphan_qed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bad1 = Path(tmp) / "no_bookmark.tex"
+            bad1.write_bytes(
+                (
+                    "\\documentclass{article}\r\n"
+                    "\\usepackage{hyperref}\r\n"
+                    "\\begin{document}\r\n"
+                    "\\begin{solution}\r\n"
+                    "\\[ x = 1. \\]\r\n"
+                    "\\end{solution}\r\n"
+                    "\\begin{proof}\r\n"
+                    "\\begin{enumerate}\r\n"
+                    "\\item 第一步.\r\n"
+                    "\\end{enumerate}\r\n"
+                    "\\end{proof}\r\n"
+                    "\\end{document}\r\n"
+                ).encode("utf-8")
+            )
+            issues1, stats1 = AUDIT.Auditor(str(bad1), eol_mode="crlf", subject="math").run()
+            codes1 = {i.code for i in issues1}
+            self.assertIn("missing-bookmark", codes1)
+            self.assertEqual(stats1["orphan_qed"], 2)
+
+            bad2 = Path(tmp) / "dup_bookmark.tex"
+            bad2.write_bytes(
+                (
+                    "\\documentclass{article}\r\n"
+                    "\\usepackage{hyperref}\r\n"
+                    "\\usepackage{bookmark}\r\n"
+                    "\\hypersetup{bookmarks=true}\r\n"
+                    "\\begin{document}\r\n"
+                    "\\begin{solution}\r\n"
+                    "\\[ x = 1. \\qedhere\\]\r\n"
+                    "\\end{solution}\r\n"
+                    "\\end{document}\r\n"
+                ).encode("utf-8")
+            )
+            issues2, stats2 = AUDIT.Auditor(str(bad2), eol_mode="crlf", subject="math").run()
+            codes2 = {i.code for i in issues2}
+            self.assertIn("hypersetup-bookmarks-dup", codes2)
+            self.assertEqual(stats2["orphan_qed"], 0)
+
+            clean = Path(tmp) / "clean_bookmark_qed.tex"
+            clean.write_bytes(
+                (
+                    "\\documentclass{article}\r\n"
+                    "\\usepackage{hyperref}\r\n"
+                    "\\usepackage{bookmark}\r\n"
+                    "\\hypersetup{colorlinks=true}\r\n"
+                    "\\bookmarksetup{open=true, openlevel=2, numbered=true}\r\n"
+                    "\\begin{document}\r\n"
+                    "\\begin{solution}\r\n"
+                    "\\[ x = 1. \\qedhere\\]\r\n"
+                    "\\end{solution}\r\n"
+                    "\\begin{proof}\r\n"
+                    "\\begin{enumerate}\r\n"
+                    "\\item 第一步. \\qedhere\r\n"
+                    "\\end{enumerate}\r\n"
+                    "\\end{proof}\r\n"
+                    "\\end{document}\r\n"
+                ).encode("utf-8")
+            )
+            issues3, stats3 = AUDIT.Auditor(str(clean), eol_mode="crlf", subject="math").run()
+            codes3 = {i.code for i in issues3}
+            self.assertNotIn("missing-bookmark", codes3)
+            self.assertNotIn("hypersetup-bookmarks-dup", codes3)
+            self.assertEqual(stats3["orphan_qed"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
