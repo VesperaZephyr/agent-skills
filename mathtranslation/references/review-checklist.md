@@ -48,6 +48,10 @@ This checklist alone is not evidence that the passes occurred.
 - [ ] Translated Chinese prose and project-generated punctuation use English
   half-width characters. Compiled sources and final PDF were scanned, hits
   resolved or documented, and rendered spacing and line breaks checked.
+- [ ] Inside Chinese theorem/proposition/lemma/corollary statements, half-width
+  punctuation (`:` `;` `,` `.` `!` `?` `(` `)`) and Latin labels/surnames render
+  **upright** (theorem body uses `\normalfont\kaishu` / `\theoremfont`, never
+  `\theoremstyle{plain}` or `\itshape`).
 - [ ] Chinese double quotes use the TeX ligatures (two grave accents opening,
       two straight apostrophes closing), not Unicode curly quotes.
 - [ ] If the MathTranslations template is selected, Chinese prose sentences
@@ -109,7 +113,7 @@ This checklist alone is not evidence that the passes occurred.
 
 ## Pass 3: Build And Visual Comparison
 
-- [ ] For [source-style projects](source-style.md), compare the final PDF against the recorded original openings, facing pages, typography, numbering resets, equation side and back matter. Verify repeated visible numbers reach distinct intended destinations. Document sampling scope, Chinese reflow and deviations.
+- [ ] For [source-style projects](source-style.md), compare the final PDF against the recorded original openings, facing pages, typography (**including measured Part/Chapter/Section/Subsection heading sizes and ratios to body text**), numbering resets, equation side and back matter. Verify repeated visible numbers reach distinct intended destinations. Document sampling scope, Chinese reflow and deviations.
 
 - [ ] The full project build succeeds from a clean or documented state
   (`bash tools/build.sh full` for the `mathtranslation.cls` workflow: xelatex ×2

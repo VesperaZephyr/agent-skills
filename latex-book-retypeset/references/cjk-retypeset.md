@@ -210,3 +210,33 @@ label 写作 `thm:6.5.3p`。
 所有生成器统一 `from _texout import write_tex` 落盘：自动清洗 display 数学环境内部空行（杜绝 amsmath 级联报错）、
 折叠多余空行、写 CRLF 无 BOM，并打印 `bytes / blank_in_display_removed / BOM / CRCRLF`。
 **任何新生成器都必须走这个出口**，不要各自写 `open(...).write()`。
+
+---
+
+## 16. 定理/命题正文用 `\itshape` 导致半角标点倾斜
+
+| | |
+|---|---|
+| 症状 | 命题/定理/引理/推论正文中，中文汉字显示为直立楷体，但英文半角标点（`:` `;` `,` `.` `!` `?` `(` `)`）、序号 `(1)` 及西文人名（`Abel`、`Gauss`）**明显向右倾斜**，贴在直立楷体字旁极不协调 |
+| 根因 | `amsthm` 默认 `\theoremstyle{plain}`（或自定义 `\newtheoremstyle`）将正文字体设为 `\itshape`。在 `xeCJK`/`ctex` 下，`\itshape` 会把汉字映射到直立楷体（`ItalicFont=FandolKai`），但半角 ASCII 标点与西文字母不在 CJK 字类里，仍走**西文主字体斜体**（`cmunti`/Latin Modern Italic） |
+| 修法 | **在模板类/导言区的 `\newtheoremstyle` 中彻底去掉 `\itshape`**，改用只切中文字族的直立写法：`ctexbook`/`ctexart` 下用 `\normalfont\kaishu`（或 `\normalfont\fangsong`）；裸 `xeCJK` 下先 `\newCJKfontfamily\kaishu{FandolKai-Regular.otf}` 再用 `\normalfont\kaishu`。**严禁**保留 `\itshape` 而在正文 `.tex` 里到处包 `\textup{:}` 打补丁 |
+
+最小模板写法（`amsthm` + `xeCJK`/`ctex`）：
+
+```latex
+% 裸 xeCJK 需先声明：\newCJKfontfamily\kaishu{FandolKai-Regular.otf}
+\newtheoremstyle{zhplain}{6pt}{6pt}{\normalfont\kaishu}{}%
+  {\bfseries}{.}{.6em}{\thmnumber{#2 }\thmname{#1}\thmnote{ (#3)}}
+\theoremstyle{zhplain}
+\newtheorem{proposition}{命题}[section]
+```
+
+---
+
+## 17. 仿原书版式时靠猜 `\large`/`\Large`/`\huge` 导致标题偏小
+
+| | |
+|---|---|
+| 症状 | 按原书版式制作的章号、章名、节名、小节名明显比原书偏小、层级拉不开，视觉压不住正文 |
+| 根因 | ① 未实测原书各级标题与正文的字号/字高比值，直接套用 LaTeX 预设尺寸宏（`10pt` 下 `\large` 仅 `12pt` = `1.2×`，`\Large` 仅 `14.4pt` = `1.44×`，远小于多数数学专著的展示标题）；② 统计 PDF 字体只看字符数前 10，短标题被正文/公式挤出列表；③ 忽略西文全大写/展示体字高与中文方块字的视觉体量差，且未在同倍率并排图上核对 |
+| 修法 | ① 用 PyMuPDF（或 `mathtranslation/scripts/sample_book_style.py` 的 `heading_candidates`）实测原书每级标题的 `size_bp`、`bbox_height_bp` 及 `ratio_to_body = heading / body`（扫描件直接在同分辨率图像上量像素字高比 `heading_px / body_px`）；② 按 `目标正文字号 × ratio_to_body` 在 `\ctexset` / `\titleformat` 中用 `\fontsize{<字号>}{<行距>}\selectfont` 显式设值（并结合西文全大写视觉高度微调）；③ 试排章首、节首页后与原书**同物理倍率并排对照**，确认各级标题视觉比例吻合后再扩全书 |

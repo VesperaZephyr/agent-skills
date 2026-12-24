@@ -81,9 +81,9 @@ For custom chapter loaders, existing link macros, missing OCR blocks or stale re
 
 - Enable hyperref bookmarksnumbered=true for numbered book templates. Verify visible chapter and section numbers in the final PDF outline.
 
-- For source-style editions, verify actual chapter openings, running heads, figures and dense derivations against same-scale page
+- For source-style editions, verify actual chapter openings, **measured heading-to-body size ratios** (set via explicit `\fontsize`, not guessed `\large`/`\Large`), running heads, figures and dense derivations against same-scale page
   pairs before expanding the trial. Follow [source-style validation](references/source-style.md#paired-proof). Preserve panel
-  order and cross-check all position words after figure changes.
+  order and cross-check all position words after figure changes. In Chinese (`xeCJK`/`ctex`) theorem styles, use an upright CJK-only font switch (`\normalfont\kaishu` / `\theoremfont`), never `\theoremstyle{plain}` or `\itshape`, so half-width punctuation (`:` `;` `(` `)`) never slants next to upright KaiTi glyphs.
 - For long displays check [unnecessary breaks](references/latex-quality.md#width-probe) using scripts/probe_display_widths.py in a trusted scratch build. Align by mathematical step and measure the local line width before joining.
 - Use native TeX and semantic environments. Preserve genuine paragraph breaks, unordered prose, lists, notes and unnumbered
   displays. Keep a continuing display adjacent to its prose or `\item`. Align derivations by principal relations. Use `enumerate`
@@ -161,8 +161,9 @@ The master of `references/source-diagrams.md` is in `latex-array-diagram-audit`.
 Synchronize its standalone copies in `mathtranslation` and `latex-book-retypeset`
 and check all three digests together.
 
-For terminology provenance consult `references/math_terminology_glossary_20261223.md`
-and the matching `references/math_terminology_glossary_20261223.json` data.
+For terminology provenance consult [math_terminology_glossary_20261223.md](references/math_terminology_glossary_20261223.md),
+the matching `references/math_terminology_glossary_20261223.json` data, and the compiled
+[bibliography_complete_20261223.md](references/bibliography_complete_20261223.md).
 Use `scripts/reference_plan.py` for reviewed link plans, `scripts/display_review.py`
 for display inventories and `scripts/analysis_review.py` for analysis-specific checks.
 Use [Windows notes](references/windows-build-notes.md) for environment troubleshooting.

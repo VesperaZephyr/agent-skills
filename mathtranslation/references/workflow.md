@@ -80,7 +80,7 @@ Create a project glossary with at least:
 |---|---|---|---|
 | compact | 紧 | topology; not everyday "compact" | current glossary/textbook |
 
-Look up each key term in the [2026-12-16 bilingual glossary](terminology-guide.md). Record the relevant ID, definition and project choice. Inspect both source excerpts when available, especially for homonyms. Use the latest table for additional senses after checking the context.
+Look up each key term in the [2026-12-23 bilingual glossary](terminology-guide.md). Record the relevant ID, definition and project choice. Inspect both source excerpts when available, especially for homonyms. Use the latest table for additional senses after checking the context.
 
 Use the bundled [confirmed terminology](confirmed-terminology.md) (Banana
 Space priority on school conflicts; algebraic `form` accepts both 「型」 and

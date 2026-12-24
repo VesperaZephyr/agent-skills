@@ -9,11 +9,11 @@
 | 能力 | 说明 | 入口 |
 |---|---|---|
 | 西文书（GTM 类） | OCR 双层文本乱码、编号公式共享计数器、Claim 按章编号、overfull 修复 | `references/discipline.md`、`references/pitfalls.md` |
-| 中文书（`xeCJK`） | TikZ `plot[domain]` 转 `plot[smooth] coordinates`、Fandol 缺字回退、`CJKglue` 松排、biber 中文书目 | `references/cjk-retypeset.md` |
+| 中文书（`xeCJK`） | TikZ `plot[domain]` 转 `plot[smooth] coordinates`、Fandol 缺字回退、`CJKglue` 松排、biber 中文书目、定理 `\normalfont\kaishu` 防半角标点倾斜、按实测比例 `\fontsize` 设标题 | `references/cjk-retypeset.md` |
 | 分章页码专著 | `\chapcode` 页码机制、`\pagestyle{empty}` 泄漏、`biblatex` sortkey、目录页码超链接 | `references/chapcode-retypeset.md` |
 | 裸编号专著 | 按关键词/按节重启、`\folio` 只锁分部起点、`bib:n`/`exer:` 锚点、`.aux` 配平解析 | `references/samuel-style-retypeset.md` |
 | OCR 数学字体 | 行内/行间统一恢复数学斜体、语义正体保护、允许清单、成品字形证据 | `references/math-font-retypeset.md`、`scripts/audit_math_fonts.py`、`scripts/sample_math_glyphs.py` |
-| 手写笔记 / 回忆版试卷 / 窄栏 AMS | 条带细读与双向校勘、OCR 与原题错误分离、窄版心左置编号 | `references/handwritten-notes-retypeset.md`、`references/recalled-exams.md`、`references/narrow-ams-retypeset.md` |
+| 手写笔记 / 回忆版试卷 / 窄栏 AMS | 无基线版式自建、双源核对与覆盖率审计、编者注盒、映射/运算表配方、条带细读、OCR 与原题错误分离、窄版心左置编号 | `references/handwritten-notes-retypeset.md`、`references/recalled-exams.md`、`references/narrow-ams-retypeset.md` |
 | 交叉引用补全 | 七轮递进策略 + 习题 label 安全重建 + 裸编号书链接化 + 编号一致性审计 | `references/crossref.md`、`scripts/audit_label_numbers.py`、`scripts/audit_internal_links.py` |
 | 现稿逐句审阅与原页取证 | 印次核验、正反对读、缺页/微小字形高清取证、无文字层扫描件对照图 | `references/content-audit.md`、`references/page-evidence-review.md`、`references/evidence-comparison.md` |
 | 有界并行与索引专项 | 文件所有权、来源映射台账、原书索引与成品双向对账 | `references/parallel-retypeset.md`、`scripts/compare_index_ledgers.py` |

@@ -118,6 +118,8 @@
 | 纯 CJK 行 2–3pt Overfull | 西文可用断字/连字符；**汉字无连字符、无伸缩** | `\tracingparagraphs` 诊断 → 局部 `CJKglue` 均匀松排（`\hspace`/`fil` 均错） |
 | 图标签重叠（`$2n$`/`$2n+1$`） | 数学标签宽度远大于数字刻度 | 错落下沉或斜引线 |
 | 末尾空白页 | 西文 `openright` 常见；中文 cls 是 `openany` 却仍出现 | 查 `\makebibliography` 内 `\cleardoublepage`，奇偶合原书即预期 |
+| 定理正文半角冒号/括号倾斜 | `\theoremstyle{plain}`/`\itshape` 下汉字走直立楷体，半角标点仍走斜体西文 | `\newtheoremstyle` 正文改 `\normalfont\kaishu`（禁 `\itshape`，禁正文包 `\textup{:}`） |
+| 仿原书标题偏小 | 猜 `\large`/`\Large`/`\huge` 未实测 `heading/body` 比值（10pt 下 `\large` 仅 1.2×） | 实测各级标题字号/字高比，显式 `\fontsize{...}{...}\selectfont` 并同倍率并排核对 |
 
 完整 15 条（含 `\extref` 回填、`\xlongequal[下]{上}`、子文件 `\section`、`memory exhausted`、
 shell 反斜杠剥层、biber 跨册复制残留、底料漏题、单一落盘出口）见 `references/cjk-retypeset.md`。

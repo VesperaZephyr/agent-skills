@@ -9,10 +9,14 @@
   top=27mm,bottom=25mm,headheight=14pt,headsep=7mm,footskip=12mm}
 \RequirePackage{amsmath,amssymb,amsthm,fancyhdr,emptypage}
 \RequirePackage[unicode,bookmarksnumbered=true,hidelinks]{hyperref}
+% Replace heading sizes with explicit \fontsize{<pt>}{<leading>}\selectfont
+% computed from measured source heading/body ratios (do NOT guess \large/\Large).
 \ctexset{
-  chapter={name={第,章},number=\arabic{chapter},format=\raggedright\huge\bfseries,
+  chapter={name={第,章},number=\arabic{chapter},
+           format=\raggedright\fontsize{22pt}{27pt}\selectfont\bfseries,
            beforeskip=12mm,afterskip=13mm},
-  section={number=\arabic{section},format=\raggedright\large\bfseries}}
+  section={number=\arabic{section},
+           format=\raggedright\fontsize{13.5pt}{17pt}\selectfont\bfseries}}
 \renewcommand{\chaptermark}[1]{\markboth{\thechapter\quad #1}{}}
 \renewcommand{\sectionmark}[1]{\markright{\arabic{section}\quad #1}}
 \fancypagestyle{body}{%
@@ -27,6 +31,9 @@
 \numberwithin{equation}{section}
 \renewcommand{\theequation}{\arabic{section}.\arabic{equation}}
 \renewcommand{\theHequation}{\theHsection.\arabic{equation}}
+% IMPORTANT: Use \normalfont\kaishu (CJK-only switch), NEVER \itshape or
+% \theoremstyle{plain}: under \itshape, CJK falls back to upright KaiTi while
+% half-width punctuation (: ; , . ( ) ? !) and Latin labels render slanted.
 \newtheoremstyle{bookstatement}{6pt}{6pt}{\normalfont\kaishu}{}%
   {\bfseries}{.}{.6em}{\thmnumber{#2 }\thmname{#1}\thmnote{ (#3)}}
 \newtheoremstyle{bookdefinition}{6pt}{6pt}{\normalfont}{}%

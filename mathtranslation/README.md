@@ -141,6 +141,7 @@ mathtranslation/
   README.md
   references/analysis-books.md
   references/batch-review-import.md
+  references/bibliography_complete_20261223.md
   references/build-verify.md
   references/cls-v33-upgrade.md
   references/confirmed-terminology.md
@@ -242,6 +243,7 @@ mathtranslation/
 | `scripts/review_ledger.py` / `import_review_units.py` | 全稿审校覆盖台账与批量导入 | 写台账 JSON |
 | `scripts/index_review_ledger.py` / `audit_index_pdf_links.py` / `audit_related_indexes.py` | 索引分片台账、PDF 链接批查与关联索引追踪 | 台账/报告 |
 | `scripts/inventory_overbars.py` | TeX 显式上划线记号候选盘点 | 只读/写清单 |
+| `scripts/sample_book_style.py` | 原书物理页取样、正文与各级标题实测字号/字高比（`heading_candidates` / `ratio_to_body`） | 写样张 PNG 与 `style.json` |
 
 ### `audit_latex.py` — 确定性审计
 
@@ -311,6 +313,8 @@ python scripts/capture_pdf_region.py book.pdf --page 42 --bbox 80 120 500 640 \
 ## 排版与图表约定
 
 - 行间公式按数学结构选用环境（单式用 `equation` / `\[...\]`，推导链用 `align` 并以主关系符对齐，无对齐关系用 `gather`）；不得并排放多个 `\[ \]`，且承接同段正文时不留空行或 `\par`。
+- 按原书样式设计模板时，必须实测各级标题与正文的字号及视觉字高比值，用显式 `\fontsize{...}{...}\selectfont` 设定并同倍率并排核验（禁止估猜 `\large`/`\Large`/`\huge`）。
+- 中文定理/命题正文若排楷体或仿宋，须在 `\newtheoremstyle` 中使用只切中文字族的直立写法（`\normalfont\kaishu` / `\theoremfont`），严禁使用 `\theoremstyle{plain}` 或 `\itshape`，避免英文半角标点（`:` `;` `(` `)`）在直立汉字旁倾斜。
 - 有序列表用 `enumerate`，不手写编号。
 - 中文双引号用 TeX 连字：开引号两个反引号，闭引号两个直撇号；不用 Unicode 弯引号。
 - 带编号的浮动图：`\begin{figure}[htbp] \centering ... \caption{...}\label{fig:...} \end{figure}`，

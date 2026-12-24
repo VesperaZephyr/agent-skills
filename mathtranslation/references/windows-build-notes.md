@@ -34,8 +34,8 @@ Use [project-workflow.md](project-workflow.md) for current commands and acceptan
   (`EF BB BF`) — either corrupts a UTF-8 `.tex`. The only safe form is
   `[IO.File]::WriteAllText($p, $s, [Text.UTF8Encoding]::new($false))` (no BOM; CRLF survives if `$s`
   contains it). Simplest rule: write text with the **Write/Edit** tool or with Python.
-- Toolchains (TeX Live 2026): `D:\texlive\2026\bin\windows\xelatex.exe`, `...\biber.exe`.
-- Managed Python `C:\Users\asus\.workbuddy\binaries\python\versions\3.13.12\python.exe` already has
+- Toolchains (TeX Live 2026): `<TEXLIVE_BIN>\xelatex.exe`, `...\biber.exe`.
+- Managed Python (`<PYTHON_EXE>`, e.g. WorkBuddy's bundled Python 3.13) already has
   **PyMuPDF** (`import pymupdf`). Use it for precise page rendering + text extraction —
   for large 600+ page book PDFs, extracting/rendering specific target pages to PNG is vastly faster
   and avoids context limits.
@@ -92,7 +92,7 @@ executables by absolute path perfectly well — and in many sessions the **coreu
 first, as in the environment notes). A Python driver invoked as
 
 ```
-"C:/Users/asus/.workbuddy/binaries/python/versions/3.13.12/python.exe" "D:/.../build_and_check.py"
+"<PYTHON_EXE>" "<PROJECT_OR_SKILL>/build_and_check.py"
 ```
 
 is a **more reliable channel than PowerShell** for anything that touches text encoding.
@@ -152,9 +152,6 @@ call `subprocess.run([...], cwd=WD, capture_output=True)`. Decode output with
 > all.)
 
 
-- `dirname`/`head`/`ls`/`wc`/`tail` are **broken** in the Bash tool. Use Python for all file work:
-  `C:/Users/asus/.workbuddy/binaries/python/versions/3.13.12/python.exe`.
-- TeX binaries live in `D:\texlive\2026\bin\windows\`.
-- Preserve each source file's original line endings (many are CRLF); do not let an editor flip them.
-- Deleting many temp files (`_cltest*`) can trip `SAFE_DELETE_BULK_CONFIRM_REQUIRED`; just re-issue
+- Preserve each source file's original line endings (many project `.tex` files are CRLF); do not let an editor flip them.
+- Deleting many temp files (`_cltest*`) can trip bulk-delete confirmation prompts; just re-issue
   the build instead of chaining a big delete.

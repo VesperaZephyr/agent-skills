@@ -13,7 +13,12 @@ metadata:
 
 # LaTeX Book Re-typeset
 
-Reconstruct mathematical books or audit existing drafts against the designated source. Pair with [mathtranslation](../mathtranslation/SKILL.md) for Chinese translation, terminology and prose. For mixed work, apply the user's chosen template to presentation and the source edition to content and numbering.
+Reconstruct mathematical books or audit existing drafts against the designated source. Pair with
+[mathtranslation](../mathtranslation/SKILL.md) for Chinese translation, terminology and prose, and
+optionally with [math-lecture-notes](../math-lecture-notes/SKILL.md) (`audit_math_notes.py`) for
+static prose/punctuation auditing of reconstructed Chinese lecture notes while preserving source
+fidelity. For mixed work, apply the user's chosen template to presentation and the source edition to
+content and numbering.
 
 ## Establish the baseline
 
@@ -58,7 +63,13 @@ Read only the applicable tracks. Treat parameters and commands from named books 
 
 ## Reconstruct the edition
 
-1. Sample openings, facing pages, dense text, displays, exercises and back matter. Derive type, margins, heading levels, running heads, folios and counter resets from actual pages. Proof a representative range before expanding. Avoid forcing line or page breaks solely to match pagination.
+1. Sample openings, facing pages, dense text, displays, exercises and back matter. Derive type, margins, heading levels,
+   **measured heading-to-body size/height ratios (set via explicit `\fontsize{...}{...}\selectfont`, never guessed
+   `\large`/`\Large`/`\huge`)**, running heads, folios and counter resets from actual pages. In Chinese (`xeCJK`/`ctex`)
+   theorem bodies, use an upright CJK-only switch (`\normalfont\kaishu` / `\theoremfont`) instead of `\theoremstyle{plain}` or
+   `\itshape`, so half-width punctuation (`:` `;` `,` `.` `(` `)`) never slants next to upright KaiTi glyphs. Proof a
+   representative range against same-scale source pairs before expanding. Avoid forcing line or page breaks solely to match
+   pagination.
 2. Trace consecutive statements, numbered and unnumbered equations, chapter boundaries and appendices. Use shared counters only
    where observed. For independent bare numbers keep chapter and section in the destination identity. For hand-numbered material
    separate the printed value from the anchor. Check Claim and remark numbering by chapter. Preserve jumps, repeated visible

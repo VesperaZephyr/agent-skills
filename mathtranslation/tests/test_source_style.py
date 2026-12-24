@@ -31,7 +31,10 @@ class SourceStyleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             pdf, out = Path(tmp) / "source.pdf", Path(tmp) / "proof"
             with pymupdf.open() as doc:
-                doc.new_page(width=360, height=540).insert_text((40, 50), "First line\nSecond line")
+                p1 = doc.new_page(width=360, height=540)
+                p1.insert_text((40, 50), "Chapter 1", fontsize=24)
+                p1.insert_text((40, 80), "1.1 Preliminaries", fontsize=14)
+                p1.insert_text((40, 110), "First line of body text.\nSecond line of body text.", fontsize=10)
                 doc.new_page()
                 doc.new_page().set_rotation(90)
                 doc.save(pdf)
@@ -41,7 +44,13 @@ class SourceStyleTests(unittest.TestCase):
             self.assertEqual(len(rows), 3)
             self.assertEqual(rows[0]["mm"], [127, 190.5])
             self.assertTrue(rows[0]["fonts"])
+            self.assertEqual(rows[0]["body_size_bp"], 10.0)
+            heads = rows[0]["heading_candidates"]
+            self.assertEqual([h["size_bp"] for h in heads], [24.0, 14.0])
+            self.assertEqual([h["ratio_to_body"] for h in heads], [2.4, 1.4])
             self.assertIsNone(rows[1]["leading_bp"])
+            self.assertIsNone(rows[1]["body_size_bp"])
+            self.assertEqual(rows[1]["heading_candidates"], [])
             self.assertIn("manual", rows[1]["status"])
             self.assertEqual(rows[2]["rotation"], 90)
             self.assertTrue(all((out / row["preview"]).is_file() for row in rows))

@@ -1,6 +1,6 @@
 # 数学英汉术语查询与裁定
 
-2026-12-23 版是翻译和审校使用的最新双语资料。[Markdown 速查表](math_terminology_glossary_20261223.md) 可按学科浏览，[结构化原表](math_terminology_glossary_20261223.json) 保留外文与中文摘录、参考链接、别名、消歧说明及合并关系。两份文件记录同一批 3,064 个义项（`EN/ZH` 2,053 条、`EN` 1,000 条、`ZH` 11 条，0 条无出处）。旧版[项目定译](confirmed-terminology.md)和[例外表](terminology-exceptions.md)仍负责项目用词约定。
+2026-12-23 版是翻译和审校使用的最新双语资料。[Markdown 速查表](math_terminology_glossary_20261223.md) 可按学科浏览，[结构化原表](math_terminology_glossary_20261223.json) 保留外文与中文摘录、参考链接、别名、消歧说明及合并关系，[完整参考书目](bibliography_complete_20261223.md)汇总了全部中外文教材与专著出处。两份术语文件记录同一批 3,064 个义项（`EN/ZH` 2,053 条、`EN` 1,000 条、`ZH` 11 条，0 条无出处）。旧版[项目定译](confirmed-terminology.md)和[例外表](terminology-exceptions.md)仍负责项目用词约定。
 
 ## 在技能目录查询
 

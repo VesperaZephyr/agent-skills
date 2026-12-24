@@ -85,6 +85,19 @@ Check both authored text and punctuation emitted by the project's macros
 source titles required verbatim and retained artwork as applicable. Treat
 LaTeX syntax, URLs and mathematical operators by their own rules.
 
+**Upright punctuation inside Chinese theorem statements (never use `\itshape`):**
+In `xeCJK` / `ctex` templates, never use `amsthm`'s default `\theoremstyle{plain}`
+or `\itshape` to switch theorem/proposition/lemma/corollary bodies to KaiTi or
+FangSong. Under `\itshape`, CJK characters fall back to upright `ItalicFont`
+(KaiTi), while ASCII half-width punctuation (`:` `;` `,` `.` `!` `?` `(` `)`)
+and Latin text (`(1)`, `Abel`, `Gauss`) are still rendered by the **italic**
+Latin font, creating visibly slanted colons and parentheses next to upright
+Chinese glyphs. Always define Chinese theorem styles with an upright CJK-only
+font switch (e.g. `\normalfont\kaishu`, `\normalfont\fangsong`, or a custom
+`\newCJKfontfamily\theoremfont` without `\itshape`). If slanted punctuation is
+spotted in a proof PDF, fix the theorem style in the class/preamble—never patch
+chapter `.tex` files with scattered `\textup{:}` wrappers.
+
 Before delivery, scan all compiled sources and the final PDF text for full-width
 punctuation. The `mathtranslations` profile of `scripts/audit_latex.py` reports
 source candidates. For other classes, use a character search or
