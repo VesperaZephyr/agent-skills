@@ -195,14 +195,15 @@
   }\vspace{6pt}%
 }
 
-% ---- 原生矢量示意图 (voice §7.1) ----
+% ---- 原生矢量示意图 (voice §7.1, 兼顾彩色阅读与黑白打印) ----
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,calc,positioning,fit,shapes.geometric}
-\definecolor{geoline}{HTML}{2C5AA0}
-\definecolor{geoaug}{HTML}{8FA0B6}
+\usetikzlibrary{arrows.meta,calc,positioning,fit,shapes.geometric,patterns}
+% 主曲线用深色且多曲线须叠加线型/标记/填充纹理区分; 辅助虚线亮度不宜过浅 (避免黑白复印发灰或丢失).
+\definecolor{geoline}{HTML}{1B3F7A}
+\definecolor{geoaug}{HTML}{526071}
 \definecolor{geofill}{HTML}{E7F0FB}
-\definecolor{geohi}{HTML}{C0562A}
-\definecolor{geohi2}{HTML}{1F8A70}
+\definecolor{geohi}{HTML}{B83B14}
+\definecolor{geohi2}{HTML}{0F6A56}
 \tikzset{
   geom/.style={line width=0.9pt, color=geoline},
   hidden/.style={line width=0.6pt, color=geoaug, dashed},
