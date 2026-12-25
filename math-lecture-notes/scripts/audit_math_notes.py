@@ -18,6 +18,13 @@ Checks performed:
  12. Dunhao (、) misused directly between math formulas ($...$、$...$).
  13. Cross-file / intra-file terminology inconsistency (e.g. 共变函子 vs 协变函子).
  14. Telegraphic choppy prose (consecutive stub sentences lacking logical flow).
+ 15. Blank line immediately before display math (\\[).
+ 16. Manual QED symbols (\\square, \\blacksquare, \\qed) clashing with ntheorem \\openbox.
+ 17. Theorem/example/proof environment immediately followed by block env or \\[ (ntheorem header layout break).
+ 18. Inline proof markers inside example environments.
+ 19. Non-\\mathsf concrete category macros (\\operatorname{Arr/Comp/Sh/Alg/...}, \\mathbf{Ab}, \\mathcal M_R).
+ 20. Excessive \\subsection count (>6) inside a single \\section.
+ 21. Cross-file / intra-file operator notation mixing (e.g. \\ker vs \\Ker, \\coker/\\operatorname{cok} vs \\Coker, \\coim vs \\Coim, \\im vs \\operatorname{Im}) without enforcing a single school.
 
 Usage:
   python audit_math_notes.py path/to/chapter1.tex
@@ -123,6 +130,15 @@ MATH_DUNHAO_RE = re.compile(r"\$[^$\n]+\$、\$[^$\n]+\$")
 CJK_CHAR_RE = re.compile(r"[\u4e00-\u9fff]")
 INLINE_MATH_RE = re.compile(r"\$[^$\n]*\$")
 LATEX_CMD_RE = re.compile(r"\\[a-zA-Z]+(?:\[[^\]]*\])?(?:\{[^}]*\})*")
+
+# Flag editorial framing, not arbitrary negations or conditional clauses.
+DEFENSIVE_HEDGE_PATTERNS = [
+    re.compile(r"(?:严格来说|严格地说|准确地说|准确来说)(?=[,，:\s：])"),
+    re.compile(r"(?:这里|此处|在此)(?:暂|就)?不(?:再|作详细)?展开|限于篇幅|(?:请)?读者(?:需|须|可|请)?自行(?:验证|证明|检验)|留给读者(?:自行)?(?:自证|验证|证明|检验)"),
+    re.compile(r"(?:这|上述结论)并不意味着(?:我们|就可以|可以简单|可以随意)|不能简单地(?:认为|理解为|下结论|断言)"),
+    re.compile(r"仅为直觉|仅作直观说明|(?:严格)?证明(?:略去|从略)(?=[.,，。;；\s]|$)|在没有额外假设的情况下[,， ]*(?:我们)?(?:应谨慎|需谨慎|不宜轻易|不能贸然)"),
+    re.compile(r"(?:为了?)?严谨起见|为避免误解|在某种意义下"),
+]
 
 AI_FILLER_PATTERNS = [
     "需要注意的是",
@@ -239,13 +255,61 @@ EPONYMOUS_TRANSLITERATION_PATTERNS = [
         re.compile(r"\bAbelian\s*(?:群|范畴|簇)"),
         "中文行文请用姓氏原形 'Abel 群 / Abel 范畴 / Abel 簇'",
     ),
+    (
+        re.compile(r"欧氏(?:空间|拓扑|直线|平面|度量|几何|范数|算法|距离)"),
+        "数学专有名词中请保留姓氏原形 'Euclid 空间 / Euclid 拓扑 / Euclid 直线 / Euclid 平面'",
+    ),
 ]
+
+NON_MATHSF_CAT_RE = re.compile(
+    r"\\operatorname\{(?:Arr|Comp|Sh|Alg|Set|Mod|Grp|Ab|Ring|Top|Vect|Cat)\}|\\mathbf\{Ab\}|\\mathcal\s*M_R\b"
+)
+MANUAL_QED_RE = re.compile(r"\\square\b|\\blacksquare\b|\\qed\b")
+IMMEDIATE_BLOCK_RE = re.compile(
+    r"\\begin\{(?:definition|definition-proposition|definition-theorem|definition-corollary|"
+    r"theorem|proposition|lemma|corollary|example|remark|proof)\}"
+    r"(?:\[[^\]]*\])?(?:\s*\\label\{[^}]*\})*\s*"
+    r"(?:\\begin\{(?:center|enumerate|itemize|tabular|adjustbox|tikzcd|tikzpicture)\}|\\\[)"
+)
+EXAMPLE_ENV_RE = re.compile(r"\\begin\{example\}(?:\[[^\]]*\])?([\s\S]*?)\\end\{example\}")
+INLINE_PROOF_MARKER_RE = re.compile(
+    r"(?:\{\\heiti\s*(?:证明|反证)|\\textbf\{(?:证明|反证)|^\s*(?:证明|反证)\s*[:：.])",
+    re.MULTILINE,
+)
 
 TERM_CONSISTENCY_PAIRS: List[Tuple[str, str]] = [
     ("共变函子", "协变函子"),
     ("反变函子", "逆变函子"),
     ("射影有限", "投射有限"),
     ("原像", "原象"),
+]
+
+# Soft consistency check: either style is valid, but mixing both in one project triggers a warning.
+OPERATOR_CONSISTENCY_GROUPS: List[Tuple[str, re.Pattern, re.Pattern, str]] = [
+    (
+        "ker",
+        re.compile(r"\\ker(?![a-zA-Z])|\\operatorname\{ker\}"),
+        re.compile(r"\\Ker(?![a-zA-Z])|\\operatorname\{Ker\}"),
+        "lowercase \\ker / \\operatorname{ker} vs capitalized \\Ker / \\operatorname{Ker}",
+    ),
+    (
+        "coker",
+        re.compile(r"\\coker(?![a-zA-Z])|\\operatorname\{(?:coker|cok)\}"),
+        re.compile(r"\\Coker(?![a-zA-Z])|\\operatorname\{(?:Coker|Cok)\}"),
+        "lowercase \\coker / \\operatorname{cok} vs capitalized \\Coker / \\operatorname{Cok}",
+    ),
+    (
+        "coim",
+        re.compile(r"\\coim(?![a-zA-Z])|\\operatorname\{coim\}"),
+        re.compile(r"\\Coim(?![a-zA-Z])|\\operatorname\{Coim\}"),
+        "lowercase \\coim / \\operatorname{coim} vs capitalized \\Coim / \\operatorname{Coim}",
+    ),
+    (
+        "im",
+        re.compile(r"\\im(?![a-zA-Z])|\\operatorname\{im\}"),
+        re.compile(r"\\operatorname\{Im\}"),
+        "lowercase \\im / \\operatorname{im} vs capitalized \\operatorname{Im}",
+    ),
 ]
 
 PROOF_BLEED_PREFIXES = (
@@ -390,6 +454,8 @@ def audit_files(files: List[Path], max_prose_lines: int = 8) -> List[Issue]:
     term_hits: Dict[str, List[Tuple[str, int]]] = {
         term: [] for pair in TERM_CONSISTENCY_PAIRS for term in pair
     }
+    op_lower_hits: Dict[str, List[Tuple[str, int]]] = {name: [] for name, _, _, _ in OPERATOR_CONSISTENCY_GROUPS}
+    op_upper_hits: Dict[str, List[Tuple[str, int]]] = {name: [] for name, _, _, _ in OPERATOR_CONSISTENCY_GROUPS}
 
     for path in files:
         text = path.read_text(encoding="utf-8", errors="replace")
@@ -428,6 +494,77 @@ def audit_files(files: List[Path], max_prose_lines: int = 8) -> List[Issue]:
                 para_lines = []
                 para_start = 0
 
+        # Multi-line / file-level structural checks (blank lines before \[, env-immediate blocks, inline proofs in examples, excessive subsections)
+        code_lines = [strip_comment(l) for l in lines]
+        code_text = "\n".join(code_lines)
+
+        for idx in range(1, len(code_lines)):
+            if code_lines[idx].lstrip().startswith(r"\[") and not code_lines[idx - 1].strip():
+                issues.append(
+                    Issue(
+                        file=str(path),
+                        line=idx + 1,
+                        severity="WARNING",
+                        code="BLANK_BEFORE_DISPLAY",
+                        message="Blank line immediately before \\[ creates an extra paragraph gap; remove it.",
+                    )
+                )
+
+        for m in IMMEDIATE_BLOCK_RE.finditer(code_text):
+            ln = code_text[: m.start()].count("\n") + 1
+            issues.append(
+                Issue(
+                    file=str(path),
+                    line=ln,
+                    severity="WARNING",
+                    code="ENV_IMMEDIATE_BLOCK",
+                    message="Theorem/example/proof env is immediately followed by a block env or \\[; add a short lead-in line to avoid ntheorem header distortion.",
+                )
+            )
+
+        for m in EXAMPLE_ENV_RE.finditer(code_text):
+            if INLINE_PROOF_MARKER_RE.search(m.group(1)):
+                ln = code_text[: m.start()].count("\n") + 1
+                issues.append(
+                    Issue(
+                        file=str(path),
+                        line=ln,
+                        severity="WARNING",
+                        code="INLINE_PROOF_IN_EXAMPLE",
+                        message="Proof/verification marker found inside example environment; move it to a standalone \\begin{proof}...\\end{proof} after \\end{example}.",
+                    )
+                )
+
+        sec_sub_count = 0
+        sec_start_line = 0
+        for idx, cl in enumerate(code_lines, start=1):
+            s = cl.strip()
+            if re.match(r"^\\section\*?\{", s):
+                if sec_sub_count > 6:
+                    issues.append(
+                        Issue(
+                            file=str(path),
+                            line=sec_start_line,
+                            severity="WARNING",
+                            code="EXCESSIVE_SUBSECTIONS",
+                            message=f"Section has {sec_sub_count} subsections (>6); prune single-example/definition subsections and rely on environment [Title].",
+                        )
+                    )
+                sec_sub_count = 0
+                sec_start_line = idx
+            elif re.match(r"^\\subsection\*?\{", s):
+                sec_sub_count += 1
+        if sec_sub_count > 6:
+            issues.append(
+                Issue(
+                    file=str(path),
+                    line=sec_start_line,
+                    severity="WARNING",
+                    code="EXCESSIVE_SUBSECTIONS",
+                    message=f"Section has {sec_sub_count} subsections (>6); prune single-example/definition subsections and rely on environment [Title].",
+                )
+            )
+
         for lineno, raw_line in enumerate(lines, start=1):
             code = strip_comment(raw_line)
             stripped = code.strip()
@@ -442,6 +579,12 @@ def audit_files(files: List[Path], max_prose_lines: int = 8) -> List[Issue]:
             for term in term_hits:
                 if term in code:
                     term_hits[term].append((str(path), lineno))
+            # Collect operator-casing consistency hits (flexible: either form is fine alone)
+            for op_name, low_re, up_re, _ in OPERATOR_CONSISTENCY_GROUPS:
+                if low_re.search(code):
+                    op_lower_hits[op_name].append((str(path), lineno))
+                if up_re.search(code):
+                    op_upper_hits[op_name].append((str(path), lineno))
 
             # 1. Fullwidth Chinese punctuation check
             punct_matches = FULLWIDTH_PUNCT_RE.findall(code)
@@ -457,7 +600,7 @@ def audit_files(files: List[Path], max_prose_lines: int = 8) -> List[Issue]:
                     )
                 )
 
-            # 2. ntheorem \qedhere check
+            # 2. ntheorem \qedhere and manual QED symbols
             if r"\qedhere" in code:
                 issues.append(
                     Issue(
@@ -466,6 +609,27 @@ def audit_files(files: List[Path], max_prose_lines: int = 8) -> List[Issue]:
                         severity="ERROR",
                         code="NTHEOREM_QEDHERE",
                         message="\\qedhere is undefined under ntheorem (AJbook.cls); remove it.",
+                    )
+                )
+            if MANUAL_QED_RE.search(code):
+                issues.append(
+                    Issue(
+                        file=str(path),
+                        line=lineno,
+                        severity="WARNING",
+                        code="MANUAL_QED_SYMBOL",
+                        message="Manual QED symbol (\\square/\\blacksquare/\\qed) found; rely on ntheorem's automatic \\openbox at \\end{proof}.",
+                    )
+                )
+            cat_m = NON_MATHSF_CAT_RE.search(code)
+            if cat_m:
+                issues.append(
+                    Issue(
+                        file=str(path),
+                        line=lineno,
+                        severity="WARNING",
+                        code="CATEGORY_NOT_MATHSF",
+                        message=f"Concrete category '{cat_m.group(0)}' should use \\mathsf{{...}} (e.g. \\mathsf{{Set}}, \\mathsf{{Mod}}_R, \\mathsf{{Arr}}, \\mathsf{{Comp}}).",
                     )
                 )
 
@@ -486,6 +650,13 @@ def audit_files(files: List[Path], max_prose_lines: int = 8) -> List[Issue]:
                     )
 
             # 4. AI filler / defensive phrases & awkward machine-translated math terms
+            for pattern in DEFENSIVE_HEDGE_PATTERNS:
+                if match := pattern.search(code):
+                    issues.append(Issue(
+                        file=str(path), line=lineno, severity="WARNING",
+                        code="DEFENSIVE_HEDGE",
+                        message=f"Potential defensive phrasing: '{match.group()}'. Preserve necessary hypotheses and supply omitted reasoning.",
+                    ))
             for phrase in AI_FILLER_PATTERNS:
                 if phrase in code:
                     issues.append(
@@ -747,6 +918,25 @@ def audit_files(files: List[Path], max_prose_lines: int = 8) -> List[Issue]:
                     message=(
                         f"Mixed terminology across scanned files: '{term_a}' ({len(hits_a)}x) "
                         f"and '{term_b}' ({len(hits_b)}x). Pick one and keep consistent."
+                    ),
+                )
+            )
+
+    # Cross-file / intra-file operator notation consistency check (non-rigid)
+    for op_name, _, _, desc in OPERATOR_CONSISTENCY_GROUPS:
+        low_hits = op_lower_hits[op_name]
+        up_hits = op_upper_hits[op_name]
+        if low_hits and up_hits:
+            first_file, first_line = up_hits[0]
+            issues.append(
+                Issue(
+                    file=first_file,
+                    line=first_line,
+                    severity="WARNING",
+                    code="OPERATOR_CASE_INCONSISTENCY",
+                    message=(
+                        f"Mixed '{op_name}' operator styles across scanned files ({desc}; "
+                        f"{len(low_hits)}x lower vs {len(up_hits)}x upper). Pick whichever fits the document and keep consistent (incl. coverpage)."
                     ),
                 )
             )

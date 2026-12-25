@@ -2,7 +2,7 @@
 name: math-lecture-notes
 description: Write, organize, or rewrite advanced Chinese mathematical lecture notes and reading notes in LaTeX (AJbook / standard book templates) for graduate and upper-undergraduate readers. Enforces modern mathematical monograph prose: modular theorem/definition environments, counterexample-driven motivation, complete reproducible proofs, idiomatic Chinese mathematical compound sentences, anti-calque micro-verb discipline, universal eponymous-surname convention, English half-width punctuation, precise cross-references, and automated static + build verification.
 metadata:
-  version: "1.2.0"
+  version: "1.3.1"
   license: "MIT"
 ---
 
@@ -64,4 +64,6 @@ Full details live in [references/workflow.md](references/workflow.md):
    - **Terminology & universal eponymous-surname rule**: on terminology school conflicts, **Banana Space (`bananaspace.org`) takes precedence**; algebraic `form` accepts either `型` or `形式` (keep consistent per book; differential/modular forms remain `形式`). Keep **all non-Chinese mathematician surnames untranslated** in mathematical proper nouns (`Hilbert 空间`, `Banach 空间`, `Riesz 表示定理`, `Grothendieck 群`, `Hodge 猜想`, `Abel 群`, `Noether 环`, `Cauchy 序列`, `Lie 群`, etc. — never `希尔伯特空间`, `巴拿赫空间`, `阿贝尔群`, `李群`, `Abelian 群`); Chinese mathematicians keep Chinese characters (`陈类`, `周群`, `华罗庚引理`).
    - Preserve natural Chinese mathematical compound sentences (`设……, 由……, 从而……, 故……`); never chop one logical chain into telegraphic 10-character sentences.
 5. **Zero AI filler & defensive fluff**: keep genuine mathematical hypotheses; delete empty meta-phrases (`需要注意的是`, `值得注意的是`, `总的来说`, `综上所述`, `奠定了坚实的基础`).
+   - **Document scope overrides conversational Writing style defaults** wherever configurable. Use explanatory colons, semicolons, direct contrasts and negations for definitions and counterexamples. Low verbosity must never compress a reproducible proof.
+   - Keep delivery disclosures in chat. State hypotheses once per scope and proved claims directly. Never substitute covert hedges, reader assignments or vague cautions for a judgment or proof. Unless explicitly asked to abbreviate, supply the missing reasoning. Review DEFENSIVE_HEDGE using the deletion test in the style guide and the five worked rewrites in the comparison file.
 6. **Never skip static audit, native blind-read, or build verification**: every delivery closes with `audit_math_notes.py --strict`, human-grade readability verification, and zero-error `build_and_verify.py`.
