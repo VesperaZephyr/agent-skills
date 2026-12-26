@@ -162,7 +162,7 @@ CS_SUBJECT_MARKERS = (
     "路由", "拥塞控制", "滑动窗口", "子网掩码", "数据链路层", "传输层", "TCP", "UDP",
 )
 
-SOURCE_RE = re.compile(r"教材|作业|试卷|真题|课件|变式|仿|卷|学年|习题|\bP\.?\s*\d+|\b\d{4}--\d{4}\b")
+SOURCE_RE = re.compile(r"教材|作业|试卷|真题|课件|变式|压轴拓展|拔高综合|经典例题|仿|卷|学年|习题|\bP\.?\s*\d+|\b\d{4}--\d{4}\b")
 LABEL_RE = re.compile(r"\\label\{([^}]+)\}")
 REF_RE = re.compile(r"\\(?:c|C)?ref\{([^}]+)\}|\\eqref\{([^}]+)\}|\\pageref\{([^}]+)\}")
 
