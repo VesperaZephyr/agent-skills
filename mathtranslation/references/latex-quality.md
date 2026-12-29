@@ -107,6 +107,35 @@ final pages for punctuation spacing and line breaks. If text extraction omits
 the relevant glyphs, inspect the rendered pages directly. Corrections to
 generated text belong in the project's template or generator.
 
+<a id="line-start-and-line-end-punctuation-prohibition"></a>
+### Line-Start And Line-End Punctuation Prohibition (PDF Verification)
+
+Because `xeCJK` enforces CJK kinsoku primarily on full-width punctuation, half-width
+closing punctuation following inline math, cross-references, emphasis macros, or
+parenthetical glosses can silently wrap onto the start of the next rendered line.
+Scanning `.tex` source line starts cannot catch automatic PDF line breaks.
+
+- **Prohibited positions**: `, . ; : ! ? ) ] } ’ ” ， 。 ； ： ！ ？ ） 】 、 》 」 』`
+  must not appear isolated at the start of a prose line; `( [ { ‘ “ （ 【 《 「 『`
+  must not sit isolated at the end of a prose line. **Keep half-width punctuation**—never
+  convert to full-width merely to satisfy line-break prohibition.
+- **High-risk boundaries**: inline-math closing `$`, `\ref`/`\eqref`/`\cref`,
+  `\textbf`/`\emph`, bilingual parentheticals `中文术语(English)`, footnotes, and
+  multi-column indexes.
+- **PDF-level check**: run `python scripts/audit_line_punctuation.py FINAL.pdf --out line_punct.tsv`
+  (clusters spans on shared baselines and separates multi-column layouts by gap).
+  Inspect candidates against rendered pages; treat TOC dot leaders, legitimate
+  display-math symbols, scans, and replicated English indexes as judged exceptions,
+  and never treat text-extraction fragments as independent typeset lines.
+- **Repair order**: fix the project template or semantic macro first; where needed
+  after inline math, apply a narrow local no-break wrapper (e.g., `\nobreak` /
+  unbreakable tie) without globally altering math punctuation, formula spacing,
+  or triggering margin overflows.
+- **Re-verify after final edits**: after the last font or terminology change, rebuild
+  to stability and re-run `audit_line_punctuation.py` on the final PDF (do not carry
+  over stale page numbers from an earlier build). Sign off only with 0 unresolved
+  prose violations, 0 new overfulls, 0 missing glyphs, and intact links/indexes.
+
 ## Display review ledger
 
 Run the ordinary audit for every template. Enable the MathTranslations profile

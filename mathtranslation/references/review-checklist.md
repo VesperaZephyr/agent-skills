@@ -54,9 +54,13 @@ This checklist alone is not evidence that the passes occurred.
   `\theoremstyle{plain}` or `\itshape`).
 - [ ] Chinese double quotes use the TeX ligatures (two grave accents opening,
       two straight apostrophes closing), not Unicode curly quotes.
-- [ ] If the MathTranslations template is selected, Chinese prose sentences
-      follow the half-width punctuation rule above and first-introduction terms
-      use unique `\newterm` keys.
+- [ ] Across **all** templates (including source-style and custom templates),
+      first formal term introductions use `中文术语(English term)` (Chinese may be
+      bolded, English upright; subsequent mentions Chinese-only) driven from a
+      single bilingual record that also generates the terminology index (unique
+      stable keys / `\newterm` where used; no missing English gloss, no duplicate
+      first-intro for the same sense, no headings/teasers/TOC treated as definitions,
+      definition-page links verified, and source-replicated English index preserved).
 - [ ] Translator additions are visibly distinguished from source content.
 
 ## Pass 2: Mathematics And Structure
@@ -147,6 +151,10 @@ This checklist alone is not evidence that the passes occurred.
 - [ ] Fonts contain all required Chinese and mathematical glyphs.
 - [ ] Overfull boxes, bad breaks, widows, and orphans have been reviewed where
   they materially affect reading.
+- [ ] Final PDF line-start / line-end punctuation prohibition verified after the
+  last font or terminology edit (`python scripts/audit_line_punctuation.py FINAL.pdf`):
+  0 unresolved prose violations (no isolated closing punctuation at line start or
+  opening punctuation at line end; half-width punctuation preserved).
 - [ ] Links and bookmarks point to the correct **objects**, not merely existing
       destinations. Printed text preserves chapter/section prefixes (such as
       `I.4.2`), and PDF landing pages/coordinates show the intended heading or

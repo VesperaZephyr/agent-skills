@@ -179,8 +179,10 @@ mathtranslation/
   references/workflow.md
   scripts/analysis_review.py
   scripts/audit_bare_references.py
+  scripts/audit_french_units.py
   scripts/audit_index_pdf_links.py
   scripts/audit_latex.py
+  scripts/audit_line_punctuation.py
   scripts/audit_related_indexes.py
   scripts/audit_translation_xrefs.py
   scripts/book_build.py
@@ -211,8 +213,10 @@ mathtranslation/
   tests/test_analysis_review.py
   tests/test_audit_latex.py
   tests/test_capture_pdf_region.py
+  tests/test_french_units.py
   tests/test_display_review.py
   tests/test_figure_readability.py
+  tests/test_line_punctuation.py
   tests/test_import_review_units.py
   tests/test_index_records.py
   tests/test_inventory_overbars.py
@@ -234,7 +238,9 @@ mathtranslation/
 | 脚本 | 用途 | 是否写盘 |
 |---|---|---|
 | `scripts/audit_latex.py` | 确定性审计（标签 / 引用 / 资源 / 模板 profile / 数学机翻腔） | 只读 |
+| `scripts/audit_line_punctuation.py` | 成品 PDF 行首右标点 / 行尾左括号禁则排查（同基线聚类、分栏安全、过滤旧数学编码字体） | 只读 |
 | `scripts/build_and_check.py` | 多遍构建 + 结论 | 生成构建产物与验收报告 |
+| `scripts/audit_french_units.py` | 法中 PDF 的节号、陈述、习题和独立式号双向配对，使用限制见法语参考 | 只新建 JSON 报告 |
 | `scripts/audit_bare_references.py` | 裸编号引用盘点 | 只写 JSON 清单 |
 | `scripts/convert_hardrefs.py` | cls 路径硬引用转换 | 审阅清单后用 --apply-plan 写回 |
 | `scripts/convert_bare_refs.py` | book 类裸编号转换 | 审阅清单后用 --apply-plan 写回 |
