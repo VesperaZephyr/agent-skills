@@ -15,7 +15,7 @@
 | 维度 | 早期版本 | 现在 |
 |---|---|---|
 | **资料分层** | 默认假设项目备齐往年真题，按真题频次驱动 | **L1 / L2 / L3 三层模式**（`spec.md` §1.0）：L1 真题驱动精讲；**L2 无真题·仅 PPT/教材时转为详尽体系讲义**（补全跳步推导与碎片要点、吃透课件例题并补变式）；L3 仅考纲搭核心骨架并诚实标源 |
-| **矢量绘图** | 仅要求原生 TikZ / pgfplots | **主动配图 + 双轨矢量图**（`voice.md` §7.1）：动笔前跑 `detect_plot_tools.py` 检测本机后端；二维示意图用原生 TikZ/PGFPlots，三维曲面/等值线/向量场/复杂科学曲线按 `Mathematica > MATLAB > Asymptote > Python (matplotlib)` 导出矢量 PDF 至 `figs/`（仍禁位图） |
+| **矢量绘图** | 仅要求原生 TikZ / pgfplots | **主动配图 + 双轨矢量图**（`voice.md` §7.1）：动笔前跑 `detect_plot_tools.py` 检测本机后端；二维示意图用原生 TikZ/PGFPlots，三维曲面/等值线/向量场/复杂科学曲线按 `Mathematica > MATLAB > Asymptote > Python (matplotlib)` 导出矢量 PDF 至 `figs/`（新制图用矢量；原图保真例外见 figure_fidelity.md） |
 | **适用范围** | 任意高校课程 | 数学、大学物理、力学、电磁学、信号/控制/电路及计算机（408）等推导与建模类课程；章名按考点/方法/物理模型命名 |
 | **重点分级** | 核心结论必须高亮，但全篇风格杂乱或堆叠无过渡 | 由**真题频次或课件/教材权重**定级；每节 1–2 个 `keyconclusion` 高光（框内须自足写清符号、单位、正负号与普适常量），避免连续堆叠无正文过渡；高频固定题型提炼为 `method` |
 | **推导与公式完备** | 常出现“天降公式”、口号式压缩与记号残缺 | 关键公式前补 2–5 行简明推导；`method` 公式记号完备（保留积分区域——区间上下限或集合下标——及关键因子）；严禁超前放题（遵循概念依赖序） |
@@ -37,7 +37,7 @@
 2. **中文教材化叙述、简明推导、直陈不设防、关键构造点出动机**。正常使用「于是」「由此可见」「换句话说」「需要注意的是」「反过来」，拒绝压缩提纲腔与口号腔；引入复杂对象或物理模型先讲它在刻画什么再落符号，关键公式前补 2–5 行简明推导，全书统一符号并与原题别名对照。证明/求解首段直接切入计算或建立物理方程，退化与零情形压进括号；遇到非显然的辅助函数、换元、高斯面/积分路径或参考系选取，用**半句自然语言点出动机**。末尾不写编者点评、复述与复验（行间公式/列表/居中图结尾加 `\qedhere` 同行收口）。禁零元话语与备考管理语言，数学类保留外国数学家原姓。
 3. **题面是引文**。前提、定义/物理条件句、坐标约定、`(1)(2)(3)` 分问编号、原问法一律照抄，不合并小问、不改问法；只允许排版符号转换（箭头向量改 `\vect{}`、全角标点改半角）。零元话语与删减判据**对题面一律不适用**。见 `voice.md` §3.3。
 4. **题目就地配解、按资料层次选材**。目录按考点 / 方法 / 物理模型命名；同题合并成多问 `example`，同类题聚拢在同小节并配换参数变式 `exercise`；每道 `example` 与 `exercise` 紧跟一份完整 `solution`。有真题时优先用真题（L1）；无真题只有 PPT 时优先吃透全部课件例题并补足详尽推导与变式（L2）；仅考纲时用经典母题并诚实标源（L3）。
-5. **版式、双轨矢量图与工程**。交付前经 `normalize_tex.py` 统一半角英文标点（顿号可留）、LaTeX 成对引号；源码 UTF-8 无 BOM + CRLF；XeLaTeX 三轮编译；凡适合图示的考点**默认主动配矢量图**（禁用位图）——先跑 `detect_plot_tools.py` 检测环境，二维示意图用原生 TikZ/PGFPlots，三维曲面/等值线/向量场/复杂科学曲线按 `Mathematica > MATLAB > Asymptote > Python (matplotlib)` 导出矢量 PDF 至 `figs/`；连续排版，页眉固定文本。
+5. **版式、双轨矢量图与工程**。交付前经 `normalize_tex.py` 统一半角英文标点（顿号可留）、LaTeX 成对引号；源码 UTF-8 无 BOM + CRLF；XeLaTeX 三轮编译；凡适合图示的考点**默认主动配矢量图**（新制图用矢量；原图保真例外见 figure_fidelity.md）——先跑 `detect_plot_tools.py` 检测环境，二维示意图用原生 TikZ/PGFPlots，三维曲面/等值线/向量场/复杂科学曲线按 `Mathematica > MATLAB > Asymptote > Python (matplotlib)` 导出矢量 PDF 至 `figs/`；连续排版，页眉固定文本。
 
 ---
 
@@ -64,7 +64,7 @@
 | 分章迭代 / 多源整合 | `lecture_notes_workflow.md` | — |
 | **遇到具体故障才查** | `lecture_notes_pitfalls.md`、`lecture_notes_revision.md` | 动笔前通读这两份会分散注意力、写成防御腔 |
 
-规范冲突按一条链裁决：`spec.md §3 红线 > voice.md §8 冲突表 > 其余条款`。半角标点、零元话语、禁考试管理语言三条不让步（半角标点可先自然写中文，交付前由 `normalize_tex.py` 自动归一化）。
+Normative precedence and current commands: see SKILL.md (Decision order and Delivery verification). Source accuracy and mathematical correctness take precedence over style, and documented original-source figures may use an authentic crop when vector reconstruction would lose content.
 
 | 文件 | 管什么 |
 |---|---|
@@ -110,8 +110,8 @@ python scripts/detect_plot_tools.py
 python scripts/extract_pptx.py 课件.pptx -o _ppt.md --media _ppt_media
 python scripts/lecture_notes_scaffold.py init --out 讲义.tex --course "某课程"
 python scripts/normalize_tex.py 讲义.tex --in-place
-python scripts/lecture_notes_audit.py 讲义.tex --strict --ignore fullwidth-ideographic-comma
-python scripts/lecture_notes_build.py 讲义.tex --passes 3 --copy-back --render 1,20,40
+python scripts/lecture_notes_audit.py 讲义.tex --strict
+python scripts/lecture_notes_build.py 讲义.tex --passes 3 --strict --json build.json --render 1,20,40
 
 # 完整工程：先建题源台账，再按 workflow 分章迭代
 python scripts/source_ledger.py init --out 题源台账.md --course "某课程"

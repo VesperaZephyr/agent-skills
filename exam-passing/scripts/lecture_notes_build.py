@@ -23,6 +23,7 @@ lecture_notes_build.py - 期末复习讲义编译与 PDF 验收 (跨科目通用
 
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -44,10 +45,10 @@ def tool_available(name):
     return shutil.which(name) is not None
 
 
-def run_command(cmd, cwd, log_path=None):
+def run_command(cmd, cwd, log_path=None, env=None):
     try:
         proc = subprocess.run(cmd, cwd=str(cwd), stdout=subprocess.PIPE,
-                              stderr=subprocess.STDOUT, timeout=600)
+                              stderr=subprocess.STDOUT, timeout=600, env=env)
     except FileNotFoundError:
         return 127, "命令不存在: %s" % cmd[0]
     except subprocess.TimeoutExpired:
@@ -119,16 +120,23 @@ def main():
                     help="跳过编译, 直接用已有 PDF 做文本检查与渲染")
     ap.add_argument("--pdf", help="指定用于文本检查 / 渲染的 PDF (配合 --no-compile)")
     ap.add_argument("--json", dest="json_out", help="把结果写成 JSON")
-    ap.add_argument("--strict", action="store_true", help="任一编译轮有问题即返回非零")
+    ap.add_argument("--strict", action="store_true", help="Compatibility flag: successful passes and clean final PDF are always required")
     ap.add_argument("--quiet", action="store_true", help="只输出汇总与问题")
     args = ap.parse_args()
 
     tex = Path(args.tex).resolve()
     if not tex.is_file():
         raise SystemExit("文件不存在: %s" % tex)
-    workdir = Path(args.workdir).resolve() if args.workdir else \
-        Path(tempfile.gettempdir()) / "lecture_notes_build"
-    workdir.mkdir(parents=True, exist_ok=True)
+    if args.passes < 1: ap.error("--passes must be positive")
+    if args.pdf and not args.no_compile: ap.error("--pdf requires --no-compile")
+    if args.copy_back and args.no_compile: ap.error("--copy-back requires a new build")
+    base=Path(args.workdir).resolve() if args.workdir else Path(tempfile.gettempdir())
+    base.mkdir(parents=True,exist_ok=True)
+    workdir=Path(tempfile.mkdtemp(prefix="lecture-notes-",dir=base))
+    # Fresh isolated job; TeX/Kpathsea can resolve relative inputs and graphics from source root.
+    env=os.environ.copy()
+    for key in ("TEXINPUTS","BIBINPUTS","BSTINPUTS"):
+        env[key]=str(tex.parent)+os.pathsep+env.get(key,"")+os.pathsep
     # Windows + Git Bash 下 XeLaTeX 按 UTF-8 字节写中文文件名, 系统按 GBK
     # 解释后 PDF 会落到乱码文件名, 而正确名字的 PDF 仍是旧版 (日志却报成功).
     # 构建目录里固定用 ASCII 文件名, 回拷时再写回中文名.
@@ -153,9 +161,9 @@ def main():
             print("  构建目录即源码目录, 跳过同步复制; 中文文件名可能使 PDF 落到乱码文件名, 建议指定 --workdir")
         for i in range(1, args.passes + 1):
             code, text = run_command(
-                [args.engine, "-interaction=nonstopmode", "-halt-on-error",
+                [args.engine, "-no-shell-escape", "-interaction=nonstopmode", "-halt-on-error",
                  "-file-line-error", build_tex.name],
-                workdir, workdir / ("pass%d.log" % i))
+                workdir, workdir / ("pass%d.log" % i), env=env)
             metric = parse_tex_log(text)
             metric["pass"] = i
             metric["exit"] = code
@@ -165,7 +173,7 @@ def main():
                   (i, code, metric["errors"], metric["warnings"], metric["undefined"],
                    metric["overfull"], metric["underfull"], metric["missing_chars"],
                    metric["pages"]))
-            if code not in (0, 1) and metric["pages"] is None:
+            if code != 0 or metric["errors"] or metric["fatal_lines"] or metric["pages"] is None:
                 print("  编译异常终止, 日志: %s" % (workdir / ("pass%d.log" % i)))
                 break
         if args.quiet is False and passes:
@@ -187,6 +195,8 @@ def main():
             code, out = run_command(["pdftotext", "-layout", str(pdf), str(txt_path)], workdir)
             text = txt_path.read_text(encoding="utf-8", errors="replace") if txt_path.is_file() else ""
             pdf_text_problems, pdf_stats = check_pdf_text(text)
+            if code != 0 or not txt_path.is_file() or not text.strip():
+                pdf_text_problems.append("pdftotext failed or produced no lecture text")
             print("  PDF 文本检查: ?? %d | 字面斜杠命令 %d | 式引用 %s | 类型名 %s" %
                   (pdf_stats.get("undefined_marks", 0),
                    pdf_stats.get("literal_slash_commands", 0),
@@ -206,6 +216,9 @@ def main():
             outdir = workdir / "render"
             outdir.mkdir(exist_ok=True)
             for page in [x.strip() for x in args.render.split(",") if x.strip()]:
+                if not page.isdecimal() or int(page)<1:
+                    pdf_text_problems.append("invalid render page: "+page)
+                    continue
                 stem = outdir / ("page-%s" % page)
                 code, out = run_command(
                     ["pdftoppm", "-f", page, "-l", page, "-r", str(args.dpi),
@@ -217,16 +230,29 @@ def main():
                 else:
                     print("  渲染第 %s 页失败 (exit=%d)" % (page, code))
 
+    final=passes[-1] if passes else {}
+    compile_failed=not args.no_compile and (len(passes)!=args.passes or any(
+        p["exit"]!=0 or p["fatal_lines"] or p["errors"] or not p["pages"] for p in passes))
+    dirty_final=bool(final) and any(final[k] for k in ("warnings","undefined","overfull","underfull","missing_chars"))
+    render_failed=bool(args.render) and len(rendered)!=len([x for x in args.render.split(",") if x.strip()])
+    if compile_failed: pdf_text_problems.append("new compilation failed or did not finish all passes")
+    if render_failed: pdf_text_problems.append("one or more requested page renders failed")
     copied = None
-    if args.copy_back and pdf.is_file():
+    if args.copy_back and pdf.is_file() and not (compile_failed or dirty_final or pdf_text_problems):
         target = tex.with_suffix(".pdf")
         if pdf.resolve() != target.resolve():
             try:
+                if target.exists():
+                    bakdir=target.parent/"_backups";bakdir.mkdir(exist_ok=True)
+                    import datetime
+                    backup=bakdir/(target.stem+"_prebuild_"+datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")+".pdf")
+                    shutil.copy2(target,backup)
                 shutil.copy2(str(pdf), str(target))
                 copied = str(target)
                 print("  已回拷 PDF: %s" % target)
             except (PermissionError, OSError) as exc:
-                alt = target.with_name(target.stem + "_终稿.pdf")
+                import datetime
+                alt = target.with_name(target.stem + "_verified_" + datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f") + ".pdf")
                 shutil.copy2(str(pdf), str(alt))
                 copied = str(alt)
                 print("  目标 PDF 被占用 (%s), 已另存为: %s" % (exc, alt))
@@ -265,7 +291,7 @@ def main():
                                        encoding="utf-8")
         print("  JSON 已写入: %s" % args.json_out)
 
-    if final_bad or pdf_text_problems or (args.strict and hard_bad_passes):
+    if final_bad or pdf_text_problems or compile_failed:
         return 1
     return 0
 

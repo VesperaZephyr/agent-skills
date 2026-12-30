@@ -1,5 +1,7 @@
 # 期末复习讲义 LaTeX 排错速查 (跨科目通用)
 
+> Historical examples below are diagnostic evidence, not independent current commands. Apply the current SKILL.md and figure_fidelity.md first; old vector-only and audit-code instructions are superseded.
+
 > 规范条款见 `references/lecture_notes_spec.md` §4 / §6; 工程流程见 `references/lecture_notes_workflow.md`.
 > **版本提示 (2026-11-15)**: 本表历史复盘里「提示框默认 0 / 总数不超 5 / tip-density」等配额条款已撤销; 重点结论分级一律以 `lecture_notes_spec.md` §3 第 4 条与 `lecture_notes_voice.md` §5 / §6 为准. 本表按症状反查根因, **不是撰写要求**, 动笔前不必通读.
 > 本表按「看到的症状」组织, 用于编译失败或版式异常时反查根因. 「发现层」一列说明该问题能被哪层验收抓到: 源码 / 日志 / 视觉 (三层定义见流程文档 §5).
@@ -355,7 +357,7 @@ cp main.pdf "<项目>/讲义_终稿.pdf"
 4. **中文说明小字不要 `\scriptsize`**: 并排小图下用 `\footnotesize` 才可辨; 文案压到 6--10 字, 否则相邻小图说明互相挤.
 5. **2D 投影图容易画成误导性闭合曲线**: 双叶双曲面要画成上下分离的 U / 倒 U, 双曲抛物面用两族交叉直母线加 `z=0` 的两条对角线, 不要拼出闭合椭圆. 每张图都要渲染看图, 编译日志查不出几何错误.
 6. **图与图注不可分割**: 用 `minipage` 包住 `tikzpicture` 与图注, 否则图注可能被单独推到下一页.
-7. **禁用位图**: `\includegraphics` 引 `.png` / `.jpg` 违反原生矢量红线; MATLAB / Mathematica 只用于数值计算, 成图回到 TikZ / pgfplots.
+7. **Source vs generated figures**: historic raster warning is not an unconditional ban. New figures should be vector (TikZ/PGFPlots or reproducible scientific vector backend); verified original crops follow figure_fidelity.md. No blanket raster exception; use the figure ledger for per-asset verification.
 
 ## 21. 题面回核与批量改写的五个坑 (2026-11-13)
 

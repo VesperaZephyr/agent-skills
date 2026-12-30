@@ -1,5 +1,7 @@
 # 直陈文体与流畅叙述基准 (理工科通用)
 
+> **Source-figure fidelity precedence:** Read [figure_fidelity.md](figure_fidelity.md) for any source-bearing diagram. Its narrowly documented original-vector/source-crop exception overrides the ordinary no-raster rule below. Never rasterize a new drawing, invent detail, or waive visual/semantic review. A clean source audit is not a figure fidelity check.
+
 > **定位**: 配套 `references/lecture_notes_spec.md`（结构与红线）。本文件合并了原 `writing_craft.md` 的核心方法，管两件事：**句子怎样写顺**（说人话、有承接、不写电报体）与**信息怎样组织**（直陈不设防、关键构造点出动机、重点分级显性）。
 > **裁决**: 半角标点、零元话语、禁考试管理语言三条红线不让步；其余条款与旧文冲突时以本文件 §8 为准。
 
@@ -113,8 +115,8 @@
 ## 7. 连续排版与双轨矢量示意图
 
 - **连续排版、书签与证毕收口**：不强制每章 `\clearpage`（避免孤儿空白页），确需换页用 `\needspace{12\baselineskip}`；页眉右侧用固定文本；`hyperref` 后加载 `\usepackage{bookmark}` 并以 `\bookmarksetup{open=true, openlevel=2, numbered=true}` 生成默认展开、带编号的 PDF 书签（勿在 `\hypersetup` 中重复传 `bookmarks=true`）；`solution` / `proof` 若以行间公式、列表或居中图结尾，须加 `\qedhere` 使证毕符号与末行同行。
-- **7.1 双轨矢量示意图（所有理工科主动配图，禁用位图）**：
-  - **主动配图原则**：凡涉及三维积分区域/曲面、等值线/极值地形、向量场/通量/奇点挖洞、受力分析、高斯面/安培环路、光路与波程差、热力学 $p$-$V$/$T$-$S$ 循环、信号频谱/极零点/Bode 图、状态机/树/协议时序图等“一图胜百字”的考点与题型，**默认主动配图**，无需等用户额外要求。**严禁位图**（`.png`/`.jpg` 等，会触发 `audit.py` 的 `raster-graphic` 报警）。
+- **7.1 双轨矢量示意图（所有理工科主动配图，新制图用矢量；原图保真例外见 figure_fidelity.md）**：
+  - **主动配图原则**：凡涉及三维积分区域/曲面、等值线/极值地形、向量场/通量/奇点挖洞、受力分析、高斯面/安培环路、光路与波程差、热力学 $p$-$V$/$T$-$S$ 循环、信号频谱/极零点/Bode 图、状态机/树/协议时序图等“一图胜百字”的考点与题型，**默认主动配图**，无需等用户额外要求。**严禁新制图位图化；原图保真例外见 figure_fidelity.md**（`.png`/`.jpg` 等，会触发 `audit.py` 的 `raster-graphic` 报警）。
   - **先检环境再选后端**：动笔配图前先运行 `python scripts/detect_plot_tools.py`，按两类场景分轨选用矢量后端：
     1. **二维示意图与结构图**（受力图、电路/光路、框图、状态机、树与链表、时序图、简单二维几何）：用**原生 TikZ / PGFPlots** 直接内嵌 `.tex`。
     2. **三维曲面、等值线/隐函数、向量场、复杂科学曲线**（重积分/曲面积分区域、多元极值等高线、相轨线、Bode/Nyquist 图、频谱、热力学精确曲线）：按 **`Mathematica (wolframscript)` > `MATLAB` > `Asymptote` > `Python (matplotlib)`（通用兜底）** 优先级，由脚本批量生成**矢量 PDF** 存入 `figs/fig-*.pdf` 并用 `\includegraphics{figs/fig-*.pdf}` 引入，同时保留绘图脚本保证可复现。
@@ -138,6 +140,7 @@
 | 「禁提醒框」vs「重点不突出」 | 全篇蓝框抓不到要背什么 | 核心结论用 `keyconclusion` 暖色高光框 + `\takeaway`/`\examtip` 分级标出，只删复述前提的废话框 |
 | 「禁考试管理语言」vs「必背公式手册」 | 末章章名被误杀 | 「必背」只放行作末章章名「必背公式与结论手册」，正文仍禁 |
 | 「删冗余」vs「题面保真」 | 误删原题前提与分问编号 | 题面是引文，删减判据一律不适用（§3.3） |
+| Original-source fidelity vs vector-only aesthetics | A pretty redraw may distort meaning | Follow [figure_fidelity.md](figure_fidelity.md): source facts and mathematical meaning first, verified source crop only as a documented fallback; all final figures independently inspected. |
 
 ---
 

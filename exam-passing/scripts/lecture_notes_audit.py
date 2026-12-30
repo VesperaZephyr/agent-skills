@@ -185,10 +185,11 @@ class Issue(object):
 
 
 class Auditor(object):
-    def __init__(self, path, eol_mode="crlf", subject="auto"):
+    def __init__(self, path, eol_mode="crlf", subject="auto", verified_assets=None):
         self.path = Path(path)
         self.eol_mode = eol_mode
         self.subject_arg = subject
+        self.verified_assets = set(verified_assets or ())
         self.issues = []
         self.stats = {}
         raw = self.path.read_bytes()
@@ -971,6 +972,10 @@ class Auditor(object):
         self.stats["idea_blocks"] = leftover
         # voice §7.1 双轨矢量图: 位图引用是红线 (允许原生 TikZ/pgfplots 与脚本导出的矢量 PDF)
         for m in RASTER_EXT_RE.finditer(self.code):
+            asset = re.search(r"\{([^{}]+)\}\s*$", m.group(0))
+            if asset and str((self.path.resolve().parent/asset.group(1)).resolve()) in self.verified_assets:
+                self.add("INFO", "verified-source-crop", "Verified original crop: "+asset.group(1),m.start())
+                continue
             self.add("WARN", "raster-graphic",
                      "第 %d 行引用位图 %s; 按 voice §7.1 改用原生 TikZ / pgfplots 或脚本导出的矢量 PDF 图" %
                      (self.line_of(m.start()), m.group(0)[:60]), m.start())
@@ -1170,10 +1175,21 @@ def main():
     ap.add_argument("--subject", choices=("auto", "math", "physics", "chemistry", "cs"),
                     default="auto",
                     help="科目, 决定斜杠比值记号、数学直译微动词与人名音译等规则宽严 (默认 auto 自动识别)")
+    ap.add_argument("--figure-ledger", help="Recheck source/target figure evidence; accept exact proven original crops only")
+    ap.add_argument("--figure-dpi", type=int, default=220, help="Same DPI as preparation/check")
     args = ap.parse_args()
     if not Path(args.tex).is_file():
         raise SystemExit("文件不存在: %s" % args.tex)
-    a = Auditor(args.tex, args.eol, args.subject)
+    if "raster-graphic" in args.ignore:
+        ap.error("Do not blanket ignore raster-graphic; use --figure-ledger for verified source crops")
+    assets=set()
+    if args.figure_ledger:
+        try:
+            from figure_fidelity_audit import verified_crop_assets
+            assets=verified_crop_assets(Path(args.figure_ledger),args.figure_dpi)
+        except Exception as exc:
+            raise SystemExit("Figure ledger failed: "+str(exc))
+    a = Auditor(args.tex, args.eol, args.subject, assets)
     issues, stats = a.run()
     print(a.report(args.quiet))
     if args.json_out:

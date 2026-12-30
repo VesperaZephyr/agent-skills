@@ -78,7 +78,7 @@ python scripts/lecture_notes_scaffold.py init --out "<项目>/讲义.tex" --cour
 # 每章: 备份 -> 追加章骨架或合并片段 -> 同步封面 -> 编译 -> 验收 -> 回拷
 python scripts/lecture_notes_scaffold.py backup "<项目>/讲义.tex"
 python scripts/lecture_notes_scaffold.py add-chapter "<项目>/讲义.tex" --title "<章名>" --sections "<节1>,<节2>"
-python scripts/lecture_notes_build.py "<项目>/讲义.tex" --passes 3 --copy-back --render <章首页>,<含新公式页>,<手册表页>,<练习解答页>
+python scripts/lecture_notes_build.py "<项目>/讲义.tex" --passes 3 --strict --json build.json --render <章首页>,<含新公式页>,<手册表页>,<练习解答页>
 python scripts/lecture_notes_audit.py "<项目>/讲义.tex" --strict
 python scripts/check_problem_fidelity.py "<项目>/讲义.tex" --source "<逐字题源1>" --source "<逐字题源2>" --source "<台账/真题库>" --json fidelity.json
 python scripts/source_ledger.py scan "<项目>/讲义.tex"

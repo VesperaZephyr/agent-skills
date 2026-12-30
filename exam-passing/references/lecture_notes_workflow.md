@@ -1,5 +1,7 @@
 # 期末复习讲义工程流程 (跨科目通用)
 
+> **Source-figure fidelity precedence:** Read [figure_fidelity.md](figure_fidelity.md) for any source-bearing diagram. Its narrowly documented original-vector/source-crop exception overrides the ordinary no-raster rule below. Never rasterize a new drawing, invent detail, or waive visual/semantic review. A clean source audit is not a figure fidelity check.
+
 > 配套规范: `references/lecture_notes_spec.md` (写什么, 怎么写), `references/lecture_notes_pitfalls.md` (出错怎么定位), `assets/lecture_notes_template.tex` (骨架).
 > 本文件只讲**怎么把一份讲义从零推进到交付**, 与科目无关. 所有命令中的路径都是示例, 实际路径由项目决定.
 > 配套工具均在 `scripts/`, 纯 Python 标准库实现, 不依赖第三方包.
@@ -124,7 +126,7 @@ python scripts/lecture_notes_scaffold.py init --out "<项目>/讲义.tex" \
 2. **片段外置**: 本章正文先写成独立的临时片段文件 (如 `<临时目录>/ch3.tex`), 不在主文件上做大段编辑. 片段同样是 UTF-8 无 BOM + CRLF.
 3. **合并**: `python scripts/lecture_notes_scaffold.py add-chapter <讲义.tex> --title "..." --sections "..."`, 或手工把片段插到 `\end{document}` 之前. 后者要确认插入点唯一.
 4. **同步封面与元数据**: 加章后改 `pdftitle`, 封面副标题与范围说明, 否则封面与目录不一致. 封面不可与表格内容重复, 也不写编写体例说明.
-5. **三轮编译**: `python scripts/lecture_notes_build.py <讲义.tex> --workdir <临时目录> --passes 3 --copy-back`.
+5. **三轮编译**: `python scripts/lecture_notes_build.py <讲义.tex> --workdir <临时目录> --passes 3 --strict --json build.json`.
    - 首轮出现大量 `undefined reference` 是 `.aux` 未稳定的正常现象, 不要当成错误去改源码; 三轮后再判断.
 6. **源码层验收**: `python scripts/lecture_notes_audit.py <讲义.tex> --strict`.
    - 每次追加新章都要**全书重扫**, 不是只扫新章: 元话语, 全角标点, 禁用词常在旧章里残留, 新章的措辞也会污染旧章统计.
@@ -170,7 +172,7 @@ python scripts/lecture_notes_scaffold.py init --out "<项目>/讲义.tex" \
 **只有第三层能发现的错误最容易被漏掉**, 而它们恰恰不产生任何编译警告. 交付前必须做, 不能因为「日志 0 error / 0 warning」就跳过. 语言层的四项计数都是 0, 也不等于英文写得对: 术语要在全书中保持一致 (例如 "general solution", "fundamental system of solutions", "integrating factor" 各只用一种译法), 这一项只能人工通读. 文体层同理: `audit.py` 全绿只覆盖词面与结构, 直陈与否必须连读一章, 不计入三层工具验收.
 
 
-**图示层 (人工, 并入视觉层执行)**: 动笔前先跑 `python scripts/detect_plot_tools.py` 检测本机绘图环境, 按 `lecture_notes_voice.md` §7.1 采用双轨矢量绘图 (二维示意图用原生 TikZ/PGFPlots, 三维曲面/等值线/向量场/复杂科学曲线按 `Mathematica > MATLAB > Asymptote > Python (matplotlib)` 优先级导出矢量 PDF 至 `figs/`, 禁用位图); 逐张渲染检查曲线是否误导, 标注是否压线或与深色曲面对比度不足, 图注与图是否分离. 逐张渲染与连读一章都是人工判据, 编译日志与静态验收都查不出.
+**图示层 (人工, 并入视觉层执行)**: 动笔前先跑 `python scripts/detect_plot_tools.py` 检测本机绘图环境, 按 `lecture_notes_voice.md` §7.1 采用双轨矢量绘图 (二维示意图用原生 TikZ/PGFPlots, 三维曲面/等值线/向量场/复杂科学曲线按 `Mathematica > MATLAB > Asymptote > Python (matplotlib)` 优先级导出矢量 PDF 至 `figs/`, 新制图用矢量；原图保真例外见 figure_fidelity.md); 逐张渲染检查曲线是否误导, 标注是否压线或与深色曲面对比度不足, 图注与图是否分离. 逐张渲染与连读一章都是人工判据, 编译日志与静态验收都查不出.
 
 ---
 
@@ -243,7 +245,7 @@ python scripts/lecture_notes_scaffold.py init --out "<项目>/讲义.tex" --cour
 # 3 每章迭代
 python scripts/lecture_notes_scaffold.py backup "<项目>/讲义.tex"
 python scripts/lecture_notes_scaffold.py add-chapter "<项目>/讲义.tex" --title "<章名>" --sections "<节1>,<节2>"
-python scripts/lecture_notes_build.py "<项目>/讲义.tex" --passes 3 --copy-back --render 1,20,40
+python scripts/lecture_notes_build.py "<项目>/讲义.tex" --passes 3 --strict --json build.json --render 1,20,40
 python scripts/lecture_notes_audit.py "<项目>/讲义.tex" --strict
 
 # 4 题源查重与覆盖
@@ -253,10 +255,10 @@ python scripts/source_ledger.py scan "<项目>/讲义.tex" --json "<项目>/sour
 python scripts/lecture_notes_audit.py "<项目>/讲义.tex" --json "<项目>/audit.json"
 ```
 
-工具缺省只读源码, 除 `build.py --copy-back` 与 `scaffold.py add-chapter` / `backup` 外不改动原文件; 所有写操作前自动备份.
+Tools do not mutate original TeX unless explicitly requested (normalize --in-place, scaffold/add-chapter, etc.); verify backups for changed original files. Build jobs are fresh isolated directories; --copy-back only copies a successful new build, with backup of any existing PDF. For final delivery prefer the candidate PDF and copy the exact verified bytes after the semantic/visual gates.
 
 两个常用开关:
 - `audit.py --strict` 会把 WARN 也判为失败. `source-duplicate` 首先当作「同一个题写了两遍」的机器信号: 逐条对到人工聚类, 能合并的合并成一道多问例题. 确属同一真题的不同小问 (例如卷第二题的 (1)(2) 问分别作例题) 才用 `--ignore source-duplicate` 放行, 被放行的问题仍完整列在报告中; **合并去重后该检查码应归零, 归零后不要再放行**.
-- `build.py --strict` 只把 error / hbox / 缺字符判为硬失败, 首轮 `.aux` 未稳定产生的 warning 与 undefined 不算失败; 最终一轮仍要求全 0.
+- Build rejects failed/nonfinished TeX runs and unclean final pass, missing PDF text or requested rendering failure. Transient first-pass reference and layout warnings may resolve; final warnings must be reviewed and resolved. --strict is retained for compatibility; it does not make provisional first-pass warnings permanent failures. See SKILL.md for canonical commands.
 
 `source_ledger.py scan --strict` 在存在未标注题目或两道及以上 `example` 共用出处时返回非零, 适合在题源台账定稿前做一次强校验; 日常扫描不加 `--strict` 即可.

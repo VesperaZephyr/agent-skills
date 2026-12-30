@@ -35,6 +35,8 @@ For a new book, follow [source intake](references/source-intake.md) before trial
 scripts/source_intake.py once for the available PDF with zero, one or both supported OCR sources. Mention optional OCR once if
 useful and continue without it. Prepare page, figure, index and citation mappings early. Classify OCR arrays by meaning and use
 [source diagram reading](references/source-diagrams.md) for ambiguous diagrams.
+For source-bearing non-arrow illustrations as well, independently inventory every panel and extract semantic facts from the original page before drawing; inspect the *rendered* replacement (not its intended code) for geometry, topology, direction, label associations, units/data, panel identity and surrounding mathematical meaning. Compare the crops at the same DPI, repair semantic errors before layout, and use a verified original vector or high-resolution source crop if faithful redraw is not achievable. When installed, reuse [exam-passing figure fidelity gate](../exam-passing/references/figure_fidelity.md) and its figure_fidelity_audit.py for coverage, evidence digests and fact mismatches, and tex-tikz-math figure_clearance.py for collision screening. Pixel resemblance and clean compilation alone do not certify fidelity. Existing project-specific stricter figure/crop rules still apply.
+
 
 ## Task references
 
