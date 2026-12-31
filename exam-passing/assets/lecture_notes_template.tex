@@ -11,6 +11,7 @@
 \usepackage{siunitx}
 \sisetup{per-mode=symbol}
 \usepackage{booktabs,tabularx,xltabular,xcolor,fancyhdr,hyperref,needspace}
+\usepackage{bookmark}
 % 生成带编号、默认展开的 PDF 书签 (bookmark 须在 hyperref 之后加载, 单轮即更新且无旧书签残留).
 \usepackage{bookmark}
 % 选择题选项用 tasks 分栏排列 (A/B/C/D); 解题步骤每步换行用 enumerate.
@@ -38,6 +39,7 @@
     citecolor=primary,
     urlcolor=primary
 }
+\bookmarksetup{open=true, openlevel=2, numbered=true}
 \bookmarksetup{open=true, openlevel=2, numbered=true}
 \setlength{\parskip}{5pt plus 2pt minus 1pt}
 \pagestyle{fancy}
@@ -108,6 +110,16 @@
 \newaliascnt{conclusion}{definition}
 \newtheorem{conclusion}[conclusion]{结论}
 \aliascntresetthe{conclusion}
+% 理论数学课常用: 定义-命题 / 定义-定理 / 概念实例「例」 (spec §5.0).
+\newaliascnt{defprop}{definition}
+\newtheorem{defprop}[defprop]{定义-命题}
+\aliascntresetthe{defprop}
+\newaliascnt{defthm}{definition}
+\newtheorem{defthm}[defthm]{定义-定理}
+\aliascntresetthe{defthm}
+\newaliascnt{conceptex}{definition}
+\newtheorem{conceptex}[conceptex]{例}
+\aliascntresetthe{conceptex}
 % 核心必记结论: 暖色高光框, 与一般命题框视觉分级. 星号用 $\bigstar$, 不要写字面 ★ (缺字符).
 \newaliascnt{keyconclusion}{definition}
 \newtheorem{keyconclusion}[keyconclusion]{$\bigstar$ 核心结论}
@@ -116,6 +128,7 @@
 \newaliascnt{method}{definition}
 \newtheorem{method}[method]{标准方法}
 \aliascntresetthe{method}
+% 理论数学课区分「例 (conceptex)」与「例题 (example)」时, 可将下方显示名改为 {例题}.
 \newaliascnt{example}{definition}
 \newtheorem{example}[example]{例}
 \aliascntresetthe{example}
@@ -130,6 +143,9 @@
 \crefname{lemma}{引理}{引理}
 \crefname{corollary}{推论}{推论}
 \crefname{conclusion}{结论}{结论}
+\crefname{defprop}{定义-命题}{定义-命题}
+\crefname{defthm}{定义-定理}{定义-定理}
+\crefname{conceptex}{例}{例}
 \crefname{keyconclusion}{核心结论}{核心结论}
 \crefname{method}{标准方法}{标准方法}
 \crefname{example}{例}{例}
@@ -144,6 +160,9 @@
 \tcolorboxenvironment{lemma}{theoremstyle}
 \tcolorboxenvironment{corollary}{theoremstyle}
 \tcolorboxenvironment{conclusion}{theoremstyle}
+\tcolorboxenvironment{defprop}{theoremstyle}
+\tcolorboxenvironment{defthm}{theoremstyle}
+\tcolorboxenvironment{conceptex}{theoremstyle}
 \tcolorboxenvironment{keyconclusion}{keystyle}
 \tcolorboxenvironment{method}{methodstyle}
 \tcolorboxenvironment{example}{examplestyle}
@@ -240,6 +259,9 @@
 \tableofcontents
 \newpage
 
+% 理论数学课建议在目录后设「术语与记号说明」并加入目录与书签 (spec §5.0):
+% \section*{术语与记号说明}
+% \addcontentsline{toc}{section}{术语与记号说明}
 % L1 (有真题 / 教师强调卷面结构时) 可在此放一页「卷面结构与大题落点」速查表:
 % \section*{卷面结构与大题落点}
 % \addcontentsline{toc}{section}{卷面结构与大题落点}

@@ -39,9 +39,9 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-CONCLUSION_ENVS = ("definition", "theorem", "proposition", "lemma", "corollary", "conclusion", "keyconclusion", "method")
+CONCLUSION_ENVS = ("definition", "theorem", "proposition", "lemma", "corollary", "conclusion", "defprop", "defthm", "conceptex", "keyconclusion", "method")
 PROBLEM_ENVS = ("example", "exercise")
-ALL_ENVS = ("definition", "theorem", "proposition", "lemma", "corollary", "conclusion", "keyconclusion", "method",
+ALL_ENVS = ("definition", "theorem", "proposition", "lemma", "corollary", "conclusion", "defprop", "defthm", "conceptex", "keyconclusion", "method",
             "example", "exercise", "solution", "proof", "remark",
             "tabularx", "equation", "align", "gather", "itemize", "enumerate")
 
@@ -112,7 +112,7 @@ PROSE_CALQUE_PATTERNS = (
     (re.compile(r"识别为"), "直译 'identify ... with ...'; 数学中文请改用 '等同于 / 视作 / 看作'"),
     (re.compile(r"我们写\s*(?:\\[\(\[]|\$|[A-Za-z])"), "直译 'we write ...'; 请改用 '记 / 令 / 写作 / 写下'"),
     (re.compile(r"湮没"), "机翻腔 'vanish'; 请改用 '为零 / 恒为零 / 消没 / 在无穷远处消失(消没)'"),
-    (re.compile(r"(?:把|将)[^。\.\n]{1,28}送到"), "直译 'send ... to ...'; 请改用 '映到 / 映为'"),
+    (re.compile(r"(?:把|将)[^。\.\n]{1,28}(?<![传承输寄发推播])送到"), "直译 'send ... to ...'; 请改用 '映到 / 映为'"),
     (re.compile(r"保存(?:测度|均值|期望|内积|范数|定向|概率|结构|运算)"), "直译 'preserve'; 请改用 '保持'"),
     (re.compile(r"尊重(?:该|这个|此|其|乘法|加法|运算|结构|作用|群作用|度量|拓扑|关系|分次|滤过)"), "直译 'respect'; 请改用 '保持 / 与……相容'"),
     (re.compile(r"表现良好"), "直译 'well-behaved'; 请改用 '性质良好 / 良态'"),
@@ -162,7 +162,7 @@ CS_SUBJECT_MARKERS = (
     "路由", "拥塞控制", "滑动窗口", "子网掩码", "数据链路层", "传输层", "TCP", "UDP",
 )
 
-SOURCE_RE = re.compile(r"教材|作业|试卷|真题|课件|变式|压轴拓展|拔高综合|经典例题|仿|卷|学年|习题|\bP\.?\s*\d+|\b\d{4}--\d{4}\b")
+SOURCE_RE = re.compile(r"教材|作业|试卷|真题|课件|变式|压轴拓展|拔高综合|经典例题|热身|仿|卷|学年|习题|\bP\.?\s*\d+|\b\d{4}--\d{4}\b")
 LABEL_RE = re.compile(r"\\label\{([^}]+)\}")
 REF_RE = re.compile(r"\\(?:c|C)?ref\{([^}]+)\}|\\eqref\{([^}]+)\}|\\pageref\{([^}]+)\}")
 
@@ -371,20 +371,54 @@ class Auditor(object):
                                 len(re.findall(r"\\newcommand\{\\examtip\}", self.code))
 
     def check_labels(self):
-        labels = [m.group(1) for m in LABEL_RE.finditer(self.code)]
+        labels = []
+        label_pos = {}
+        for m in LABEL_RE.finditer(self.code):
+            k = m.group(1)
+            labels.append(k)
+            if k not in label_pos:
+                label_pos[k] = m.start()
         # geofig 环境内部执行 \refstepcounter{geofig}\label{#1}, 将正文实例首参纳入已定义标签避免 \cref 误报
         for m in re.finditer(r"\\begin\{geofig\}\s*\{([^}]+)\}", self.body):
-            labels.append(m.group(1).strip())
+            k = m.group(1).strip()
+            labels.append(k)
+            pos = self.body_start + m.start()
+            if k not in label_pos:
+                label_pos[k] = pos
         dup = [k for k, v in Counter(labels).items() if v > 1]
         for k in dup:
             self.add("ERROR", "label-duplicate", "重复 label: %s" % k)
+
+        sec_starts = [m.start() for m in re.finditer(r"\\(?:chapter|section|subsection)\*?\s*\{", self.code)]
+        numbered_sec_starts = [m.start() for m in re.finditer(r"\\(?:chapter|section)\s*\{", self.code)]
+        first_sec = numbered_sec_starts[0] if numbered_sec_starts else (sec_starts[0] if sec_starts else self.body_start)
+        remark_ranges = self.env_ranges("remark")
+        preview_re = re.compile(r"(?:后文|后面|详见|将在|下一节|下章|后节|见后|见第)")
+
         refs = set()
+        forward_refs = 0
         for m in REF_RE.finditer(self.code):
             key = m.group(1) or m.group(2) or m.group(3)
+            ref_pos = m.start()
+            in_remark = any(s <= ref_pos < e for s, e in remark_ranges)
+            ctx_before = self.code[max(self.body_start, ref_pos - 18):ref_pos]
+            is_preview = bool(preview_re.search(ctx_before))
             for part in key.split(","):
                 part = part.strip()
-                if part:
-                    refs.add(part)
+                if not part:
+                    continue
+                refs.add(part)
+                if (part in label_pos and ref_pos >= first_sec and not in_remark
+                        and not is_preview and sec_starts):
+                    ref_sec = bisect.bisect_right(sec_starts, ref_pos)
+                    def_sec = bisect.bisect_right(sec_starts, label_pos[part])
+                    if ref_sec < def_sec:
+                        forward_refs += 1
+                        self.add("WARN", "forward-ref",
+                                 "第 %d 行跨节前向引用 %s (定义于第 %d 行后文小节); "
+                                 "核查是否违反前置依赖顺序 (先用后讲)" %
+                                 (self.line_of(ref_pos), part, self.line_of(label_pos[part])),
+                                 ref_pos)
         undefined = sorted(refs - set(labels))
         for k in undefined:
             self.add("ERROR", "ref-undefined", "未定义引用: %s" % k)
@@ -392,6 +426,7 @@ class Auditor(object):
         self.stats["label_duplicates"] = len(dup)
         self.stats["refs"] = len(refs)
         self.stats["undefined_refs"] = len(undefined)
+        self.stats["forward_refs"] = forward_refs
 
     def env_optional_args(self):
         """返回 [(起点, 环境名, 可选参数, 终点)], 覆盖所有结论型与题目环境."""
@@ -594,6 +629,12 @@ class Auditor(object):
                      "正文出现裸 Unicode 单位/角度符号 (℃/Ω/Å/°) %d 处, 行 %s; "
                      "请改用 siunitx (\\qty/\\unit) 或 ^\\circ/\\Omega/\\text{...}" %
                      (len(unit_hits), unit_hits[:8]))
+        circled_hits = [self.bl(m.start()) for m in re.finditer(r"[\u2460-\u2469]", prose)]
+        if circled_hits:
+            self.add("WARN", "unicode-circled-num",
+                     "正文出现裸 Unicode 带圈数字 (①--⑩) %d 处, 行 %s; "
+                     "XeLaTeX 默认字体缺字会静默丢失, 请改用 \\textcircled{\\scriptsize 1} 或自定义宏" %
+                     (len(circled_hits), circled_hits[:8]))
 
     def check_layout(self):
         # 斜杠误写分两类, 严宽不同:
@@ -755,9 +796,12 @@ class Auditor(object):
             "引理": {"lemma"},
             "推论": {"corollary"},
             "结论": {"conclusion"},
+            "定义-命题": {"defprop"},
+            "定义-定理": {"defthm"},
             "核心结论": {"keyconclusion"},
             "标准方法": {"method"},
-            "例": {"example"},
+            "例题": {"example"},
+            "例": {"conceptex", "example"},
             "练习": {"exercise"},
             "题": {"example", "exercise"},
         }
@@ -773,7 +817,7 @@ class Auditor(object):
                 if lm:
                     label_to_env[lm.group(1).strip()] = env
         prefix_re = re.compile(
-            r"(定义|定理|命题|引理|推论|结论|核心结论|标准方法|例|练习|题)\s*~?\\ref\{([^}]+)\}"
+            r"(定义-命题|定义-定理|核心结论|标准方法|例题|定义|定理|命题|引理|推论|结论|例|练习|题)\s*~?\\ref\{([^}]+)\}"
         )
         for m in prefix_re.finditer(self.body):
             prefix, lbl = m.group(1), m.group(2).strip()
@@ -929,7 +973,9 @@ class Auditor(object):
         self.stats["key_conclusions"] = key_concls
         self.stats["methods"] = methods
         secs = self.stats.get("section_count", 0)
-        if secs >= 3 and key_concls == 0 and tips == 0:
+        ec = self.stats.get("env_counts", {})
+        math_theory_anchors = sum(ec.get(k, 0) for k in ("theorem", "defprop", "defthm", "proposition"))
+        if secs >= 3 and key_concls == 0 and tips == 0 and not (self.subject == "math" and math_theory_anchors >= 3):
             self.add("INFO", "key-emphasis",
                      r"全篇共 %d 节但未见 keyconclusion 高光框与记忆卡; "
                      r"按 spec §1.2 为每节核心结论配显性标注 (只提示, 不判不达标)" % secs)
@@ -994,7 +1040,12 @@ class Auditor(object):
             subsecs = len(re.findall(r"\\subsection\{", chunk))
             if subsecs >= 3:
                 probs_n = len(re.findall(r"\\begin\{(?:example|exercise)\}", chunk))
-                kc_n = len(re.findall(r"\\begin\{keyconclusion\}", chunk))
+                anchor_pat = (
+                    r"\\begin\{(?:keyconclusion|theorem|defprop|defthm|proposition)\}"
+                    if self.subject == "math"
+                    else r"\\begin\{keyconclusion\}"
+                )
+                kc_n = len(re.findall(anchor_pat, chunk))
                 if probs_n < 2 or kc_n == 0:
                     self.add("WARN", "chapter-density",
                              "第 %d 行章「%s」含 %d 个小节但仅 %d 题 / %d 核心结论, 疑似未展开的轻量草稿" %
@@ -1009,9 +1060,40 @@ class Auditor(object):
             self.add("INFO", "cs-problem-mix",
                      "全书 %d 题全部带 tasks 选项, 未见非选择综合应用大题, 请核对大题分值覆盖" % total_probs)
 
-        # 数学/推导英文直译微动词与机翻腔检查 (全科目 WARN)
+        # 小节闭环检查: 防止在真题驱动下把考频较低的考点节写空心 (缺 keyconclusion/method 或全定性选择题)
+        for idx, m in enumerate(sec_matches):
+            if not m.group(0).startswith(r"\section{"):
+                continue
+            title = m.group(1)
+            if re.search(r"必背|手册|目录|压轴|拓展|题源|速查|常量|第二定律|可逆性", title):
+                continue
+            nxt_start = sec_matches[idx + 1].start() if idx + 1 < len(sec_matches) else len(self.body)
+            chunk = self.body[m.end():nxt_start]
+            sec_probs = len(re.findall(r"\\begin\{(?:example|exercise)\}", chunk))
+            sec_anchor_pat = (
+                r"\\begin\{(?:keyconclusion|theorem|defprop|defthm|proposition)\}"
+                if self.subject == "math"
+                else r"\\begin\{keyconclusion\}"
+            )
+            sec_kc = len(re.findall(sec_anchor_pat, chunk))
+            sec_meth = len(re.findall(r"\\begin\{method\}", chunk))
+            sec_tasks = len(re.findall(r"\\begin\{tasks\}", chunk))
+            if sec_probs >= 2 and sec_kc == 0 and sec_meth == 0:
+                self.add("WARN", "section-missing-anchor",
+                         "第 %d 行小节「%s」含 %d 题但既无 keyconclusion 也无 method 框, "
+                         "按 spec §1.2/§2.1 应补齐核心结论或标准方法锚点" %
+                         (self.bl(m.start()), title, sec_probs), self.body_start + m.start())
+            if self.subject in ("physics", "math", "chemistry") and sec_probs >= 3 and sec_tasks >= sec_probs and sec_meth == 0:
+                self.add("WARN", "section-choice-only",
+                         "第 %d 行小节「%s」%d 题全部为选择题且缺少 method 框, "
+                         "请对照作业册/习题集核查是否遗漏定量计算题型" %
+                         (self.bl(m.start()), title, sec_probs), self.body_start + m.start())
+
+        # 数学/推导英文直译微动词与机翻腔检查 (全科目 WARN; 物理/化学豁免实验常规动词「观察到」)
         calque_hits = 0
         for pat, advice in PROSE_CALQUE_PATTERNS:
+            if pat.pattern == "观察到" and self.subject in ("physics", "chemistry"):
+                continue
             for m in pat.finditer(self.body):
                 calque_hits += 1
                 self.add(
@@ -1057,6 +1139,10 @@ class Auditor(object):
         # 证毕符号同行收口检查: solution/proof 以行间公式、列表或居中图结尾时须加 \qedhere
         orphan_qed = []
         end_re = re.compile(r"\\end\{(solution|proof)\}")
+        closing_tags = (
+            r"\]", r"\end{enumerate}", r"\end{itemize}",
+            r"\end{align*}", r"\end{aligned}", r"\end{equation*}",
+        )
         for m in end_re.finditer(self.body):
             before = self.body[:m.start()].rstrip()
             if not before:
@@ -1064,13 +1150,19 @@ class Auditor(object):
             prev_lines = before.split("\n")
             prev = prev_lines[-1].strip()
             needs_qedhere = False
-            if prev.endswith(r"\]") and r"\qedhere" not in prev:
-                needs_qedhere = True
-            elif prev in (r"\end{enumerate}", r"\end{itemize}"):
-                k = len(prev_lines) - 2
-                while k >= 0 and not prev_lines[k].strip():
-                    k -= 1
-                if k >= 0 and r"\qedhere" not in prev_lines[k]:
+            if prev.endswith(r"\]") or prev in closing_tags:
+                k = len(prev_lines) - 1
+                found_qed = False
+                while k >= 0:
+                    ln_txt = prev_lines[k].strip()
+                    if r"\qedhere" in ln_txt:
+                        found_qed = True
+                        break
+                    if not ln_txt or ln_txt in closing_tags or ln_txt.endswith(r"\]"):
+                        k -= 1
+                        continue
+                    break
+                if not found_qed:
                     needs_qedhere = True
             elif prev == r"\end{center}" and r"\qedhere" not in before[-200:]:
                 needs_qedhere = True

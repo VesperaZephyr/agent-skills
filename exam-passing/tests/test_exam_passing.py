@@ -290,6 +290,32 @@ class ExamPassingTests(unittest.TestCase):
             ):
                 self.assertIn(expected, codes)
 
+    def test_math_theory_envs_satisfy_anchors_without_keyconclusion(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tex = Path(tmp) / "math_theory.tex"
+            tex.write_bytes(
+                (
+                    "\\documentclass{article}\r\n"
+                    "\\begin{document}\r\n"
+                    "\\section{赋范线性空间}\r\n"
+                    "\\subsection{甲}\r\n\\subsection{乙}\r\n\\subsection{丙}\r\n"
+                    "\\begin{defprop}[算子范数]\r\n\\label{dp:norm}\r\n定义算子范数.\r\n\\end{defprop}\r\n"
+                    "\\begin{conceptex}[经典 Banach 空间]\r\n\\label{cex:banach}\r\n$C[a,b]$ 完备.\r\n\\end{conceptex}\r\n"
+                    "由定理 \\ref{dp:norm} 与例 \\ref{cex:banach} 知.\r\n"
+                    "\\begin{example}[教材习题 1.1]\r\n证完备.\r\n\\end{example}\r\n"
+                    "\\begin{solution}\r\n证毕.\r\n\\end{solution}\r\n"
+                    "\\begin{exercise}[教材习题 1.2]\r\n证闭.\r\n\\end{exercise}\r\n"
+                    "\\begin{solution}\r\n证毕.\r\n\\end{solution}\r\n"
+                    "\\end{document}\r\n"
+                ).encode("utf-8")
+            )
+            auditor = AUDIT.Auditor(str(tex), eol_mode="crlf", subject="math")
+            issues, _ = auditor.run()
+            codes = {i.code for i in issues}
+            self.assertNotIn("chapter-density", codes)
+            self.assertNotIn("section-missing-anchor", codes)
+            self.assertIn("manual-ref-prefix", codes)
+
     def test_audit_catches_bookmark_and_orphan_qed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bad1 = Path(tmp) / "no_bookmark.tex"
@@ -358,6 +384,136 @@ class ExamPassingTests(unittest.TestCase):
             self.assertNotIn("missing-bookmark", codes3)
             self.assertNotIn("hypersetup-bookmarks-dup", codes3)
             self.assertEqual(stats3["orphan_qed"], 0)
+
+    def test_audit_catches_forward_ref_and_exempts_remark_and_warmup(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tex = Path(tmp) / "or_notes.tex"
+            tex.write_bytes(
+                (
+                    "\\documentclass{article}\r\n"
+                    "\\usepackage{hyperref}\r\n"
+                    "\\usepackage{bookmark}\r\n"
+                    "\\begin{document}\r\n"
+                    "\\section{单纯形法}\r\n"
+                    "\\begin{example}[热身例: 2 变量线性规划]\r\n"
+                    "求最大值.\r\n"
+                    "\\end{example}\r\n"
+                    "\\begin{solution}\r\n"
+                    "由 \\cref{thm:dual} 直接得出对偶解.\r\n"
+                    "\\end{solution}\r\n"
+                    "\\begin{remark}\r\n"
+                    "这一结论与 \\cref{thm:dual} 相关.\r\n"
+                    "\\end{remark}\r\n"
+                    "关于对偶视角, 后文 \\cref{thm:dual} 将展开证明.\r\n"
+                    "\\section{对偶理论}\r\n"
+                    "\\begin{theorem}[强对偶定理]\r\n"
+                    "\\label{thm:dual}\r\n"
+                    "若原问题有有限最优解, 则对偶问题亦有相等最优值.\r\n"
+                    "\\end{theorem}\r\n"
+                    "\\end{document}\r\n"
+                ).encode("utf-8")
+            )
+            issues, stats = AUDIT.Auditor(str(tex), eol_mode="crlf", subject="math").run()
+            codes = [i.code for i in issues]
+            self.assertEqual(stats["forward_refs"], 1)
+            self.assertIn("forward-ref", codes)
+            self.assertNotIn("source-missing", codes)
+
+    def test_audit_cs_frontmatter_calque_nested_qed_and_circled_num(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tex = Path(tmp) / "cs_notes.tex"
+            tex.write_bytes(
+                (
+                    "\\documentclass{article}\r\n"
+                    "\\usepackage{hyperref}\r\n"
+                    "\\usepackage{bookmark}\r\n"
+                    "\\begin{document}\r\n"
+                    "\\section*{卷面结构与大题落点}\r\n"
+                    "参见 \\cref{key:buf}.\r\n"
+                    "\\section{缓冲技术}\r\n"
+                    "系统缓冲区将数据传送到用户工作区耗时 $M$.\r\n"
+                    "操作步骤 ① 不可缺失.\r\n"
+                    "\\begin{keyconclusion}[单缓冲]\r\n"
+                    "\\label{key:buf}\r\n"
+                    "单缓冲耗时为 $\\max(C,T)+M$.\r\n"
+                    "\\end{keyconclusion}\r\n"
+                    "\\begin{solution}\r\n"
+                    "\\begin{enumerate}\r\n"
+                    "    \\item 计算结果:\r\n"
+                    "    \\[\r\n"
+                    "    T = 100. \\qedhere\r\n"
+                    "    \\]\r\n"
+                    "\\end{enumerate}\r\n"
+                    "\\end{solution}\r\n"
+                    "\\end{document}\r\n"
+                ).encode("utf-8")
+            )
+            issues, stats = AUDIT.Auditor(str(tex), eol_mode="crlf", subject="cs").run()
+            codes = {i.code for i in issues}
+            self.assertEqual(stats["forward_refs"], 0)
+            self.assertNotIn("prose-calque", codes)
+            self.assertEqual(stats["orphan_qed"], 0)
+            self.assertIn("unicode-circled-num", codes)
+
+    def test_fidelity_strips_inline_tikzpicture(self) -> None:
+        mod = load("check_problem_fidelity.py")
+        raw = (
+            "某系统中进程的虚拟地址空间如下图所示.\n"
+            "\\begin{tikzpicture}\n"
+            "\\node {内核区与未占用阴影标注文字};\n"
+            "\\end{tikzpicture}\n"
+            "请回答问题."
+        )
+        cleaned = mod.strip_latex_noise(raw)
+        self.assertNotIn("内核区与未占用阴影标注文字", cleaned)
+        self.assertIn("虚拟地址空间", cleaned)
+
+    def test_audit_catches_section_coverage_gaps_and_exempts_physics_observe(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tex = Path(tmp) / "phys_gap.tex"
+            tex.write_bytes(
+                (
+                    "\\documentclass{article}\r\n"
+                    "\\usepackage{hyperref}\r\n"
+                    "\\usepackage{bookmark}\r\n"
+                    "\\begin{document}\r\n"
+                    "\\section{波的能量与能流密度}\r\n"
+                    "实验中可观察到稳定的干涉条纹.\r\n"
+                    "\\begin{exercise}[作业 11-选-11]\r\n"
+                    "题干一\r\n"
+                    "\\begin{tasks}(2)\r\n"
+                    "\\task A \\task B\r\n"
+                    "\\end{tasks}\r\n"
+                    "\\end{exercise}\r\n"
+                    "\\begin{solution}\r\n"
+                    "选 $\\boxed{\\mathrm{A}}$.\r\n"
+                    "\\end{solution}\r\n"
+                    "\\begin{exercise}[作业 11-选-12]\r\n"
+                    "题干二\r\n"
+                    "\\begin{tasks}(2)\r\n"
+                    "\\task A \\task B\r\n"
+                    "\\end{tasks}\r\n"
+                    "\\end{exercise}\r\n"
+                    "\\begin{solution}\r\n"
+                    "选 $\\boxed{\\mathrm{B}}$.\r\n"
+                    "\\end{solution}\r\n"
+                    "\\begin{exercise}[作业 11-选-13]\r\n"
+                    "题干三\r\n"
+                    "\\begin{tasks}(2)\r\n"
+                    "\\task A \\task B\r\n"
+                    "\\end{tasks}\r\n"
+                    "\\end{exercise}\r\n"
+                    "\\begin{solution}\r\n"
+                    "选 $\\boxed{\\mathrm{A}}$.\r\n"
+                    "\\end{solution}\r\n"
+                    "\\end{document}\r\n"
+                ).encode("utf-8")
+            )
+            issues, _ = AUDIT.Auditor(str(tex), eol_mode="crlf", subject="physics").run()
+            codes = {i.code for i in issues}
+            self.assertIn("section-missing-anchor", codes)
+            self.assertIn("section-choice-only", codes)
+            self.assertNotIn("prose-calque", codes)
 
 
 if __name__ == "__main__":
