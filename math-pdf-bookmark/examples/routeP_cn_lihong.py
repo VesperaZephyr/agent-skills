@@ -17,7 +17,7 @@ import shutil
 import sys
 import io
 
-import fitz
+import pymupdf as fitz
 
 SRC = r"./sample_books/complex_var 第5版 (李红).pdf"
 ROOT = r"./sample_books"

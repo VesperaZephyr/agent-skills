@@ -59,7 +59,7 @@ import sys
 try:
     import pymupdf as fitz
 except ImportError:
-    import fitz
+    import pymupdf as fitz
 
 # OCR 常把数字读成同形字母，仅在"紧跟类型词"的位置做有限纠形
 OCR_DIGITS = str.maketrans({'I': '1', 'l': '1', 'O': '0', '|': '1'})

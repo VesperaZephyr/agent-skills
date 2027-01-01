@@ -109,6 +109,7 @@ def main():
     ap.add_argument("--every", type=int, default=1, help="拼版抽样步长")
     ap.add_argument("--pages", help='内容比对只查这些页, 如 "1-40,300"')
     ap.add_argument("--manual-review", help="人工验收记录 JSON(见文件头 schema)")
+    ap.add_argument("--labels-plan", help="页码标签分段方案 JSON(同时做了页标修改时提供, 逐页校验新标签并忽略原/新页标差异)")
     ap.add_argument("--strict-text", action="store_true",
                     help="Q2 未获文字层证据即视为失败(纯扫描件永远会失败, 慎用)")
     ap.add_argument("--quiet", action="store_true", help="只打印汇总")
@@ -121,6 +122,8 @@ def main():
         argv = ["--base", args.orig, "--new", args.new]
         if args.pages:
             argv += ["--pages", args.pages]
+        if args.labels_plan:
+            argv += ["--ignore-labels"]
         content_rc, content_out = run("pdf_integrity.py", argv)
         content_problems = [l.strip() for l in content_out.splitlines()
                             if l.startswith("PROBLEM")]
@@ -140,6 +143,30 @@ def main():
         if not args.quiet:
             print(content_out.rstrip())
             print()
+
+    # ---- 1b) 页码标签核验(可选) ----------------------------------------
+    labels_ok = True
+    labels_note = None
+    if args.labels_plan:
+        import pymupdf
+        from page_labels_candidate import plan_labels
+        try:
+            plan_obj = json.load(open(args.labels_plan, encoding="utf-8-sig"))
+            with pymupdf.open(args.new) as _doc:
+                _, expected_labels = plan_labels(plan_obj, len(_doc))
+                actual_labels = [pg.get_label() for pg in _doc]
+            if actual_labels != expected_labels:
+                bad_p = [i + 1 for i, (a_l, e_l) in enumerate(zip(actual_labels, expected_labels)) if a_l != e_l]
+                labels_ok = False
+                labels_note = f"FAIL ({len(bad_p)} 页不符, 如 p{bad_p[:5]})"
+                content_state = "FAIL"
+                content_note += f"; 页码标签不符 p{bad_p[:5]}"
+            else:
+                labels_note = f"PASS ({len(actual_labels)}/{len(actual_labels)} 页与分段方案完全一致且唯一)"
+        except Exception as exc:
+            labels_ok = False
+            labels_note = f"FAIL ({exc})"
+            content_state = "FAIL"
 
     # ---- 2) 落点: Q1 口径 + Q2 目标 ------------------------------------
     fd, tmp_json = tempfile.mkstemp(prefix="landing-", suffix=".json")
@@ -190,6 +217,8 @@ def main():
     print("=" * 66)
     print("【自动化检查】")
     print(f"  内容完整性 : {content_state:<8} {content_note}")
+    if labels_note is not None:
+        print(f"  页码标签   : {labels_note}")
     print(f"  Q1 口径    : {'PASS' if q1_on and coord_ok else 'SKIP':<8} "
           f"可反算 {coord_ok}/{total}"
           + ("" if args.items else "  (未给 --items, 没有与计划比对)"))

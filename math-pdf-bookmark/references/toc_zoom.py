@@ -25,7 +25,7 @@ import argparse
 import os
 import sys
 
-import fitz
+import pymupdf as fitz
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")

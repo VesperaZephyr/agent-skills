@@ -40,11 +40,15 @@
 
 ~~~powershell
 python -m pip install pymupdf pillow
+python scripts/_pdf_common.py book.pdf
+python scripts/ocr_router.py recommend --task xref --lang zh
 python scripts/bm_locate.py diagnose --help
 python scripts/link_review.py book.pdf review
+python scripts/toc_links.py --help
+python scripts/xref_en_words.py --help
 python scripts/xref_link_border.py --pdf book.pdf --out red.pdf --link-border red
 ~~~
 
-第三行在新目录生成内部跳转清单，第四行单独创建红框副本。需要重建扫描文字层时，先按[词框小样流程](references/selection-and-link-review.md)检查版面。当前逐词写入器限于支持的西文单图扫描页。中文扫描引用见[中文补链说明](references/xref-zh-rescan.md)。
+第二行快速判定文字层类型与扫描原生 DPI，第三行按语言与任务自动在 Windows OCR 与 RapidOCR（可选 `pip install rapidocr onnxruntime`）间路由并可产出统一词框 TSV，第五行在新目录生成内部跳转及 `non_goto` 动作清单，第六、七行分别生成可点击印刷目录（支持 `--words` 扫描目录）与英文扫描本正文交叉引用，第八行单独创建红框副本。需要重建扫描文字层时，先按[词框小样流程](references/selection-and-link-review.md)检查版面。`scripts/word_layer.py` 现已支持西文（`helv`）与中文/希腊文/Unicode（`--font auto` / `china-s` 或自定义 `--fontfile`）单图扫描页。中文扫描引用见[中文补链说明](references/xref-zh-rescan.md)，历史单书案例模板归档在 [examples/README.md](examples/README.md)。
 
 代理执行入口见 [SKILL.md](SKILL.md)。维护者可在 UTF-8 环境运行 `python -W error -m unittest discover -s tests -v`。

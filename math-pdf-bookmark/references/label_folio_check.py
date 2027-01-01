@@ -41,8 +41,14 @@ if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
 import collections
 import re
 import sys
+from pathlib import Path
 
-import fitz
+import pymupdf as fitz
+
+_SCRIPTS_DIR = str(Path(__file__).resolve().parents[1] / "scripts")
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from _pdf_common import is_junk_page_label
 
 try:
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
@@ -68,16 +74,17 @@ rep = ["%s  pages=%d bookmarks=%d" % (SRC, d.page_count, len(toc)),
 # labels=246 and still says OK.  Any prefix, or a one-range-per-page structure,
 # means the labels were never rebuilt from the printed folio.
 bad_lab = []
-npref = sum(1 for r in labels if (r.get('prefix') or '').strip())
-if npref:
-    bad_lab.append("%d/%d ranges carry a filename prefix, e.g. %r"
-                   % (npref, len(labels), (labels[0].get('prefix') or '')))
-if len(labels) > 12:
+njunk = sum(1 for r in labels if is_junk_page_label(str(r.get('prefix') or '')))
+if njunk:
+    sample = next((r.get('prefix') for r in labels if is_junk_page_label(str(r.get('prefix') or ''))), '')
+    bad_lab.append("%d/%d ranges carry a junk filename/watermark prefix, e.g. %r"
+                   % (njunk, len(labels), sample))
+if len(labels) > max(16, d.page_count // 5):
     bad_lab.append("%d ranges (= per-page scanner filenames, not folios)" % len(labels))
 if bad_lab:
     rep.append("LABELS-BAD  " + "; ".join(bad_lab))
 else:
-    rep.append("labels ok: %d ranges, no prefix" % len(labels))
+    rep.append("labels ok: %d ranges, no junk filename prefix" % len(labels))
 
 ROMAN = [(1000, 'm'), (900, 'cm'), (500, 'd'), (400, 'cd'), (100, 'c'), (90, 'xc'),
          (50, 'l'), (40, 'xl'), (10, 'x'), (9, 'ix'), (5, 'v'), (4, 'iv'), (1, 'i')]
@@ -94,17 +101,14 @@ def to_roman(n):
 
 def label_of(pno):
     """Viewer label of 1-based physical page -> (display, number, style)."""
-    cur = {'startpage': 0, 'prefix': '', 'style': 'a', 'firstpagenum': 1}
+    disp = d[pno - 1].get_label()
+    cur = {'startpage': 0, 'prefix': '', 'style': '', 'firstpagenum': 1}
     for L in labels:
         if L['startpage'] <= pno - 1:
             cur = L
     n = cur.get('firstpagenum', 1) + (pno - 1) - cur['startpage']
-    st = cur.get('style', 'a')
-    body = to_roman(n) if st in ('r', 'R') else (
-        chr(ord('a') + n - 1) if st in ('a', 'A') else str(n))
-    if st not in ('D', 'r', 'R', 'a', 'A'):
-        body = str(n)
-    return cur.get('prefix', '') + body, n, st
+    st = cur.get('style') or ''
+    return disp, n, st
 
 
 # (1) + (2) ---------------------------------------------------------------

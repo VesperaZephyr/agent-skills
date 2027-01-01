@@ -31,7 +31,7 @@ import shutil
 import subprocess
 import sys
 
-import fitz
+import pymupdf as fitz
 
 SRC = (u"./sample_books/linear_algebra/"
        u"高等代数 第六版 (北京大学数学系前代数小组编,王萼芳,石生明,王立中).pdf")

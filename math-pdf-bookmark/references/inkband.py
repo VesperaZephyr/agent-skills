@@ -9,7 +9,7 @@ if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
     sys.exit(0)
 
 import sys
-import fitz
+import pymupdf as fitz
 
 SRC = r"./sample_books/complex_var 第5版 (李红).pdf"
 SC = 4

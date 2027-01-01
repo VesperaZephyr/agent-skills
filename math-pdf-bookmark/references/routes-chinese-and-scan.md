@@ -6,10 +6,10 @@ H/R/P 三条都不需要 OCR，一本几秒到半小时：
 |---|---|---|
 | **正文有可信文字层**、印刷目录能解析（不论旧骨架多烂） | **ROUTE H**：排版找锚点＋目录当白名单，**零手抄** | `references/heading_scan.py` |
 | 条目集合、层级都与印刷目录一致，只有 dest 是页顶（`page-top`） | **ROUTE R**：保留骨架，逐条重锚 | `references/reanchor.py` |
-| 骨架只有章一级（如 Schiff 15 条 vs 目录 140 条）、或标题是裸页码/全平（`flat`） | **ROUTE P**：重解析印刷目录再定位 | `references/routeP_schiff.py` |
-| 纯扫描本、目录 OCR 烂到不可解析，但旧骨架结构完整 | **ROUTE P-CN**：照图人眼抄目录 | `references/routeP_cn_lihong.py` ＋ `toc_zoom.py`（切目录条带）＋ `size_census.py`（读 `MIN_SZ`）|
+| 骨架只有章一级（如 Schiff 15 条 vs 目录 140 条）、或标题是裸页码/全平（`flat`） | **ROUTE P**：重解析印刷目录再定位 | `examples/routeP_schiff.py` |
+| 纯扫描本、目录 OCR 烂到不可解析，但旧骨架结构完整 | **ROUTE P-CN**：照图人眼抄目录 | `examples/routeP_cn_lihong.py` ＋ `toc_zoom.py`（切目录条带）＋ `size_census.py`（读 `MIN_SZ`）|
 | 纯扫描本＋**旧骨架本身不可信**（缺条、标题带 `∙`/丢 `§`、verdict 却 `OK`） | **ROUTE P-CN**（无脑重抄目录，骨架只当"事后差集"用） | 见 Phase 6c 孙永生，模板 = `_sy_bm.py` + `_sy_toc.py`；对账脚本模板 = `_sy_negctl.py` |
-| **有**文字层但那是第三方脏 OCR（行重复＋节号数字损坏） | **ROUTE P-TXT**：抄目录 + 严格/宽松两遍定位 | `references/dirtytext_build.py` |
+| **有**文字层但那是第三方脏 OCR（行重复＋节号数字损坏） | **ROUTE P-TXT**：抄目录 + 严格/宽松两遍定位 | `examples/dirtytext_build.py` |
 | **有**文字层的**英文**扫描本（GTM/Springer 600 dpi，层里 `§N`/罗马数字常整块丢） | **ROUTE P-TXT-EN**：同 P-TXT 的骨架，判别器换成英文标题解剖学 | 见本节，模板 = `_lg_bm.py` |
 | **有出版社排版干净文字层**的英文书（无 OCR 痕迹，目录行可程序解析） | **P-TXT-EN 变体**：目录自动行解析 + 目标页锁定；人眼只复核单字符乱码 | 见本节 Lax，模板 = `_lax_bm.py` |
 | 干净文字层，但目录把**小节排成小号字摘要段**（Springer `Complements and exercises`），条目编号得自己排 | **P-TXT-EN 变体 2**：摘要行展开 + **G1 编号闸门**（目录编号 vs 正文编号） | 见本节 Bogachev，模板 = `_bg_bm.py` |
@@ -18,7 +18,7 @@ H/R/P 三条都不需要 OCR，一本几秒到半小时：
 | **born-digital** 英文书、小节与正文同字号、层里前置变音符＋上下标重排 | **P-TXT-EN 变体 5**：bold＋行首编号前缀＋字号带三件套 + `dek()` 折叠 + 词元否决剔数学词 | 见本节 Stein–Shakarchi，模板 = `_st_bm.py` + `_st_toc.py` |
 | 脏 OCR 扫描本、**span 字号不可信**、RH 提前印本页后文的节名、**扫描器重扫跨页**（K 中途 +2） | **P-TXT-EN 变体 6**：y 带＋前缀＋模糊词元（无字号门槛）+ 双偏移/重复跨页换算 + 五段页码标签 | 见本节 Helemskii，模板 = `_le_bm.py` + `_le_toc.py` |
 | 中文垃圾 OCR 扫描本、字号全废、**RH 印章名**、习题号与小节号同形 | **P-CN 变体（张恭庆下册）**：y 带＋中文数字章号＋整 token 编号＋CJK 覆盖率；folio 证据用文字层 `·N·` 行 | 见 ROUTE P-CN 变体节，模板 = `_zjx_bm.py` + `_zjx_toc.py` |
-| **无**文字层（`get_text()` 全空）、目录又是扫描图 → 没有可信骨架可留 | **ROUTE P-IMG**：全本 OCR 到 PDF **外面** + 两遍定位 | `references/pureimage_build.py` |
+| **无**文字层（`get_text()` 全空）、目录又是扫描图 → 没有可信骨架可留 | **ROUTE P-IMG**：全本 OCR 到 PDF **外面** + 两遍定位 | `examples/pureimage_build.py` |
 | **无文字层**扫描本、旧骨架干净但**整本一致偏移**（CropBox 污染） | **ROUTE C**：目标条带 OCR 重锚 | `references/crop_reanchor.py` |
 
 ### ROUTE R（`python reanchor.py <pdf> [--write] [--report f.txt]`）
@@ -78,7 +78,7 @@ dry-run 出报告，**0 MISS 才允许 `--write`**。本轮为它新增的判别
    分够高且落在期望页就早停。
 
 ### ROUTE P-CN（中文扫描本、OCR 层乱码到不可解析 → 目录**人眼转录**）— 李红《复变函数与积分变换》73 条
-模板 = `references/routeP_cn_lihong.py`。这本书目录页 OCR 成 `§ 9 口`、`§ 63`、`§ & 1`，
+模板 = `examples/routeP_cn_lihong.py`。这本书目录页 OCR 成 `§ 9 口`、`§ 63`、`§ & 1`，
 行式解析器配不上，只能把 p8/p9/p10 渲染出来**照图手抄**成条目表（Conway Phase 5 的老办法）。
 手抄换来一个巨大优势：**每条都知道印刷页**，于是 K 不是"估出来的"，而是 73 条全部落在
 `物理 = 印刷 + K` 上被逐条证实的（李红 K=10）。窗口因此可以收到 `exp-1 .. exp+2`，
@@ -226,7 +226,7 @@ G0/G1(a)/G1(b)/G2 全过；回读三方一致（期望=实际=报告，0 处不�
 脏扫描本仍必须走原 `ink_audit --every 1` 看图闸（不可省略）。
 
 ### ROUTE P-TXT（中文书**有**文字层、但那是第三方脏 OCR → 严格/宽松两遍定位）— Ahlfors 中译本 171 条
-模板 = `references/dirtytext_build.py`。与 P-CN 的区别：正文层**能读**，只是**不可信**。
+模板 = `examples/dirtytext_build.py`。与 P-CN 的区别：正文层**能读**，只是**不可信**。
 诊断出的三类脏（每一类都会单独杀死标准匹配器，必须逐类让路）：
 ① **每行重复**（`算术运算算术运算`）→ 标题比对只能用 CJK **集合**，不能用子串；
 ② **分隔符随机**（`1.1.1` → `1∙1．1` / `1，1，1`）→ `norm()` 里把

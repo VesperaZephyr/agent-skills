@@ -124,7 +124,7 @@ verdict 分类（阈值见文件顶部常量）：
 体积 2652673 → 2684862 字节（只增元数据，图像几何与备份逐字节同）。
 
 ### Phase 6 — 单本精修：中文教科书扫描本（王晓光《101复变函数》打法，本次打通）
-模板脚本：`references/cn_build.py`（骨架→定位→写入→页码标签）+ `references/cn_verify.py`
+模板脚本：`examples/cn_build.py`（骨架→定位→写入→页码标签）+ `examples/cn_verify.py`
 （结构 / folio / ink / contact sheet 四合一验收）。两者顶部常量（DPI、SRC、K、OLD、OCR dump 路径）
 **逐本重指**，文件里带了重指清单。
 和 Conway 的**三处本质差别**：① 页面是普通 PDF 尺寸（`page.rect`≈524×734 pt）而不是原生像素，

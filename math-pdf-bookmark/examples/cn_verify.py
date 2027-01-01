@@ -21,7 +21,7 @@ if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
     sys.exit(0)
 
 import os, re, sys, glob
-import fitz
+import pymupdf as fitz
 import numpy as np
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')

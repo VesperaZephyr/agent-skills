@@ -33,7 +33,7 @@ import collections
 import io
 import sys
 
-import fitz
+import pymupdf as fitz
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")

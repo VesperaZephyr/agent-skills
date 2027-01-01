@@ -123,11 +123,8 @@ Conway `{1,'r',2},{16,'D',1},{410,'a',1}` 三份现存标签都按此读）。
 `python references/folio_runs.py <pdf> [<pdf> …]`：全本做同一套"逐页 +1 游程"反推，
 阿拉伯段＋罗马段一起给，并把出版商已有标签并排打出来供人工核对（只读，不落盘）。
 
-## 无损写入路径（中文文件名必读）
-`shutil.copy2(SRC, "./_work/_x_tmp.pdf")`（ASCII 路径，避开 fitz 的路径编码坑和跨盘
-WinError 17）→ `set_toc` / `set_page_labels` → `doc.saveIncr()` → `shutil.move(tmp, SRC)`。
-写前先 `shutil.copy2` 到 `./_bm_backup/<相对路径>/<name>_pre1.pdf`。
-写完必须 `fitz.open(SRC).get_toc(simple=False)` 复验条数、dest、页数不变。
+## 无损写入路径（默认输出新副本；仅在明确授权覆盖时回写原件）
+默认直接交付校验通过的新副本（与 `SKILL.md` §4 一致）。仅当用户明确要求覆盖原件时：先校验原件 SHA-256 并无覆盖备份到 `./_bm_backup/<相对路径>/<name>_pre1.pdf`，再通过 ASCII 临时路径写入并移动替换；写完必须 `pymupdf.open(DST).get_toc(simple=False)` 复验条数、dest、页数不变。
 
 ⚠️ **三件写回时的硬坑（Lang 实测，每一条都会静默写坏）**：
 1. **dest 必须是 python `float`**。`set_toc` 的第 4 字段若塞进 numpy 标量（`np.float64`，
@@ -144,7 +141,7 @@ WinError 17）→ `set_toc` / `set_page_labels` → `doc.saveIncr()` → `shutil
 
 
 ## 视觉验收（不许只读数字）
-`references/scan_verify.py` 两件事：
+`examples/scan_verify.py` 两件事：
 1. **ink check**：对**每一条**书签，渲染 `[y, y+60]` 带必须有暗像素（>0.004），
    `[y-55, y-5]` 带必须基本空白（<0.02）——证明落点确实在标题行而不是页顶。
 2. **contact sheet**：每条裁 `[y-18, y+78]` 长条，21 条一张拼版，条目标红字
@@ -217,21 +214,13 @@ WinError 17）→ `set_toc` / `set_page_labels` → `doc.saveIncr()` → `shutil
   假 `HOLE dup=True`（Bogachev 5 章全中）。已改为罗马号单独成组（`groups=5(+5 罗马组)`）。
   见到 `dup=True, missing=[]` 先怀疑检查器，别怀疑书签。
 
-## 环境差异（Qoder 侧与旧 WorkBuddy 文档不一致，实测为准）
-- Bash **可以**启动 PowerShell：`powershell -NoProfile -ExecutionPolicy Bypass -File winocr.ps1 ...` 正常。
-- F: 盘删除并不慢（实测 0.058 s），但**仍需**先备份、仍**不许**碰 `_bm_rerun_backup`；
-  工程产物归到 `./sample_books/_工作产物/`（`ocr/` 存 OCR dump，报告 CSV 同级）。
-- **精品单本的归档单位是"一本书一个目录"**：`_工作产物/<书名>/` 放 ①专用脚本 ②那份**人眼转录的
-  条目表**（`_cw_toc.py` / `_lh_build.py` 里的 `E` 表——丢了就要重新盯目录页，比丢 OCR 更贵）
-  ③最终 locate/verify 报告 ④旧书签清单（`_old_*.txt`，证明"重做前是什么样"）。
+## 环境与产物归档注意事项（实测为准）
+- Windows 下可由 `scripts/ocr_router.py` 自动在 Windows OCR（`winocr.ps1`）与 RapidOCR 之间选择引擎。
+- **精品单本的归档单位是"一本书一个目录"**：`_工作产物/<书名>/` 放 ①专用脚本 ②人工复核后的条目表 ③最终 locate/verify 报告 ④旧书签清单（`_old_*.txt`，证明"重做前是什么样"）。
   **contact sheet、页面截图、行级 dump 一律不归档**——它们从 PDF 几秒就能重生成，留着只是占地方。
-- **通用工具（`reanchor / verify_r / sheet / missdiag / bm_quality / inkband / cn_* / routeP_* / scan_*`）
-  只在 skill 的 `references/` 存一份**；`./_work/` 里的工作副本做完就删，
-  换书时从 references 复制成 `_<书>_xxx.py` 再改顶部常量。
-- 删任何"看起来是中间产物"的 PDF 副本前，先用 fitz 比 **TOC＋page labels＋页数**和库内原件是否一致
-  （例：`_narasimhan_tmp.pdf` 26 MB 就是这样核对后才确认是上一轮写回忘了删的副本）。
-- 删除任何 OCR 产物前，必须先确认该层**已回拷进库内原文件**（逐本 `get_text()` 非空核对），
-  本次删 14.76 GB 前核了 68 本。
+- **通用工具保存在 `scripts/` 与 `references/`，历史单书案例模板归档在 `examples/`**（`examples/cn_build.py`、`examples/routeP_*.py`、`examples/scan_*.py`、`examples/verify_r.py`、`examples/xref_rudin.py`）；`./_work/` 里的工作副本做完即清理。
+- 删任何"看起来是中间产物"的 PDF 副本前，先用 `pymupdf` 比对 **TOC＋page labels＋页数**和库内原件是否一致。
+- 删除任何 OCR 产物前，必须先确认对应结果已完整写入交付副本。
 
 ## Deliverable / report
 收尾给用户：总 PDF 数、总书签数、本管线产出书数量、剩余 0 书签清单（标明哪些是可 OCR 救回的

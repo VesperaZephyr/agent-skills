@@ -19,15 +19,26 @@ if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
     print((__doc__ or __file__).strip())
     sys.exit(0)
 
+import argparse
+import json
 import re
 import sys
 from collections import Counter
+from pathlib import Path
 
 import pymupdf
 
 DIG_RE = re.compile(r"^[0-9]{1,4}$")
 ROM_RE = re.compile(r"^[ivxlcdmIVXLCDM]{1,8}$")
+# Strip decorative Chinese/English folio ornaments: "· 12 ·", "∙ 112 ∙", "- 5 -", "— 12 —", "第 5 页"
+ORNAMENT_RE = re.compile(r"^[\s·∙•\-—–_=|()（）\[\]【】第页]+|[\s·∙•\-—–_=|()（）\[\]【】页]+$")
 ROM_V = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
+
+
+def clean_folio_token(t):
+    t = str(t or "").replace("\xa0", " ").strip()
+    t = ORNAMENT_RE.sub("", t).strip()
+    return t
 
 
 def rom2int(t):
@@ -44,13 +55,14 @@ def page_cands(pg, band=0.10):
     """-> {'D': Counter(value->text), 'r': Counter(...)}，只收带内且该值唯一的候选。"""
     H = pg.rect.height
     boxes = []
-    for b in pg.get_text("dict")["blocks"]:
+    flags = pymupdf.TEXTFLAGS_DICT & ~pymupdf.TEXT_PRESERVE_IMAGES
+    for b in pg.get_text("dict", flags=flags)["blocks"]:
         for l in b.get("lines", []):
             for s in l["spans"]:
                 y0, y1 = s["bbox"][1], s["bbox"][3]
                 if not (y1 <= band * H or y0 >= (1 - band) * H):
                     continue
-                t = s["text"].strip()
+                t = clean_folio_token(s["text"])
                 if DIG_RE.match(t):
                     boxes.append(("D", int(t), t))
                 elif ROM_RE.match(t) and len(t) <= 6:
@@ -98,7 +110,7 @@ def style_of(doc, i0, v0, L, kind, band=0.10):
                     if not (y1 <= band * doc[k].rect.height
                             or y0 >= (1 - band) * doc[k].rect.height):
                         continue
-                    t = s["text"].strip()
+                    t = clean_folio_token(s["text"])
                     if ROM_RE.match(t) and len(t) <= 6 and rom2int(t) == v0 + (k - i0):
                         up += t.isupper()
                         lo += t.islower()
@@ -131,14 +143,42 @@ def segments(path, min_len=3, report=False):
              "firstpagenum": s["firstpagenum"]} for s in keep]
 
 
+def build_candidate_plan(segs, total_pages):
+    """Turn 0-based folio segments into a 1-based page_labels_candidate.py JSON plan."""
+    if not segs:
+        return [{"page": 1, "style": "D", "start": 1}]
+    plan = []
+    first_p1 = segs[0]["startpage"] + 1
+    if first_p1 == 2:
+        plan.append({"page": 1, "prefix": "Cover"})
+    elif first_p1 > 2:
+        plan.append({"page": 1, "prefix": "Cover"})
+        plan.append({"page": 2, "prefix": "Front-", "style": "D", "start": 1})
+    for s in segs:
+        plan.append({
+            "page": s["startpage"] + 1,
+            "style": s["style"],
+            "start": s.get("firstpagenum", 1),
+        })
+    return plan
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    for path in sys.argv[1:]:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("pdfs", nargs="+", help="One or more PDF paths")
+    ap.add_argument("--emit-plan", type=Path, default=None, help="Optional output path for 1-based draft JSON plan (single PDF)")
+    args = ap.parse_args()
+    for path in args.pdfs:
         d = pymupdf.open(path)
-        print("== %s  (%d 页)" % (path.split("/")[-1][:58], d.page_count))
+        print("== %s  (%d 页)" % (Path(path).name[:58], d.page_count))
         seg = segments(path, report=True)
         print("   反推: %s" % seg)
         print("   出版商: %s" % [{"startpage": x["startpage"], "style": x.get("style", "-"),
                                   "firstpagenum": x["firstpagenum"]}
-                                 for x in d.get_page_labels()])
+                                 for x in d.get_page_labels()[:8]])
+        if args.emit_plan and len(args.pdfs) == 1:
+            plan = build_candidate_plan(seg, d.page_count)
+            args.emit_plan.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            print("   草案方案 ->", args.emit_plan)
         d.close()

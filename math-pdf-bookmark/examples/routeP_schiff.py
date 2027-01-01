@@ -21,7 +21,7 @@ if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
     print((__doc__ or __file__).strip())
     sys.exit(0)
 
-import fitz, os, re, shutil, sys
+import pymupdf as fitz, os, re, shutil, sys
 
 sys.path.insert(0, r"./_work")
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')

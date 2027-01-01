@@ -1,19 +1,6 @@
----
-name: scanned-ocr-pipeline-reference
-description: >-
-  Add a searchable invisible text layer to pure-scan (image-only) PDFs via a
-  command-line OCR pipeline (RapidOCR / PP-OCRv6, offline), then rebuild a
-  faithful table-of-contents bookmark tree from the recognised text. Use when a
-  PDF has no text layer (get_text() empty) and you need OCR + bookmarks, or when
-  someone asks to batch-OCR scanned PDFs (e.g. "福昕/Adobe OCR 只能一本本做，
-  能否批量 OCR 再加书签"). Do NOT rely on Foxit/Adobe built-in OCR — it is
-  GUI-only and cannot be scripted.
-agent_created: true
----
-
 # Scanned PDF -> OCR text layer -> faithful bookmarks
 
-Windows / WorkBuddy environment. Isolated python venv + onnxruntime.
+Command-line offline OCR reference (RapidOCR / ONNX Runtime + Windows WinRT OCR).
 
 ## 0. Why not Foxit/Adobe built-in OCR
 Foxit PDF Editor's OCR is a GUI plugin (`plugins\OCRRecognition.fpi` +
@@ -21,6 +8,20 @@ Foxit PDF Editor's OCR is a GUI plugin (`plugins\OCRRecognition.fpi` +
 There is **no CLI / COM / external SDK**; `ActionWizard.fpi` batch is GUI-only and
 cannot write custom bookmarks. Adobe Acrobat OCR is likewise not scriptable via CLI.
 => Use a command-line engine instead.
+
+## 0b. Dual-Engine Selection Rules (Windows OCR vs RapidOCR)
+
+Use `scripts/ocr_router.py recommend` / `scripts/ocr_router.py run` to select between Windows OCR (`winocr.ps1 -Words`) and RapidOCR (`rapidocr` + `onnxruntime`) and emit a unified `#dpi=...;scale=...;lang=...` `-Words` TSV:
+
+| Scenario | Preferred Engine | Rule / Rationale |
+|---|---|---|
+| Chinese body cross-references / character-level boxes (`--task xref --lang zh` or `--char-boxes`) | **RapidOCR** | Chinese has no word spaces; RapidOCR `return_word_box=True` / `char_ocr.py` splits `定理1.2` and `由(3.1)知` accurately. |
+| Printed TOC with dot leaders, dense numbered bibliography, or skewed scans (`--dot-leaders` / `--skewed`) | **RapidOCR** | Preserves dot-leader page numbers and avoids WinOCR `1.1.1 -> I.I.I` / dropped right-aligned folios. |
+| English full-book body cross-references or fast word-layer rebuild (`--task xref --lang en`) | **Windows OCR** | ~7–10x faster single-threaded on Windows CPU (`~0.24 s/p` vs `~2.45 s/p`), clean space-delimited English word boxes. |
+| Short bookmark heading triage (`--task bookmark`, `<= 40` pages, no dot leaders) | **Windows OCR** | Minimal startup overhead on Windows. |
+| Bulk multi-book offline OCR (`--task bulk-ocr`) or non-Windows | **RapidOCR** | Scales cleanly via `ocr_cache.py --workers N --threads 2`. |
+
+If only one engine is installed, `ocr_router.py` automatically falls back and records `fallback_used: true`. Pass `--engine winocr` or `--engine rapidocr` to override explicitly.
 
 ## 1. Environment (one-time)
 ```bash
@@ -59,7 +60,7 @@ Also dump a sidecar `.txt` (`===== PAGE n =====` + text) for TOC parsing.
 - Do NOT overwrite the original until the run reports 0 `__OCR_ERROR__`.
 
 ## 3. Rebuild bookmarks from the text layer
-Once the PDF has a text layer, use the normal mathtranslation bookmark workflow:
+Once the PDF has a text layer, use the standard bookmark workflow in [SKILL.md](../SKILL.md):
 1. Dump the sidecar / `page.get_text()` to find the 目录 / CONTENTS page(s).
 2. Determine the **printed -> PDF page offset**: read the running header/footer
    number on a few body pages, compute `pdf - printed` (usually constant; if it
@@ -75,19 +76,16 @@ Once the PDF has a text layer, use the normal mathtranslation bookmark workflow:
    - Locate chapter headings in the BODY (cleaner than the OCR'd TOC) and use the
      body page; take section titles/pages from the TOC.
 4. `doc.set_toc([...])`, enforce hierarchy (`level <= prev+1`) and monotonic
-   pages, `saveIncr()`.
+   pages, and save to a **new copy** (default per `SKILL.md` §4; never overwrite the original unless explicitly authorized).
 5. Verify: read back `get_toc()`, assert no out-of-range pages, monotonic, and
    spot-check that each mapped page contains the heading.
 
 ## 4. Verify & place
 - `len(get_toc())`, max level, `oob=0`, monotonic, and non-empty text on a mid page.
-- Only after 0 OCR errors, copy the OCR'd PDF over the original (images identical,
-  only an invisible text layer + bookmarks are added).
-- **Never copy back while a worker is still writing that book's output** — you get a
-  truncated/corrupt PDF. Check `wocr_out/<NN>_*.pdf` mtime vs the worker log before
-  copying. If a file ends up corrupt, the `wocr_out` copy is usually intact: force
-  `cp` it back (the normal copy-back script opens the DESTINATION and will refuse).
-- After any batch, run a corpus-wide `fitz.open()` sweep to catch corruption.
+- Default to delivering the verified new copy alongside the original. Only when the user explicitly authorizes replacing the original, recheck source SHA-256, create a byte-verified non-overwriting backup, and verify the written path with `references/verify_writeback.py`.
+- **Never copy or move while a worker is still writing that book's output** — you get a
+  truncated/corrupt PDF. Check worker completion before touching any output file.
+- After any batch, run a corpus-wide `pymupdf.open()` sweep to catch corruption.
 
 ## 5. FALLBACK when RapidOCR is unavailable: Windows built-in OCR (WinRT)
 **Symptom**: after a sandbox outage, ANY process loading `onnxruntime` is killed

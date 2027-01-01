@@ -1,8 +1,42 @@
 """Inventory existing internal actions, render paired evidence, apply reviewed edits."""
-import argparse, hashlib, json, re
+import argparse, collections, hashlib, json, re
 from pathlib import Path
 import pymupdf as f
 from PIL import Image, ImageDraw
+
+from _pdf_common import resolve_raw_dest
+
+LINK_KIND_NAMES = {
+    f.LINK_NONE: "NONE",
+    f.LINK_GOTO: "GOTO",
+    f.LINK_URI: "URI",
+    f.LINK_LAUNCH: "LAUNCH",
+    f.LINK_NAMED: "NAMED",
+    f.LINK_GOTOR: "GOTOR",
+}
+
+
+def non_goto_summary(doc):
+    """Account separately for URI, Named, Launch, GoToR, and unknown actions."""
+    counts = collections.Counter()
+    samples = collections.defaultdict(list)
+    for page in doc:
+        for l in page.get_links():
+            kind = l.get("kind", f.LINK_NONE)
+            if kind == f.LINK_GOTO:
+                continue
+            name = LINK_KIND_NAMES.get(kind, f"KIND_{kind}")
+            counts[name] += 1
+            if len(samples[name]) < 5:
+                samples[name].append({
+                    "page": page.number + 1,
+                    "xref": l.get("xref"),
+                    "box": list(l["from"]),
+                    "uri": l.get("uri"),
+                    "nameddest": l.get("nameddest"),
+                    "file": l.get("file"),
+                })
+    return {"total": sum(counts.values()), "by_kind": dict(counts), "samples": dict(samples)}
 
 def digest(path):
     with open(path,"rb") as fp:
@@ -28,9 +62,12 @@ def destination(doc,item):
     target = doc[item["target"]-1]
     raw = doc.xref_get_key(item["xref"],"A/D")[1]
     m = re.fullmatch(r"\[\s*(\d+) 0 R\s*/XYZ\s+([-+.\d]+)\s+([-+.\d]+)\s+[-+.\d]+\s*\]",raw)
-    if not m or int(m[1])!=target.xref or target.rotation:
-        raise ValueError(f"Unsupported destination: {raw}")
-    return f.Point(float(m[2]),float(m[3]))*target.transformation_matrix
+    if m and int(m[1])==target.xref and not target.rotation:
+        return f.Point(float(m[2]),float(m[3]))*target.transformation_matrix
+    res = resolve_raw_dest(doc, item["xref"])
+    if res["kind"] in ("xyz", "named_xyz") and res["top"] is not None and not target.rotation:
+        return f.Point(res["left"] or 0.0, res["top"]) * target.transformation_matrix
+    raise ValueError(f"Unsupported destination: {raw}")
 
 def tile(doc,item,path):
     a,b = doc[item["page"]-1],doc[item["target"]-1]
@@ -38,16 +75,20 @@ def tile(doc,item,path):
         raise ValueError("Rotated source")
     r = f.Rect(item["box"])
     to = destination(doc,item)
-    sheet = Image.new("RGB",(1100,175),"white")
+    sheet_w = 1100
+    sheet = Image.new("RGB",(sheet_w,185),"white")
     pen = ImageDraw.Draw(sheet)
     pen.text((4,2),f'PDF {a.number+1}   link {item["xref"]}   ->   PDF {b.number+1}   y={to.y:.2f}',fill="black")
-    for offset,p,y in [(20,a,r.y0),(90,b,to.y)]:
-        pix = p.get_pixmap(matrix=f.Matrix(2.8,2.8),clip=f.Rect(0,y-6,392,y+24),annots=False)
+    for offset,p,y in [(20,a,r.y0),(98,b,to.y)]:
+        w = max(p.rect.width, 1.0)
+        sc = min(2.8, sheet_w / w)
+        clip = f.Rect(0, max(0.0, y - 6), w, min(p.rect.height, y + 24))
+        pix = p.get_pixmap(matrix=f.Matrix(sc, sc), clip=clip, annots=False)
         sheet.paste(Image.frombytes("RGB",(pix.width,pix.height),pix.samples),(0,offset))
         if p is a and offset==20:
-            pen.rectangle((r.x0*2.8,offset+r.y0*2.8-pix.y,r.x1*2.8,offset+r.y1*2.8-pix.y),outline="red")
+            pen.rectangle((r.x0*sc,offset+r.y0*sc-pix.y,r.x1*sc,offset+r.y1*sc-pix.y),outline="red",width=2)
         else:
-            pen.line((0,offset+to.y*2.8-pix.y,1099,offset+to.y*2.8-pix.y),fill="green")
+            pen.line((0,offset+to.y*sc-pix.y,sheet_w-1,offset+to.y*sc-pix.y),fill="green",width=2)
     sheet.save(path)
 
 def check_item(doc,row):
@@ -122,9 +163,14 @@ if __name__=="__main__":
     else:
         with f.open(args.source) as doc:
             rows = list(records(doc))
+            other = non_goto_summary(doc)
             out = Path(args.out)
             out.mkdir(exist_ok=False)
-            (out/"inventory.json").write_text(json.dumps(dict(sha256=digest(args.source),edits=rows),indent=2))
+            (out/"inventory.json").write_text(
+                json.dumps(dict(sha256=digest(args.source), page_base=1, non_goto=other, edits=rows),
+                           ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
             for row in rows:
                 if args.tiles and row["xref"] in args.tiles:
                     tile(doc,row,out/f'{row["xref"]}.png')

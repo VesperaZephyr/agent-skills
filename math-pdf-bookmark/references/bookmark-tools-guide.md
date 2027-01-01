@@ -10,15 +10,18 @@
 | 文字层书籍定位 | `references/heading_scan.py` | 先按脚本用法试运行；`--write` 会写回 PDF。 |
 | 旧树重定位 | `references/reanchor.py` | 先确认旧树完整；`--write` 会写回 PDF。 |
 | 候选落点审计 | `references/ink_audit.py` | 使用 `--every 1` 并人工检查每张拼版；标题过高时可用 `--tileheight` 调整条带高度（pt）。 |
-| **落点真值审计** | `references/landing_audit.py` | **必跑**。绕过 `get_toc` 的回声，直接读原始 `/XYZ` 反算 `view_top = crop.y1 − top`；分两块回答「口径」(写入=计划) 与「目标」(落点下方是否该标题，有文字层才可验)，末尾强制打印覆盖范围与 `PARTIAL`。`--sheet` 生成红线由原始目标反算的拼版，`--nonmono-review` 导出非单调裁决工作表。有硬问题退出码 1。 |
+| **落点真值审计** | `references/landing_audit.py` | **必跑**。绕过 `get_toc` 的回声，直接读原始 `/XYZ` 与命名目标，统一经 `page.transformation_matrix`（`pdf_top_to_view_y`）反算落点（兼容非零 `MediaBox.y0` 与非对称 `CropBox`）；分两块回答「口径」(写入=计划) 与「目标」(落点下方是否该标题，有文字层才可验)，末尾强制打印覆盖范围与 `PARTIAL`。`--sheet` 生成红线由原始目标反算的拼版，`--nonmono-review` 导出非单调裁决工作表。有硬问题退出码 1。 |
 | **内容完整性比对** | `references/pdf_integrity.py` | **写回后用**。逐页比几何/内容流(原始+解码)/文字层/逐词坐标/图像/字体/矢量/链接/注释/控件，分 `CONTENT_DIFF`(硬失败) 与 `RECOMPRESSED`(重压缩)。只比图像流不足以证明正文无损。 |
 | **一键写回验收** | `references/verify_writeback.py` | 依次跑内容完整性 + 落点审计，把「自动化检查」与「人工验收」分两栏汇总；结论 `PASS / AUTO-PASS / INCOMPLETE / FAIL`，退出码 0/2/3/1。`PASS` 必须附 `--manual-review` 全量记录。 |
 | 页码与标签检查 | `references/folio_runs.py`、`references/label_folio_check.py`、`references/page_labels_candidate.py` | 印刷页码和页码标签都需要按书核对；候选写入只落副本，不写回原件。 |
 | 制作候选 PDF | `scripts/bookmark_candidate.py` | 仅写新的候选副本和报告；不定位标题、不做人工视觉验收。 |
-| **正文交叉引用跳转** | `scripts/xref_links.py` | 三子命令：`scan`（清点章/节/习题/定理类目标与编号作用域）、`build --dry-run/--apply`（发现引用并写副本）、`audit`（回读核验，`--marks` 出带红框验证副本）。只写副本。中文扫描件加 `--lang zh`，见下文。 |
+| **双引擎 OCR 路由** | `scripts/ocr_router.py` | `recommend` / `run` 按语言、任务类型、点引导线与字符框需求在 Windows OCR 与 RapidOCR 间自动选择（支持 `--engine auto\|winocr\|rapidocr` 与自动回退），输出统一 `#dpi=...;scale=1;lang=...` `-Words` TSV。 |
+| **正文交叉引用跳转** | `scripts/xref_links.py`、`scripts/xref_en_words.py`、`scripts/xref_ocr.py`、`scripts/xref_word_scan.py` | `xref_links.py` 负责带可靠文字层书籍；`xref_en_words.py` 负责英文扫描件（1-based，支持节作用域 OCR 编号恢复、裸三级编号、复数分组与外部文献守卫）；`xref_ocr.py`（底层调用 `xref_word_scan.py`）负责中文扫描件。均只写副本。 |
+| **可点击印刷目录** | `scripts/toc_links.py` | `match` 将审核后的 `items.json` 与印刷目录行聚类匹配（扫描件加 `--words words.txt`；支持续行合并、自动跳过目录页自引用），人工复核后 `apply` 写入隐藏/红框跳转并逐条反算原始 `/XYZ`。 |
+| **层类型与原生 DPI 探测** | `scripts/_pdf_common.py` | 11 页均匀抽样（避开末 2 页版权/元数据页）判定 `born-digital / scan-with-ocr / pure-scan / mixed`、原生扫描 DPI 与垃圾页标数；同时提供统一 `pdf_top_to_view_y` 与命名目标解析。 |
 | **写回前定位 / 旧树分型 / 拼版比对** | `scripts/bm_locate.py` | 三个子命令：`locate`（目录条目→标题落点）、`diagnose`（旧树错误分型）、`chunks`（拼版逐块比对）。扫描件加 `--rows`。详见下节。 |
 
-`cn_build.py`、`routeP_cn_lihong.py`、`routeP_schiff.py` 等包含特定书的路径或目录数据，是**案例模板**；复制后按实际书籍改写，不能直接当通用命令运行。其他脚本使用前同样检查顶部配置和帮助说明。
+`examples/` 中的 `examples/cn_build.py`、`examples/routeP_cn_lihong.py`、`examples/routeP_schiff.py`、`examples/xref_rudin.py` 等包含特定书的版式或目录数据，已归档为**案例模板**（见 `examples/README.md`）；复制后按实际书籍改写，不能直接当通用命令运行。其他脚本使用前同样检查顶部配置和帮助说明。
 
 当用户明确要求跳过 LaTeX 自动生成的书签时，可使用 `--skip-latex-native`。脚本只对制作信息含 hyperref 且所有书签均保留常见 hyperref 命名目标的文件标记 `latex-native-skip`；未匹配不代表一定不是 LaTeX 书签，元数据也不能单独证明书签未经后续修改。不要将此选项当作普遍质量保证。
 
@@ -141,6 +144,8 @@ python scripts/bookmark_candidate.py "原书.pdf" "条目.json" "候选.pdf" --r
 ## 落点真值审计（写回前后都必须做）
 
 `bookmark_candidate.py` 的回读断言和 `bm_quality.py` 的 `to.y` 都走 `get_toc`，而 `get_toc` 的 `to.y` 通常只是写进去的值的另一种表示（crop/media 原点不一致时还带偏移）——**这类断言是循环验证，抓不出坐标口径错误**（把 y 按页高翻错的版本照样报 0.0001 pt）。真值只有一个：PDF 里存的 `/XYZ top`。
+
+`landing_audit.py` 直接读取原始 `/XYZ` 以及通过 `doc.resolve_names()` 解析的命名目标，并统一用 `page.transformation_matrix` 反算可见落点（而非易受非零 `MediaBox.y0` 与非对称 `CropBox` 影响的 `cropbox.y1 - top`）。
 
 ```powershell
 # 落点是否与计划一致；有问题退出码 1

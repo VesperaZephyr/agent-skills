@@ -21,9 +21,16 @@
   python fix_ocr.py prepare --pdf book.pdf --out fix.json   # 仅打印候选框架，需人工确认
 """
 import sys, re, json, argparse, collections
+from pathlib import Path
 import pymupdf as fitz
 
+from _pdf_common import atomic_write_bytes, atomic_write_json
+
 FONT = 'china-s'   # PyMuPDF 内置 CJK 字体，写回时会嵌入；ASCII 编号也能正常显示
+SUSPECT_NUM_RE = re.compile(
+    r'(?:定理|引理|命题|推论|定义|例|习题|注|Theorem|Lemma|Proposition|Corollary|Definition|Remark|Exercise)'
+    r'\s*[0-9IlO|A-G]\s*[.．∙•，,]\s*[0-9IlO|]{1,3}(?:\s*[.．∙•，,]\s*[0-9IlO|]{1,3})?'
+)
 
 
 def char_rects(page, chars):
@@ -38,7 +45,47 @@ def char_rects(page, chars):
     return rects, fitz.Point(x0, y0), max(3.0, height * 0.92)
 
 
+def prepare(pdf, out_path):
+    """Scan invisible 3-Tr lines for suspicious OCR numbering; write reviewable candidate JSON."""
+    out_p = Path(out_path)
+    if out_p.exists():
+        raise FileExistsError(f'输出已存在，请指定新路径: {out_p}')
+    cands = []
+    with fitz.open(pdf) as doc:
+        for pg in doc:
+            rd = pg.get_text('rawdict')
+            for blk in rd.get('blocks', []):
+                for ln in blk.get('lines', []):
+                    chars = [ch for sp in ln.get('spans', []) for ch in sp.get('chars', [])]
+                    if not chars:
+                        continue
+                    text = ''.join(ch['c'] for ch in chars)
+                    for m in SUSPECT_NUM_RE.finditer(text):
+                        frag = m.group(0)
+                        # Only flag fragments containing fullwidth punctuation or letter-for-digit lookalikes
+                        if not re.search(r'[．∙•，,IlO|]', frag):
+                            continue
+                        seg_chars = [{'c': ch['c'], 'bbox': list(ch['bbox'])}
+                                     for ch in chars[m.start():m.end()]]
+                        cands.append({
+                            'page': pg.number + 1,
+                            'raw': frag,
+                            'fixed': '',
+                            'review_status': 'PENDING',
+                            'line': text.strip()[:120],
+                            'chars': seg_chars,
+                        })
+    atomic_write_json(out_p, cands, exclusive=True)
+    return len(cands)
+
+
 def apply(pdf, candidates, out, dry_run=False):
+    pdf_p, out_p = Path(pdf).resolve(), Path(out).resolve()
+    if not dry_run:
+        if pdf_p == out_p:
+            raise ValueError('禁止直接覆盖源文件，请指定新输出路径')
+        if out_p.exists():
+            raise FileExistsError(f'输出已存在，请指定新路径: {out_p}')
     by_page = collections.defaultdict(list)
     for c in candidates:
         by_page[c['page']].append(c)
@@ -56,6 +103,8 @@ def apply(pdf, candidates, out, dry_run=False):
             if not start:
                 continue
             replaced = c['fixed']
+            if not str(replaced).strip():
+                raise ValueError(f'第 {pno} 页候选缺少人工确认的 fixed 字段: {c.get("raw")!r}')
             # 起点 y 用基线：char bbox 的 y1 减一点，字号按原字符高度
             baseline = fitz.Point(start.x, rects[-1].y1 - size * 0.13)
             for r in rects:
@@ -71,7 +120,8 @@ def apply(pdf, candidates, out, dry_run=False):
             pg.insert_text(pt, text, fontname=FONT, fontsize=size, render_mode=3)
         changed += len(inserts)
     if not dry_run:
-        # 重建链接：只补当前页缺失的（按 from 矩形 + page + to 识别）
+        # 重建链接：只补当前页缺失的，任何恢复失败都直接报错而不是静默丢链
+        failed_links = []
         for i, pg in enumerate(doc):
             have = [l['from'] for l in pg.get_links()]
             for l in saved_links[i]:
@@ -81,9 +131,13 @@ def apply(pdf, candidates, out, dry_run=False):
                       if k in ('kind', 'from', 'page', 'to', 'zoom', 'nameddest', 'uri')}
                 try:
                     pg.insert_link(nl)
-                except Exception:
-                    pass
-        doc.save(out, garbage=3, deflate=True)
+                except Exception as exc:
+                    failed_links.append((i + 1, nl, repr(exc)))
+        if failed_links:
+            doc.close()
+            raise RuntimeError(f'有 {len(failed_links)} 条链接在 redaction 后未能恢复: {failed_links[:3]}')
+        data = doc.tobytes(garbage=3, deflate=True)
+        atomic_write_bytes(out_p, data, exclusive=True)
     doc.close()
     return changed
 
@@ -115,7 +169,14 @@ def main():
     p = sub.add_parser('verify')
     p.add_argument('--pdf', required=True)
     p.add_argument('--candidates', required=True)
+    p = sub.add_parser('prepare')
+    p.add_argument('--pdf', required=True)
+    p.add_argument('--out', required=True)
     a = ap.parse_args()
+    if a.cmd == 'prepare':
+        n = prepare(a.pdf, a.out)
+        print(f'prepared {n} candidates -> {a.out} (fill fixed after visual review)')
+        return
     cands = json.load(open(a.candidates, encoding='utf-8'))
     if a.cmd == 'apply':
         n = apply(a.pdf, cands, a.out, a.dry_run)

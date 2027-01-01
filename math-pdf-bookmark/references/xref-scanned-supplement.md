@@ -13,19 +13,34 @@
 - 先将旧链接按来源页、来源行及目标页和标题纵坐标匹配。只有双向唯一时，才可校正其点击框。对于旧框盖住错误文字甚至盖住另一引用的情况，仅按矩形相交去重会漏链。目标冲突需对照扫描页和旧动作，明确错跳后再改目标。
 - 审核新增与修正项的来源及目标裁剪图。回读原始 /XYZ，检查目标页对象和纵坐标，比较原件与副本的逐页内容。对交叉引用任务，`pdf_integrity.py` 的差异若只有 `links` 属预期，同时核对未发现 `UNVERIFIED`。视觉验收按实际查看范围汇报。
 
+## 通用英文 WinOCR 词框入口（`scripts/xref_en_words.py`）
+
+对于英文扫描本（含隐藏文字层错位或中文模式 OCR 乱码的英文书），优先使用 1-based 物理页口径的 `scripts/xref_en_words.py` 与 `scripts/toc_links.py --words`：
+
+```powershell
+powershell -NoProfile -File references/winocr.ps1 -PngDir "$job/png" -OutFile "$job/words.txt" -Dpi 240 -LangCode en-US -Words -Resume
+python scripts/toc_links.py match --pdf $pdf --toc-pages 4 --items "$job/items.json" --words "$job/words.txt" --out "$job/toc_plan.json"
+python scripts/toc_links.py apply --pdf $pdf --plan "$job/toc_plan.json" --out "$job/with_toc.pdf" --link-border red
+python scripts/xref_en_words.py scan --pdf "$job/with_toc.pdf" --words "$job/words.txt" --body 5 260 --sections "$job/sections.json" --bibliography-map "$job/bib.json" --shared-numbering --bare-refs --index "$job/index.json" --report "$job/xref_plan.json" --skipped "$job/skipped.json"
+python scripts/xref_en_words.py build --pdf "$job/with_toc.pdf" --plan "$job/xref_plan.json" --out $candidate --link-border red --apply
+python scripts/xref_en_words.py audit --pdf $candidate --plan "$job/xref_plan.json" --words "$job/words.txt"
+```
+
+该流程在 `sections.json` 节作用域下自动恢复常见英文 OCR 编号错误（`I/l`→`1`、`O`→`0`、小数点误识为 `0/4/+/*` 或漏点、标题词与编号粘连），支持复数分组引用与裸三级编号，并通过外部文献守卫避免把 `[Author] Theorem X.Y` 或 `Propositions 8.1 and 8.3 in [Author]` 误链到本书内部结果。写入后自动校验内容流不变性与非对称 `CropBox` 下的原始 `/XYZ` 落点。
+
 ## Rudin 第二版实测
 
-`scripts/xref_rudin.py` 适用于现有 433 页扫描，书签显示第 1 章在 PDF 第 13 页、第 13 章在第 357 页、附录 B 在第 406 页。其他扫描应重新测页段、版心、OCR 参数和专用覆盖项。书的印刷页与 PDF 页偏移有变化，脚本输入、审查清单及补链计划使用 0-based PDF 索引。肉眼查看时加 1 获得 PDF 顺序页码。
+`examples/xref_rudin.py` 适用于现有 433 页扫描，书签显示第 1 章在 PDF 第 13 页、第 13 章在第 357 页、附录 B 在第 406 页。其他扫描应重新测页段、版心、OCR 参数和专用覆盖项。书的印刷页与 PDF 页偏移有变化，脚本输入、审查清单及补链计划使用 0-based PDF 索引。肉眼查看时加 1 获得 PDF 顺序页码。
 
 以下命令在技能目录执行，工作目录用绝对路径。用有英语 OCR 的 Windows PowerShell 运行 OCR。
 
 ```powershell
-python scripts/xref_rudin.py render --pdf $pdf --work $job
-powershell -NoProfile -File references/winocr.ps1 -PngDir "$job/pages" -OutFile "$job/words.txt" -Dpi 240 -LangCode en-US -Words
-powershell -NoProfile -File references/winocr.ps1 -PngDir "$job/left-margin" -OutFile "$job/margin-words.txt" -Dpi 360 -LangCode en-US -Words
-python scripts/xref_rudin.py plan --pdf $pdf --work $job
+python examples/xref_rudin.py render --pdf $pdf --work $job
+powershell -NoProfile -File references/winocr.ps1 -PngDir "$job/pages" -OutFile "$job/words.txt" -Dpi 240 -LangCode en-US -Words -Resume
+powershell -NoProfile -File references/winocr.ps1 -PngDir "$job/left-margin" -OutFile "$job/margin-words.txt" -Dpi 360 -LangCode en-US -Words -Resume
+python examples/xref_rudin.py plan --pdf $pdf --work $job
 # 审查清单和原页后，应用已核对的计划
-python scripts/xref_rudin.py apply --pdf $pdf --work $job --out $candidate
+python examples/xref_rudin.py apply --pdf $pdf --work $job --out $candidate
 python references/pdf_integrity.py --base $pdf --new $candidate --json "$job/integrity.json"
 ```
 

@@ -61,7 +61,7 @@ import sys
 try:
     import pymupdf
 except ImportError:  # older wheels
-    import fitz as pymupdf
+    import pymupdf
 
 
 def _digest(data) -> str:
@@ -317,7 +317,7 @@ def collect(a, b, pages):
                   "recompressed": recompressed, "unverified": unverified}
 
 
-def compare(base_path, new_path, pages_spec=None, verbose=False, json_path=None):
+def compare(base_path, new_path, pages_spec=None, verbose=False, json_path=None, ignore_labels=False):
     a, b = pymupdf.open(base_path), pymupdf.open(new_path)
     da, meta_a, dua = doc_facets(a)
     db, meta_b, dub = doc_facets(b)
@@ -332,6 +332,8 @@ def compare(base_path, new_path, pages_spec=None, verbose=False, json_path=None)
     if da["pages"] != db["pages"]:
         hard.append(f"页数不同: {da['pages']} vs {db['pages']}")
     for key in ("labels", "encrypted", "embfiles"):
+        if key == "labels" and ignore_labels:
+            continue
         if key in (dua | dub):
             unver.append(f"文档级 {DOC_LABEL.get(key, key)} 读取失败, 未验证")
             continue
@@ -425,9 +427,10 @@ def main():
     ap.add_argument("--pages", help='只比较这些页, 如 "1-40,300" (默认全书)')
     ap.add_argument("--json", help="把逐页差异写成本 JSON")
     ap.add_argument("--verbose", action="store_true", help="打印全部差异页")
+    ap.add_argument("--ignore-labels", action="store_true", help="忽略文档级 PageLabels 差异(仅用于配合外部页标核验)")
     args = ap.parse_args()
 
-    rc = compare(args.base, args.new, args.pages, args.verbose, args.json)
+    rc = compare(args.base, args.new, args.pages, args.verbose, args.json, ignore_labels=args.ignore_labels)
     sys.exit(rc)
 
 

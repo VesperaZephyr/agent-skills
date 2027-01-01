@@ -11,6 +11,8 @@ import tempfile
 
 import pymupdf
 
+from _pdf_common import pdf_top_to_view_y, sha256_file
+
 XYZ_RE = re.compile(r"/XYZ\s+(-?[\d.]+|-?null)\s+(-?[\d.]+|-?null)")
 
 
@@ -129,7 +131,7 @@ def build(source, items_path, output, report):
                         # 无法反算的页在后面统一拒绝; 这里给个占位避免中断标定
                         out.append(float(row[3]['to'].y))
                     else:
-                        out.append(page.cropbox.y1 - top)
+                        out.append(pdf_top_to_view_y(page, top))
                 return out
             ys = [float(item['y']) for item in items]
             a, b = probe(ys), probe([y + 37 for y in ys])
@@ -159,7 +161,7 @@ def build(source, items_path, output, report):
                 if top is None or page.rotation:
                     errors.append(0.0)  # 后面单列 unverified
                 else:
-                    errors.append(abs(page.cropbox.y1 - top - float(item['y'])))
+                    errors.append(abs(pdf_top_to_view_y(page, top) - float(item['y'])))
             if max(errors) > 0.05:
                 raise ValueError(f'原始 /XYZ 落点误差过大: {max(errors):.6f} pt')
             # 上面的回读恒等于输入, 是循环验证(见 detailed-rules.md 规则 23)。
@@ -177,7 +179,7 @@ def build(source, items_path, output, report):
                                        f'rotation={page.rotation}'))
                 else:
                     raw_errors.append((item['title'],
-                                       abs(page.cropbox.y1 - top - y)))
+                                       abs(pdf_top_to_view_y(page, top) - y)))
             dead = [t for t, _, why in unverified if why == '无 /XYZ 目标']
             if dead:
                 raise ValueError(f'{len(dead)} 条没有 /XYZ 目标(书签会失效): {dead[:3]}')

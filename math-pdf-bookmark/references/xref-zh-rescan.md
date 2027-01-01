@@ -12,7 +12,7 @@
 
 ## 首轮批量扫描
 
-根据实际印刷页确定 `--body FIRST LAST`（从零起算，含端点），填写 `--sections` 和 `--bibliography-map`。两表均为「编号 → [从零起算的 PDF 页, 距页顶 pt]」。例如 `{"1.2.3":[17,690]}`。使用局部编号时传 `--local-numbering`，两段节号作用域用 `--scope-depth 2`，三段用 `--scope-depth 3`。全书唯一的多段编号按完整号索引。单份文献表只能用于一个编号作用域。
+根据实际印刷页确定 `--body FIRST LAST`（从零起算，含端点），填写 `--sections` 和 `--bibliography-map`。两表均为「编号 → [从零起算的 PDF 页, 距页顶 pt]」。例如 `{"1.2.3":[17,690]}`。使用局部编号时传 `--local-numbering`，两段节号作用域用 `--scope-depth 2`，三段用 `--scope-depth 3`。全书唯一的多段编号按完整号索引。单份文献表只能用于一个编号作用域。`scan-words` 底层由 `scripts/xref_word_scan.py` 实现；`ocr_cache.py` / `char_ocr.py` 现已支持原子 `.json` 缓存与 `--dpi 0` 自适应原生分辨率。
 
 ```text
 python scripts/xref_ocr.py scan-words --pdf book.pdf --words words.txt --body 5 447 --sections sections.json --bibliography-map bib.json --local-numbering --report links.json --skipped unresolved.json

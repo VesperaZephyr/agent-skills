@@ -28,7 +28,13 @@ Set ROOT at the top if you copy this into a folder's _build/.
 """
 import argparse, os, re, sys, glob, csv as csv_module
 from collections import Counter
-import fitz
+from pathlib import Path
+import pymupdf as fitz
+
+_SCRIPTS_DIR = str(Path(__file__).resolve().parents[1] / "scripts")
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from _pdf_common import is_junk_page_label, pdf_top_to_view_y
 
 try:
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
@@ -41,7 +47,7 @@ TOP_EPS = 0.5      # dest y at or below this = page-top landing, not a heading
 FLAT_LV1 = 30      # > this many items all at level 1 = no real hierarchy
 
 
-def dest_y(e):
+def dest_y(e, doc=None):
     """y (points from page top) of a get_toc(simple=False) entry, or None."""
     z = e[3] if len(e) > 3 else None
     if isinstance(z, dict):
@@ -49,13 +55,22 @@ def dest_y(e):
         v = getattr(to, 'y', None)
         if v is None and isinstance(to, (list, tuple)) and len(to) >= 2:
             v = to[1]
+        # PyMuPDF kind=4 (nameddest) returns raw bottom-up PDF user-space y,
+        # NOT top-down visual y! Convert via transformation_matrix when possible.
+        if v is not None and z.get('kind') == 4 and doc is not None:
+            p = e[2]
+            if 1 <= p <= doc.page_count and not doc[p - 1].rotation:
+                return pdf_top_to_view_y(doc[p - 1], float(v))
         return v
     if isinstance(z, (int, float)):
         return float(z)
     return None
 
 
-LEADER_RE = re.compile(r'[\s.\u2024\u2026\u00b7\u2219\u22c5\u2027\u2212\u2013\u2014\-]{2,}\s*([0-9]{1,4}|[ivxlcdmIVXLCDM]{1,8})\s*$')
+LEADER_RE = re.compile(
+    r'(?:[\s.\u2024\u2026\u00b7\u2219\u22c5\u2027\u2212\u2013\u2014\-]{2,}|'
+    r'[，,．.∙·•…\s]+一+|[\u4e00-\u9fff]一)\s*([0-9]{1,4}|[ivxlcdmIVXLCDM]{1,8})\s*$'
+)
 ESCAPE_RE = re.compile(r'\\u[0-9a-fA-F]{4}|\\x[0-9a-fA-F]{2}|\\\\')
 MOJI_MARKS = ('\ufffd', 'â€', 'Ã', 'Â§')   # latin-1 mis-decode / replacement char
 # A NUL / control byte at the END of every title is a whole defect FAMILY: the
@@ -71,6 +86,25 @@ CTRL_RE = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]')
 TEX_RE = re.compile(r'\$|\\[a-zA-Z]')
 PRIVATE_RE = re.compile(r'[\ue000-\uf8ff\U000f0000-\U000ffffd\U00100000-\U0010fffd]')
 NUMBER_RE = re.compile(r'^\s*(?:§\s*)?(\d+(?:\s*[.．]\s*\d+)+)')
+# OCR cross-script / digit-in-word garble (e.g. 'c0h0m010', 'Cohom010U', 'Sequencæ', 'A 伍仳').
+# Carefully excludes valid math symbols like L1, H2, C0, E3, SL2, GL2, SO3, P1.
+OCR_DIGIT_IN_WORD_RE = re.compile(
+    r'[a-z]{2,}[01][a-zA-Z]*|[A-Za-z][a-z]+[01][a-zA-Z]+|[A-Za-z][01][a-z]{2,}|[A-Za-z]0[A-Za-z]0'
+)
+OCR_STRAY_DIACRITIC_RE = re.compile(r'[A-Za-z]{3,}(?:æ|å)[A-Za-z]*')
+EN_WORD_RE = re.compile(r'\b[A-Za-z]{3,}\b')
+CJK_RE = re.compile(r'[\u4e00-\u9fff]')
+
+
+def _is_ocr_garble(t):
+    if OCR_DIGIT_IN_WORD_RE.search(t) or OCR_STRAY_DIACRITIC_RE.search(t):
+        return True
+    # Isolated CJK noise inside an overwhelmingly English title (Chinese OCR run on English book)
+    en_words = EN_WORD_RE.findall(t)
+    cjk_chars = CJK_RE.findall(t)
+    if len(en_words) >= 2 and 1 <= len(cjk_chars) <= 3 and len(''.join(en_words)) >= 10:
+        return True
+    return False
 
 
 def numbering_warnings(toc):
@@ -103,13 +137,14 @@ def title_dirt(t):
                  heading (and usually points at that TOC line);
     'escape'  -> a literal \\u00a7-style sequence survived into the title
                  (Write-tool double-escaping / a raw LaTeX macro);
-    'mojibake'-> wrong codec: U+FFFD, or UTF-8 read as latin-1 ("â€™");
+    'mojibake'-> wrong codec (U+FFFD, UTF-8 read as latin-1) or cross-script
+                 OCR garble (digits inside English words, stray CJK noise);
     'control' -> an embedded NUL / control byte (C-string writer);
     'latex'   -> raw LaTeX source or OCR-garbled Latin text ('$ ', '\\lapping').
     """
     return (bool(LEADER_RE.search(t)),
             bool(ESCAPE_RE.search(t)),
-            any(m in t for m in MOJI_MARKS),
+            any(m in t for m in MOJI_MARKS) or _is_ocr_garble(t),
             bool(CTRL_RE.search(t)),
             bool(TEX_RE.search(t)))
 
@@ -154,7 +189,7 @@ def label_at(rng, p1):
 
 def audit(path):
     r = {'file': path, 'bm': 0, 'pages': 0, 'top': 0, 'nodest': 0,
-         'oor': 0, 'nonmono': 0, 'lv': '-', 'flat': 0, 'labels': 0,
+         'oor': 0, 'nonmono': 0, 'lv': '-', 'flat': 0, 'labels': 0, 'junk_labels': 0,
          'dirty': 0, 'leader': 0, 'escape': 0, 'moji': 0, 'ctrl': 0, 'tex': 0,
          'private': 0, 'number_hierarchy': 0, 'sparse': 0, 'fixed_y': 0, 'latex_native': 0,
          'notes': ''}
@@ -181,6 +216,12 @@ def audit(path):
         r['latex_native'] = 1
     rng = label_ranges(doc)
     r['labels'] = len(rng)
+    if rng:
+        r['junk_labels'] = sum(
+            1 for seg in rng if is_junk_page_label(str(seg.get('prefix') or ''))
+        )
+        if r['junk_labels']:
+            r['notes'] += f" junk-labels={r['junk_labels']}/{len(rng)};"
     if toc:
         for e in toc:
             ld, es, mj, ct, tx = title_dirt(str(e[1]))
@@ -202,7 +243,7 @@ def audit(path):
         prev = (0, 0.0)
         for e in toc:
             p = e[2]
-            y = dest_y(e)
+            y = dest_y(e, doc)
             if y is None:
                 r['nodest'] += 1
             elif y <= TOP_EPS:
@@ -219,11 +260,11 @@ def audit(path):
         # above saw only 4 page-tops out of 57 -- and reported the book as OK).
         # Identical y repeated over many DIFFERENT pages cannot be real heading
         # geometry, so count all of them as page-top.
-        cnt = Counter(round(y, 2) for y in (dest_y(e) for e in toc) if y is not None)
+        cnt = Counter(round(y, 2) for y in (dest_y(e, doc) for e in toc) if y is not None)
         if cnt:
             yv, nc = cnt.most_common(1)[0]
             pages_at = len({e[2] for e in toc
-                            if dest_y(e) is not None and round(dest_y(e), 2) == yv})
+                            if dest_y(e, doc) is not None and round(dest_y(e, doc), 2) == yv})
             if nc >= max(5, 0.2 * len(toc)) and pages_at >= 3:
                 r['fixed_y'] = nc
             if nc >= max(5, 0.2 * len(toc)) and pages_at >= 3 and yv <= 5.0:
@@ -239,10 +280,12 @@ def verdict(r, skip_latex_native=False):
     if r['notes'].startswith('UNOPENABLE'):
         return 'UNOPENABLE'
     if r['bm'] == 0:
-        return 'EMPTY'
+        return 'EMPTY,junk-labels' if r.get('junk_labels') else 'EMPTY'
     if r['latex_native'] and skip_latex_native:
         return 'latex-native-skip'
     bad = []
+    if r.get('junk_labels'):
+        bad.append('junk-labels')
     if r['top'] + r['nodest'] > max(1, r['bm'] * 0.2):
         bad.append('page-top')
     if r['flat']:

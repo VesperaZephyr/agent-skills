@@ -73,8 +73,13 @@ def xspan(text, a, b, x0, x1):
 
 
 def load_lines(cache_path):
-    with open(cache_path, 'rb') as f:
-        cache = pickle.load(f)
+    if str(cache_path).lower().endswith('.json'):
+        raw = json.load(open(cache_path, encoding='utf-8'))
+        pages_raw = raw.get('pages', raw) if isinstance(raw, dict) else {}
+        cache = {int(k): [tuple(row) for row in v] for k, v in pages_raw.items()}
+    else:
+        with open(cache_path, 'rb') as f:
+            cache = pickle.load(f)
     pages = {}
     for pno, items in cache.items():
         rows = []
@@ -316,8 +321,13 @@ def cmd_scan(a):
     tg = scan_targets(pages, skip, a.ymin, a.x0_min, a.x0_max, a.eq_xmin)
     char_pages = {}
     if a.chars and os.path.exists(a.chars):
-        with open(a.chars, 'rb') as f:
-            char_pages = pickle.load(f)
+        if str(a.chars).lower().endswith('.json'):
+            raw = json.load(open(a.chars, encoding='utf-8'))
+            pages_raw = raw.get('pages', raw) if isinstance(raw, dict) else {}
+            char_pages = {int(k): v for k, v in pages_raw.items()}
+        else:
+            with open(a.chars, 'rb') as f:
+                char_pages = pickle.load(f)
         print('char-level pages loaded: %d' % len(char_pages))
     links, skipped = find_mentions(pages, tg, skip, a.ymin, char_pages)
     links = dedup(links)

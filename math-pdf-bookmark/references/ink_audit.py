@@ -101,7 +101,7 @@ if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
 
 import sys
 
-import fitz
+import pymupdf as fitz
 import numpy as np
 from PIL import Image, ImageDraw
 

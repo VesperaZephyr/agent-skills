@@ -72,6 +72,8 @@ try:
 except ImportError:  # pragma: no cover
     pymupdf = None
 
+from _pdf_common import classify_pdf_layer, pdf_top_to_view_y, resolve_raw_dest
+
 # 节标题后面允许出现的排除词：这些是正文里的编号对象，不是节标题
 OBJ_WORDS = (r'Theorem|Definition|Lemma|Proposition|Corollary|Example|Remark|'
              r'Exercise|Problem|Proof|Corollary|Notation|Conjecture')
@@ -309,8 +311,8 @@ def match_line(e, kind, ln, ymin, ymax, size_min):
         return None
     if kind == 'section':
         num = str(e['num'])
-        # 精确节号锚：允许「1.8.」后跟空格/题名，绝不允许「1.8.1.」
-        if not re.match(r'^\s*' + re.escape(num) + r'\.\s*(?!\d)', txt):
+        # 精确节号锚：允许「1.8. 题名」「1.8 题名」「§1.8 题名」，绝不允许「1.8.1.」
+        if not re.match(r'^\s*(?:§\s*)?' + re.escape(num) + r'(?:\.\s*(?!\d)|\s+(?!\d))', txt):
             return None
         if re.search(r'\b(?:%s)\b' % OBJ_WORDS, txt):
             return None
@@ -321,14 +323,24 @@ def match_line(e, kind, ln, ymin, ymax, size_min):
             return None
         return (2 if hit else 0, 2 if ln['bold'] else 0, -ln['y']), ('bold' if ln['bold'] else 'size')
     if kind == 'chapter':
-        num = e['num']
-        pats = [r'^CHAPTER\s+%s\b' % re.escape(str(num)),
-                r'^\s*第\s*%s\s*章' % re.escape(cn_num(int(num)) if str(num).isdigit() else str(num))]
-        if not any(re.search(p, txt, re.I) for p in pats):
-            return None
+        num = str(e['num'])
+        cn_n = cn_num(int(num)) if num.isdigit() else num
+        pats = [
+            r'^\s*CHAPTER\s+%s\b' % re.escape(num),
+            r'^\s*第\s*(?:%s|%s)\s*[章节讲编篇]' % (re.escape(cn_n), re.escape(num)),
+        ]
+        matched_pat = any(re.search(p, txt, re.I) for p in pats)
+        if not matched_pat:
+            # Bare-numbered chapter ("4 Surface Singularities...") or title-only chapter heading
+            tk = title_key(e['title'])
+            nk, nt = norm(tk), norm(txt)
+            bare_num = bool(re.match(r'^\s*' + re.escape(num) + r'(?:\.|\s+)\S', txt))
+            title_hit = len(nk) >= 4 and len(nt) <= len(nk) + 16 and subseq_score(tk, txt) >= 0.75
+            if not (title_hit and (bare_num or ln['bold'] or (ln['size'] and ln['size'] >= size_min + 2.0))):
+                return None
         if ln['size'] and ln['size'] < size_min:
             return None
-        return (2 if ln['bold'] else 0, -abs(ln['y'] - 200)), 'chapter'
+        return (2 if matched_pat else 1, 2 if ln['bold'] else 0, -abs(ln['y'] - 200)), 'chapter'
     # text
     if e.get('key'):
         key = e['key']
@@ -590,8 +602,8 @@ def do_diagnose(args):
     doc = pymupdf.open(args.pdf)
     src = Source(pdf=args.pdf, rows=args.rows)
     toc = doc.get_toc(simple=False)
-    # 纯扫描件没有文字层：页码核对必然全 MISS，那是假信号，直接说明并跳过。
-    has_text = any(len(ln['text']) > 20 for ln in src.lines(min(5, src.page_count)))
+    # 纯扫描件没有文字层：用 11 页均匀抽样判定，避免第 5 页恰好为空白/扉页误判。
+    has_text = classify_pdf_layer(doc)['mode'] != 'pure-scan'
     check_pages = bool(args.rows) or has_text
     if not toc:
         print('该书签为空：需从印刷目录重建。')
@@ -599,19 +611,33 @@ def do_diagnose(args):
     tp = toc_pages(src)
     print(f'书签 {len(toc)} 条；疑似目录页 {sorted(tp) if tp else "无"}')
 
+    try:
+        named_dests = doc.resolve_names() or {}
+    except Exception:
+        named_dests = {}
+
     flags = {k: [] for k in ('top', 'neg', 'oor', 'title_digits', 'in_toc',
                              'page_off', 'far', 'nofind', 'unverified')}
     for idx, (lv, title, page, dest) in enumerate(toc, 1):
+        res = resolve_raw_dest(
+            doc, dest.get('xref') if isinstance(dest, dict) else None,
+            named_dests=named_dests, dest_dict=dest if isinstance(dest, dict) else None,
+        )
+        if page <= 0 and res['page0'] is not None:
+            page = res['page0'] + 1
+        if not (1 <= page <= len(doc)):
+            flags['oor'].append((idx, lv, title, page, 'page out of range'))
+            continue
         pg = doc[page - 1]
-        top = raw_dest_top(doc, dest.get('xref')) if isinstance(dest, dict) else None
+        top = res['top']
         if pg.rotation:
             flags['unverified'].append((idx, lv, title, page, 'rotation≠0'))
             view_top = None
         elif top is None:
-            flags['unverified'].append((idx, lv, title, page, '无 /XYZ'))
+            flags['unverified'].append((idx, lv, title, page, res['reason'] or '无 /XYZ'))
             view_top = None
         else:
-            view_top = pg.cropbox.y1 - top
+            view_top = pdf_top_to_view_y(pg, top)
             if view_top < 0:
                 flags['neg'].append((idx, lv, title, page, round(view_top, 1)))
             elif view_top < args.top_band:

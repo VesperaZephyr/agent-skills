@@ -28,7 +28,7 @@ if __name__ == '__main__' and any(a in ('-h', '--help') for a in sys.argv[1:]):
 import os
 import sys
 
-import fitz
+import pymupdf as fitz
 
 
 def main():

@@ -56,11 +56,14 @@ import os
 import re
 import sys
 from collections import Counter
+from pathlib import Path
 
-try:
-    import pymupdf
-except ImportError:  # older wheels
-    import fitz as pymupdf
+import pymupdf
+
+_SCRIPTS_DIR = str(Path(__file__).resolve().parents[1] / "scripts")
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from _pdf_common import pdf_point_to_view, pdf_top_to_view_y, resolve_raw_dest
 
 
 XYZ_RE = re.compile(r"/XYZ\s+(-?[\d.]+|-?null)\s+(-?[\d.]+|-?null)")
@@ -70,53 +73,66 @@ NUMTITLE_RE = re.compile(r"^(\d+)\s*[.\-]\s*(\d+)\s*\*?\s*$")
 # ---------------------------------------------------------------- raw outline
 
 def raw_dests(doc):
-    """Return one dict per bookmark, with the landing derived from /XYZ only."""
+    """Return one dict per bookmark, with the landing derived from raw /XYZ or named dests."""
     out = []
+    try:
+        named_dests = doc.resolve_names() or {}
+    except Exception:
+        named_dests = {}
+
     for level, title, page1, dest in doc.get_toc(simple=False):
         note, top, left, landing, reason = "", None, None, None, ""
-        xref = dest.get("xref")
-        raw = ""
-        if xref:
-            for key in ("A", "Dest"):
-                kind, val = doc.xref_get_key(xref, key)
-                if kind != "null" and "/XYZ" in (val or ""):
-                    raw = val
-                    break
-        m = XYZ_RE.search(raw) if raw else None
-        if m:
-            try:
-                left = float(m.group(1)) if m.group(1) != "null" else None
-                top = float(m.group(2)) if m.group(2) != "null" else None
-            except ValueError:
-                top = None
-            if top is None:
-                reason = "/XYZ 未锁定纵坐标(top=null)"
-        elif raw:
-            reason = "目标非 /XYZ(如 /Fit), 无纵坐标"
-        else:
-            reason = "无原始目标(A/Dest 皆空); 书签可能失效或指向 URI"
+        xref = dest.get("xref") if isinstance(dest, dict) else None
+        resolved = resolve_raw_dest(
+            doc, xref, named_dests=named_dests,
+            dest_dict=dest if isinstance(dest, dict) else None,
+        )
+        raw = resolved["raw"]
+        left = resolved["left"]
+        top = resolved["top"]
+        reason = resolved["reason"]
+        if resolved["kind"] == "named_xyz":
+            note = f"nameddest={resolved['nameddest']}"
+            if page1 <= 0 and resolved["page0"] is not None:
+                page1 = resolved["page0"] + 1
+
+        if not (1 <= page1 <= len(doc)):
+            if not reason:
+                reason = f"无有效页码目标(page={page1})"
+            out.append({
+                "level": level, "title": title, "page": page1,
+                "landing": None, "view_top": None,
+                "verified": False, "reason": reason,
+                "left": left, "top_native": top,
+                "rotation": 0, "height": 0.0,
+                "xref": xref, "raw": raw, "note": note,
+            })
+            continue
 
         pg = doc[page1 - 1]
         if top is not None and not reason:
             if pg.rotation:
-                # /XYZ 在未旋转的默认用户空间里, 旋转后纵横轴互换, 公式不成立。
-                # 这里不做推导(推错过一次), 标为未验证并列出页面, 由渲染裁决。
+                # /XYZ 在未旋转的默认用户空间里, 旋转后纵横轴互换; 仅记录矩阵换算提示,
+                # 仍标为未验证并列出页面, 由渲染裁决。
+                hint = pdf_point_to_view(pg, left, top)
                 reason = f"rotation={pg.rotation}"
+                if hint is not None:
+                    note = (note + " ").strip() + f"rot_hint_y={hint.y:.2f}"
             else:
-                # 显示口径: 距可见页顶 = crop 上边 - top。cropbox.y0≠0 也成立
-                # (pymupdf 的 rect 已归一化到 (0,0,w,h))。
-                landing = pg.cropbox.y1 - top
-                if abs(pg.cropbox.y0) > 0.01:
+                # 显示口径: 用 page.transformation_matrix 将原始 PDF /XYZ top
+                # 转为距可见页顶的磅数, 对非零 MediaBox.y0 与非对称 CropBox 均精确。
+                landing = pdf_top_to_view_y(pg, top)
+                if abs(pg.cropbox.y0) > 0.01 or abs(pg.mediabox.y0) > 0.01:
                     note = (note + " ").strip() + (
-                        f"cropbox.y0={pg.cropbox.y0:.2f}(set_toc 按 crop 高换算, "
-                        f"会带来同量固定偏移)")
+                        f"mediabox.y0={pg.mediabox.y0:.2f},cropbox.y0={pg.cropbox.y0:.2f}"
+                    )
         out.append({
             "level": level, "title": title, "page": page1,
             "landing": None if landing is None else round(landing, 4),
             "view_top": None if landing is None else round(landing, 4),
             "verified": landing is not None,
             "reason": reason, "left": left, "top_native": top,
-            "rotation": pg.rotation, "height": pg.cropbox.height,
+            "rotation": pg.rotation, "height": pg.rect.height,
             "xref": xref, "raw": raw, "note": note,
         })
     return out
@@ -127,12 +143,14 @@ def raw_dests(doc):
 def landing_text(pg, landing, span=40.0):
     """Text in the band just below the landing line (empty for scans).
 
-    Starts a few points *above* the line on purpose: headings often mix fonts,
-    and characters whose bbox pokes above the clip would otherwise be dropped,
-    producing a truncated first line that looks like a mismatch.
+    Scales the vertical clip window with page height so giant-pt-canvas scans
+    (e.g. ABBYY 2480x3508 pt pages with 45pt heading fonts) are not missed.
     """
-    clip = pymupdf.Rect(pg.rect.x0, max(pg.rect.y0, landing - 4.0),
-                        pg.rect.x1, min(pg.rect.y1, landing + span))
+    scale = max(1.0, pg.rect.height / 800.0)
+    pad = 4.0 * scale
+    band = span * scale
+    clip = pymupdf.Rect(pg.rect.x0, max(pg.rect.y0, landing - pad),
+                        pg.rect.x1, min(pg.rect.y1, landing + band))
     try:
         return pg.get_text("text", clip=clip) or ""
     except Exception:
@@ -140,9 +158,9 @@ def landing_text(pg, landing, span=40.0):
 
 
 def numkey(s):
-    """(章, 条) 或 (None, 条); 无编号返回 None。容忍前导 § 与 / 。"""
-    s = str(s or "").strip().lstrip("§").strip()
-    m = re.match(r"^(\d{1,3})\s*[.．\-]\s*(\d{1,3})", s)
+    """(章, 条) 或 (None, 条); 无编号返回 None。容忍前导 § 与 OCR 句点变体(∙/·/•)。"""
+    s = str(s or "").replace("\xa0", " ").strip().lstrip("§").strip()
+    m = re.match(r"^(\d{1,3})\s*[.．∙·•\-]\s*(\d{1,3})", s)
     if m:
         return (int(m.group(1)), int(m.group(2)))
     m = re.match(r"^(\d{1,3})\b", s)
@@ -153,8 +171,8 @@ def numkey(s):
 
 def body_of(title):
     """标题去掉编号前缀后的正文(压缩空白)。"""
-    s = str(title).strip().lstrip("§").strip()
-    s = re.sub(r"^\d{1,3}\s*(?:[.．\-]\s*\d{1,3})?\s*[*·]?\s*", "", s)
+    s = str(title).replace("\xa0", " ").strip().lstrip("§").strip()
+    s = re.sub(r"^\d{1,3}\s*(?:[.．∙·•\-]\s*\d{1,3})?\s*[*·]?\s*", "", s)
     return re.sub(r"\s+", "", s)
 
 
@@ -186,7 +204,7 @@ def judge(title, text, expect=None):
         if k[0] is not None:
             cands.add((k[0], k[1]))
         num_ok = any(numkey(l) in cands for l in lines[:2])
-        if not num_ok and k[0] is not None and f"{k[0]}.{k[1]}" in flat:
+        if not num_ok and k[0] is not None and re.search(rf"{k[0]}[.．∙·•]{k[1]}", flat):
             num_ok = True
         if num_ok:
             return "MATCH", first
@@ -361,9 +379,9 @@ def audit(doc, rows, items=None, tol=0.05, strict_text=False):
     for p in problems:
         print(f"PROBLEM  {p}")
     if not problems:
-        if unverified:
+        if unverified or unfit:
             print(f"PARTIAL  口径自洽, 但只覆盖 {n - len(unverified) - len(dead) - len(unfit)}/{n} 条; "
-                  f"其余须渲染核验 —— 不要把上面这句当成'全部验证通过'")
+                  f"其余非 /XYZ 或须渲染核验 —— 不要把上面这句当成'全部验证通过'")
         else:
             print("OK  口径自洽; 目标正确性见上方覆盖范围")
     return problems, nonmono
@@ -459,8 +477,10 @@ def make_sheets(doc, rows, outdir, per=30, width=780, labw=175, every=1):
         cells = []
         for r in chunk:
             pg, vt = doc[r["page"] - 1], r["landing"]
-            clip = pymupdf.Rect(0, max(0, vt - 14), pg.rect.width,
-                                min(pg.rect.height, vt + 34))
+            hscale = max(1.0, pg.rect.height / 800.0)
+            above, below = 14.0 * hscale, 34.0 * hscale
+            clip = pymupdf.Rect(0, max(0, vt - above), pg.rect.width,
+                                min(pg.rect.height, vt + below))
             sc = width / pg.rect.width
             pix = pg.get_pixmap(matrix=pymupdf.Matrix(sc, sc), clip=clip)
             img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
@@ -474,7 +494,7 @@ def make_sheets(doc, rows, outdir, per=30, width=780, labw=175, every=1):
                 lab, lf = str(r["title"])[:12], f_cjk
             dr.text((6, 1), lab, fill=(180, 0, 0), font=lf)
             dr.text((6, 27), f"p{r['page']}", fill=(0, 0, 200), font=fs)
-            off = int(img.height * (14 / (clip.y1 - clip.y0)))
+            off = int(img.height * ((vt - clip.y0) / max(1e-6, clip.y1 - clip.y0)))
             dr.line([(labw, off), (labw + img.width, off)], fill=(255, 0, 0), width=3)
             dr.rectangle([labw, 0, labw + img.width - 1, img.height - 1],
                          outline=(160, 160, 160))

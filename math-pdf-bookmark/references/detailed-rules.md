@@ -353,8 +353,8 @@
       排过头会把正文首页的章/节目标一起丢掉。
     - **复数普通词不是引用**：OCR 把 `EXERCISES`/`Remarks` 后的页码读成编号，
       工具内置排除表，新书按实际补。
-    - 写入是 /Link + /XYZ（`to=Point(x,y)` 距页顶，同书签口径），`saveIncr()` 增量存。
-      `audit` 只证明写入=计划，`--marks` 带框副本需目视；`pdf_integrity` 应只见 links 差异。
+    - 写入是 /Link + /XYZ（`to=Point(x,y)` 距页顶，同书签口径），默认写新副本（禁止覆盖原件）。
+      `audit` 只证明写入=计划，`--marks` 带框副本或 `link_review.py --tiles` 需目视；`pdf_integrity` 应只见 links 差异。
     - PDF 阅读器默认**不显示链接边框**——这是标准行为，不是缺陷。红框只用于离线验证。
 
 31. **中文劣质 OCR 扫描件的交叉引用：原始行 + 词级定位 + 编号三段式**（2026-11-24

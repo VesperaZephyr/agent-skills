@@ -18,7 +18,7 @@ import re
 import shutil
 import sys
 
-import fitz
+import pymupdf as fitz
 
 TMP = r"./_work/_shiftprobe.pdf"
 REP = r"./_work/_shiftprobe.txt"
