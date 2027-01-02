@@ -23,6 +23,21 @@ AUDIT = load("lecture_notes_audit.py")
 
 
 class ExamPassingTests(unittest.TestCase):
+    def test_inline_tikz_is_counted_separately_from_figure_wrappers(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tex = Path(tmp) / "figures.tex"
+            tex.write_text(
+                "\\begin{document}\n"
+                r"% \begin{tikzpicture}" "\n"
+                r"\begin{center}\begin{tikzpicture}\end{tikzpicture}\end{center}" "\n"
+                r"\begin{figure}\begin{tikzpicture}\end{tikzpicture}\end{figure}" "\n"
+                r"\end{document}" "\n",
+                encoding="utf-8",
+            )
+            _, stats = AUDIT.Auditor(str(tex)).run()
+            self.assertEqual(stats["vector_figures"], 1)
+            self.assertEqual(stats["tikz_pictures"], 2)
+
     def test_math_notes_flags_micro_verb_calques_and_transliterated_eponyms(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tex = Path(tmp) / "math_notes.tex"
@@ -514,6 +529,52 @@ class ExamPassingTests(unittest.TestCase):
             self.assertIn("section-missing-anchor", codes)
             self.assertIn("section-choice-only", codes)
             self.assertNotIn("prose-calque", codes)
+
+    def test_audit_accepts_proof_after_example_and_exercise(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tex = Path(tmp) / "proof_pair.tex"
+            tex.write_bytes(
+                (
+                    "\\documentclass{article}\r\n"
+                    "\\begin{document}\r\n"
+                    "\\section{度量空间}\r\n"
+                    "\\begin{definition}[距离]\r\n"
+                    "满足正定性的函数称为\\textbf{距离}.\r\n"
+                    "\\end{definition}\r\n"
+                    "\\begin{theorem}[压缩映射]\r\n"
+                    "存在唯一不动点.\r\n"
+                    "\\end{theorem}\r\n"
+                    "\\begin{proof}\r\n"
+                    "迭代得证.\r\n"
+                    "\\end{proof}\r\n"
+                    "\\begin{example}[教材习题 7.1]\r\n"
+                    "证明 $A$ 有唯一不动点.\r\n"
+                    "\\end{example}\r\n"
+                    "\\begin{proof}\r\n"
+                    "由压缩映射原理得证.\r\n"
+                    "\\end{proof}\r\n"
+                    "\\begin{exercise}[教材习题 7.2]\r\n"
+                    "证明 $B$ 有唯一不动点.\r\n"
+                    "\\end{exercise}\r\n"
+                    "\\begin{proof}\r\n"
+                    "同理得证.\r\n"
+                    "\\end{proof}\r\n"
+                    "\\begin{exercise}[教材习题 7.3]\r\n"
+                    "求不动点.\r\n"
+                    "\\end{exercise}\r\n"
+                    "\\begin{solution}\r\n"
+                    "解得 $x=\\boxed{0}$.\r\n"
+                    "\\end{solution}\r\n"
+                    "\\end{document}\r\n"
+                ).encode("utf-8")
+            )
+            issues, stats = AUDIT.Auditor(str(tex), eol_mode="crlf", subject="math").run()
+            codes = {i.code for i in issues}
+            self.assertNotIn("problem-solution", codes)
+            self.assertNotIn("problem-order", codes)
+            self.assertNotIn("exercise-solution", codes)
+            self.assertEqual(stats["exercise_solution_paired"], 2)
+            self.assertEqual(stats["exercise_solution_total"], 2)
 
 
 if __name__ == "__main__":

@@ -1,88 +1,122 @@
 % !TeX program = xelatex
 \documentclass[11pt,a4paper,UTF8]{ctexart}
 \usepackage{geometry}
-\geometry{left=2cm,right=2cm,top=2.2cm,bottom=2.2cm}
-\usepackage{amsmath,amssymb,amsfonts}
-\usepackage{booktabs}
+\geometry{left=20mm,right=20mm,top=22mm,bottom=22mm,headheight=15pt}
+\usepackage{amsmath,amssymb,amsfonts,bm}
+\usepackage{booktabs,tabularx,array}
 \usepackage{enumitem}
+\usepackage{tasks}
+\settasks{label=(\Alph*), label-width=2em, column-sep=1.5em, item-indent=2.2em}
 \usepackage{tcolorbox}
-\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,patterns}
 \usepackage{lastpage}
 \usepackage{fancyhdr}
 
-% 科目中立的空白卷面骨架: 课程名, 题型, 题量, 分值与题目内容全部按该课程考纲填写.
-% 命题前先编「知识点 x 题型 x 分值 x 难度」双向细目表; 参考答案与分步骤评分细则另册交付.
+% 科目中立的全真模拟试卷 + 双向细目表与分步骤评分细则骨架 (XeLaTeX).
+% 使用方式: 按最新符合考纲的真题蓝图改写题型/题量/分值, 所有数值与符号经 SymPy/脚本独立验算;
+% 卷面图严禁泄露辅助线或答案标注; 若内嵌于复习讲义末章, 则将前半卷面与后半答案拆为两节并用 \newpage 分隔.
+\newcommand{\dd}{\mathop{}\!\mathrm{d}}
+\newcommand{\vect}[1]{\bm{#1}}
+\newcommand{\score}[1]{\hfill\textbf{[#1 分]}}
+\newcommand{\blank}[1][2.8cm]{\underline{\hspace{#1}}}
+\newcommand{\choicebox}{\hfill\mbox{[\quad]}}
+
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[C]{\large\textbf{[课程名]期末考试模拟试卷}}
+\fancyhead[C]{\large\textbf{[课程名]期末考试全真模拟试卷}}
 \fancyfoot[C]{第 \thepage\ 页\quad 共 \pageref{LastPage}\ 页}
 
 \begin{document}
 
 \begin{center}
-\textbf{课程代码：\underline{\hspace{2.5cm}} \qquad 考试形式：[闭卷 / 开卷] \qquad 考试时长：[120] 分钟} \\[0.2cm]
-学院：\underline{\hspace{2.5cm}} 专业班级：\underline{\hspace{2.5cm}} 姓名：\underline{\hspace{2.5cm}} 学号：\underline{\hspace{2.5cm}}
+{\Large\bfseries [学校/课程名] 期末考试模拟试卷}\\[6pt]
+\textbf{考试形式: [闭卷 / 开卷] \qquad 考试时长: [120] 分钟 \qquad 满分: [100] 分}\\[4pt]
+学院: \blank[2.4cm] \quad 专业班级: \blank[2.4cm] \quad 姓名: \blank[2.2cm] \quad 学号: \blank[2.4cm]
 \end{center}
 
-\vspace{0.3cm}
-\begin{table}[htbp]
-\centering
-\begin{tabular}{|c|c|c|c|c|c|c|}
+\vspace{0.2cm}
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|}
 \hline
-\textbf{题号} & \textbf{一} & \textbf{二} & \textbf{三} & \textbf{四} & \textbf{五} & \textbf{总分} \\
+\textbf{题号} & \textbf{一} & \textbf{二} & \textbf{三} & \textbf{四} & \textbf{总分} \\
 \hline
-\textbf{满分} & [ ] & [ ] & [ ] & [ ] & [ ] & [100] \\
+\textbf{满分} & [30] & [10] & [20] & [40] & [100] \\
 \hline
-\textbf{得分} & & & & & & \\
+\textbf{得分} & & & & & \\
 \hline
-\textbf{评卷人} & & & & & & \\
+\textbf{评卷人} & & & & & \\
 \hline
 \end{tabular}
-\end{table}
+\end{center}
 
-\section*{一、 [题型名称]（共 [N] 题, 每题 [x] 分, 共 [X] 分）}
+\section*{一、选择题 (共 [10] 题, 每小题 [3] 分, 满分 [30] 分)}
 \begin{enumerate}[label=\arabic*.]
-    \item （在此填入题干与作答要求）\\
-    A. [选项] \qquad B. [选项] \qquad C. [选项] \qquad D. [选项]
-
-    \item （在此填入题干与作答要求）\\
-    A. [选项] \qquad B. [选项] \qquad C. [选项] \qquad D. [选项]
+    \item (在此填入题干与已知条件) \choicebox
+    \begin{tasks}(2)
+        \task [选项 A]
+        \task [选项 B]
+        \task [选项 C]
+        \task [选项 D]
+    \end{tasks}
 \end{enumerate}
 
-\section*{二、 [题型名称]（共 [N] 空, 每空 [x] 分, 共 [X] 分）}
-\begin{enumerate}[label=\arabic*.]
-    \item （在此填入题干） \underline{\hspace{3cm}}.
-    \item （在此填入题干） \underline{\hspace{3cm}}.
+\section*{二、判断题 (共 [5] 题, 每小题 [2] 分, 满分 [10] 分)}
+\begin{enumerate}[label=\arabic*., resume]
+    \item (在此填入无歧义判断陈述。) \choicebox
 \end{enumerate}
 
-\section*{三、 [题型名称]（共 [N] 题, 共 [X] 分）}
-\subsection*{1. （[分值] 分）[题目名称]}
-（在此填入题干, 写明要求给出推导, 证明或简述的依据.）
+\section*{三、填空题 (共 [5] 题, 每小题 [4] 分, 满分 [20] 分)}
+\begin{enumerate}[label=\arabic*., resume]
+    \item (在此填入题干) \blank[2.5cm], (第二空) \blank[2.5cm]。
+\end{enumerate}
 
-\vspace{5cm}
-
-\subsection*{2. （[分值] 分）[题目名称]}
-（在此填入题干, 写明要求给出推导, 证明或简述的依据.）
-
-\vspace{5cm}
-
-\section*{四、 [综合题名称]（[分值] 分）}
-\textbf{题目}：（在此填入题设, 已知量, 求解目标与必要的符号约定.）\\
-\begin{enumerate}[label=(\arabic*)]
-    \item [第一问要求];（[分值] 分）
-    \item [第二问要求];（[分值] 分）
-    \item [结果检验或讨论要求].（[分值] 分）
+\section*{四、计算题 (共 [4] 题, 每小题 [10] 分, 满分 [40] 分)}
+\begin{enumerate}[label=\arabic*., resume]
+    \item (在此填入题设、已知量、单位及求解目标。)
+    \begin{enumerate}[label=(\arabic*)]
+        \item [第一问要求];
+        \item [第二问要求]。
+    \end{enumerate}
+    \vspace{4.5cm}
 \end{enumerate}
 
 \newpage
-\section*{五、 [综合题名称]（[分值] 分）}
-\textbf{题目}：（在此填入题设, 已知量, 求解目标与必要的符号约定.）\\
-\begin{enumerate}[label=(\arabic*)]
-    \item [第一问要求];（[分值] 分）
-    \item [第二问要求];（[分值] 分）
-    \item [结果检验或讨论要求].（[分值] 分）
+% =====================================================================
+% 第二部分: 双向细目表、参考答案与分步骤评分细则 (与卷面分页隔离)
+% =====================================================================
+\begin{center}
+{\Large\bfseries 参考答案与分步骤评分细则}
+\end{center}
+
+\subsection*{一、命题双向细目表 (Blueprint)}
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}c c c >{\hsize=1.1\hsize}X >{\hsize=0.9\hsize}X c@{}}
+\toprule
+\textbf{题号} & \textbf{题型} & \textbf{分值} & \textbf{所属章与核心考点} & \textbf{对应母题方法} & \textbf{难度} \\
+\midrule
+1 & 选择 & 3 & [章/考点] & [方法/模型] & 易 \\
+\midrule
+\textbf{合计} & \textbf{4 类} & \textbf{100} & \multicolumn{3}{l}{基础 50\% / 中等 35\% / 综合压轴 15\%, 零原题照搬} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{二、客观题参考答案与精析}
+\begin{enumerate}[label=\arabic*.]
+    \item \textbf{答案: (X)}\score{3} (1--2 句写出核心公式依据与排除要点。)
 \end{enumerate}
 
-% 另册交付: 逐题完整参考答案 + 分步骤评分细则; 交付前核对各题分值合计与双向细目表一致.
+\subsection*{三、计算题参考答案与分步骤评分细则}
+\begin{enumerate}[label=\arabic*., start=21]
+    \item \textbf{解:}
+    \begin{enumerate}[label=(\arabic*)]
+        \item 写明研究对象、坐标系与所依据的基本定律, 列出关键方程。\score{3}
+        \item 代入条件并化简求得中间量与最终表达式 (含单位)。\score{3}
+        \item 第二问推导与最终数值/表达式结果。\score{4}
+    \end{enumerate}
+    \emph{注: 其他正确解法 (如等效守恒律替代动力学方程) 参照对应步骤给分。}
+\end{enumerate}
 
 \end{document}

@@ -5,10 +5,10 @@ lecture_notes_audit.py - 期末复习讲义源码层静态验收 (跨科目通�
 
 检查项:
   1. 编码 (UTF-8 无 BOM) 与行尾 (CRLF / LF)
-  2. 环境统计: 结论型环境, example 与 exercise 各自紧跟 solution, proof, 表格, 编号公式
+  2. 环境统计: 结论型环境, example 与 exercise 各自紧跟 solution 或 proof, 表格, 编号公式
   3. \label 重复与 \cref / \Cref / \ref / \eqref 未定义引用
   4. 题源标注覆盖率, example / exercise 中重复占用的出处
-  5. 每个 exercise 是否紧跟完整 solution, 且全书不存在「练习提示」段 (硬规则)
+  5. 每个 exercise 是否紧跟完整 solution/proof (证明题用 proof, 求解题用 solution), 且全书不存在「练习提示」段 (硬规则)
   6. 语言红线 (正文禁用词, 全角标点, ASCII 双引号, Markdown 加粗);
      「必背」只允许作末章章名「必背公式与结论手册」, 章名之外仍报 banned-borderline
   7. 版式隐患 (斜杠误写为反斜杠, \label{eq:...} 位置, 提示框参数个数).
@@ -346,24 +346,27 @@ class Auditor(object):
         self.stats["env_counts"] = counts
         self.stats["conclusion_total"] = sum(counts[e] for e in CONCLUSION_ENVS)
         ex, sol, exe = counts["example"], counts["solution"], counts["exercise"]
-        if sol != ex + exe:
-            self.add("ERROR", "problem-solution",
-                     "solution (%d) 不等于 example (%d) + exercise (%d); "
-                     "例题与练习都必须紧跟一份完整解答" % (sol, ex, exe))
-        # 每个 example 与 exercise 之后都应紧跟 solution
+        # 每个 example 与 exercise 之后都应紧跟 solution 或 proof
+        # (证明结论用 proof, 求解/计算/构造用 solution; 按题目性质选用)
         sorted_env_begins = []
         for name in CONCLUSION_ENVS + PROBLEM_ENVS + ("solution", "proof"):
             for s, _e in ranges[name]:
                 sorted_env_begins.append((s, name))
         sorted_env_begins.sort()
+        unpaired = 0
         for name in PROBLEM_ENVS:
             for s, e in ranges[name]:
                 nxt = next((item for item in sorted_env_begins if item[0] > e), None)
-                if nxt is None or nxt[1] != "solution":
+                if nxt is None or nxt[1] not in ("solution", "proof"):
+                    unpaired += 1
                     self.add("ERROR", "problem-order",
-                             "第 %d 行的 %s 之后不是 solution (下一个环境: %s); "
+                             "第 %d 行的 %s 之后不是 solution 或 proof (下一个环境: %s); "
                              "练习不得只在章末给提示" %
                              (self.line_of(s), name, nxt[1] if nxt else "无"), s)
+        if unpaired:
+            self.add("ERROR", "problem-solution",
+                     "有 %d 道 example/exercise 未紧跟 solution 或 proof (共 example %d, exercise %d, solution %d, proof %d)" %
+                     (unpaired, ex, exe, sol, counts["proof"]))
         self.stats["boxed"] = len(re.findall(r"\\boxed\{", self.code))
         self.stats["takeaway"] = len(re.findall(r"\\takeaway\b", self.code)) - \
                                  len(re.findall(r"\\newcommand\{\\takeaway\}", self.code))
@@ -535,12 +538,12 @@ class Auditor(object):
         return k
 
     def check_exercise_solutions(self):
-        """每道练习紧跟完整 solution; 全书禁止「练习提示」段."""
+        """每道练习紧跟完整 solution 或 proof; 全书禁止「练习提示」段."""
         hint_re = re.compile(r"\\section\*\{[^}]*练习提示[^}]*\}")
         hints = list(hint_re.finditer(self.code))
         for m in hints:
             self.add("ERROR", "hint-section",
-                     "第 %d 行存在「练习提示」段; 练习必须与例题一样紧跟完整 solution, "
+                     "第 %d 行存在「练习提示」段; 练习必须与例题一样紧跟完整 solution/proof, "
                      "不得把答案或提示集中到章末" % self.line_of(m.start()), m.start())
         self.stats["hint_sections"] = len(hints)
         ranges = self.env_ranges("exercise")
@@ -549,11 +552,11 @@ class Auditor(object):
             tail = self.code[e:e + 800]
             tlines = tail.split("\n")
             k = self._next_content_line(tlines, 0)
-            if k < len(tlines) and tlines[k].strip().startswith(r"\begin{solution}"):
+            if k < len(tlines) and tlines[k].strip().startswith((r"\begin{solution}", r"\begin{proof}")):
                 paired += 1
             else:
                 self.add("ERROR", "exercise-solution",
-                         "第 %d 行的 exercise 之后未紧跟 solution" %
+                         "第 %d 行的 exercise 之后未紧跟 solution 或 proof" %
                          self.line_of(s), s)
         self.stats["exercise_solution_total"] = len(ranges)
         self.stats["exercise_solution_paired"] = paired
@@ -1026,6 +1029,7 @@ class Auditor(object):
                      "第 %d 行引用位图 %s; 按 voice §7.1 改用原生 TikZ / pgfplots 或脚本导出的矢量 PDF 图" %
                      (self.line_of(m.start()), m.group(0)[:60]), m.start())
         self.stats["vector_figures"] = len(re.findall(r"\\begin\{(?:figure|geofig)\}", self.body))
+        self.stats["tikz_pictures"] = len(re.findall(r"\\begin\s*\{tikzpicture\}", self.body))
         self.stats["voice_hits"] = stats
 
         # 分章密度检查: 防止第 1-2 章精写而后续多子节章退化成轻量草稿
@@ -1216,7 +1220,7 @@ class Auditor(object):
                      (self.stats["source_envs"], self.stats["source_annotated"],
                       self.stats["source_problems"], self.stats["source_problems_annotated"],
                       self.stats["source_duplicates"]))
-        lines.append("练习解答: %d/%d 道 exercise 紧跟 solution | 练习提示段 %d 处 (应为 0)" %
+        lines.append("练习解答: %d/%d 道 exercise 紧跟 solution/proof | 练习提示段 %d 处 (应为 0)" %
                      (self.stats["exercise_solution_paired"],
                       self.stats["exercise_solution_total"],
                       self.stats["hint_sections"]))
@@ -1224,9 +1228,10 @@ class Auditor(object):
                      (self.stats["exam_source_missing"],
                       self.stats["definition_without_bold"],
                       self.stats["definition_total"]))
-        lines.append("图示: 思路框残留 %d | 原生图环境 %d | 位图引用 %d" %
+        lines.append("图示: 思路框残留 %d | 图容器 %d | TikZ 图块 %d | 位图引用警告 %d" %
                      (self.stats.get("idea_blocks", 0),
                       self.stats.get("vector_figures", 0),
+                      self.stats.get("tikz_pictures", 0),
                       sum(1 for i in self.issues if i.code == "raster-graphic")))
         lines.append("结论: ERROR %d / WARN %d / INFO %d" %
                      (c["ERROR"], c["WARN"], c["INFO"]))

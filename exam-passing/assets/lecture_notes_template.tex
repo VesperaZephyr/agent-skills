@@ -1,17 +1,17 @@
 % !TeX program = xelatex
-% 期末复习讲义通用骨架模板 (与科目无关)
+% 期末复习讲义通用骨架模板 (澄蓝书版, 默认字体, 跨科目通用)
+% 设计: 白底细框定义 + 浅蓝左条定理(楷体) + 暖红左条核心结论 + 浅青左条标准方法
+%       + 无框仿宋概念例/注 + 深青顶底线题干框 (全部直角、零阴影、原生钩子包装).
+% 字体: 默认使用 ctex 平台默认字库与标准 AMS/Computer Modern 数学字体, 无额外商业/本机字体依赖;
+%       如需定制字体 (如 TeX Gyre Termes / MTPro2 Lite 等), 可在此处自行替换 fontspec 与数学宏包.
 % 使用前先阅读 references/lecture_notes_spec.md; 下文方括号中的内容均为占位说明, 不是讲义正文.
-% 规范要点: 目录即考纲, 流畅中文直陈叙述, 核心结论用 keyconclusion 暖色高光框分级标出,
-% 教材原题照抄配完整解答, 末章按「必背公式与结论手册」收口. 题目编排见规范 §1.1.
 \documentclass[11pt,a4paper]{article}
-\usepackage{ctex}
-\usepackage[a4paper,margin=22mm,headheight=15pt]{geometry}
-\usepackage{fontspec}
+\usepackage[heading=false]{ctex}
+\usepackage[a4paper,top=23mm,bottom=24mm,left=22mm,right=22mm,headheight=24pt,headsep=6mm,footskip=11mm]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools,bm,enumerate,indentfirst}
 \usepackage{siunitx}
 \sisetup{per-mode=symbol}
-\usepackage{booktabs,tabularx,xltabular,xcolor,fancyhdr,hyperref,needspace}
-\usepackage{bookmark}
+\usepackage{booktabs,tabularx,xltabular,xcolor,fancyhdr,hyperref,needspace,titlesec}
 % 生成带编号、默认展开的 PDF 书签 (bookmark 须在 hyperref 之后加载, 单轮即更新且无旧书签残留).
 \usepackage{bookmark}
 % 选择题选项用 tasks 分栏排列 (A/B/C/D); 解题步骤每步换行用 enumerate.
@@ -21,17 +21,26 @@
 \usepackage[most]{tcolorbox}
 \usepackage{aliascnt}
 \usepackage[nameinlink,capitalize]{cleveref}
+\AtBeginDocument{%
+  \renewcommand{\crefpairconjunction}{与}%
+  \renewcommand{\creflastconjunction}{与}%
+  \renewcommand{\crefrangeconjunction}{--}%
+}
 
-\definecolor{primary}{RGB}{59,56,236}
-\definecolor{secondary}{RGB}{160,40,30}
-\definecolor{boxbg}{RGB}{246,249,253}
-\definecolor{tipbg}{RGB}{253,248,245}
-\definecolor{thmback}{HTML}{EFF4FB}
-\definecolor{thmframe}{HTML}{2C5AA0}
-\definecolor{keyback}{HTML}{FFF8EC}
-\definecolor{keyframe}{HTML}{C0562A}
-\definecolor{methback}{HTML}{F1F9F6}
-\definecolor{methframe}{HTML}{1F8A70}
+% ---- 配色 (澄蓝书版) ----
+\definecolor{primary}{HTML}{1A3E72}
+\definecolor{secondary}{HTML}{A63A2B}
+\definecolor{accentteal}{HTML}{0F6B5C}
+\definecolor{inkgray}{HTML}{4B5563}
+\definecolor{rulegray}{HTML}{CBD5E1}
+\definecolor{thmback}{HTML}{F3F6FB}
+\definecolor{boxbg}{HTML}{F3F6FB}
+\definecolor{tipbg}{HTML}{FCF5F3}
+\definecolor{thmframe}{HTML}{1A3E72}
+\definecolor{keyback}{HTML}{FCF5F3}
+\definecolor{keyframe}{HTML}{A63A2B}
+\definecolor{methback}{HTML}{F1F8F6}
+\definecolor{methframe}{HTML}{0F6B5C}
 
 \hypersetup{
     colorlinks=true,
@@ -40,101 +49,156 @@
     urlcolor=primary
 }
 \bookmarksetup{open=true, openlevel=2, numbered=true}
-\bookmarksetup{open=true, openlevel=2, numbered=true}
-\setlength{\parskip}{5pt plus 2pt minus 1pt}
+
+\setlength{\parskip}{4pt plus 1.5pt minus 1pt}
+\emergencystretch=2.5em
+
+% ---- 标题层级 ----
+\titleformat{\section}[block]
+  {\sffamily\Large\bfseries\color{black}}
+  {\textcolor{primary}{\thesection}}{0.65em}{}
+  [\vspace{3pt}{\color{primary}\titlerule[0.8pt]}]
+\titlespacing*{\section}{0pt}{18pt plus 4pt minus 2pt}{11pt}
+\titleformat{\subsection}[block]
+  {\sffamily\large\bfseries\color{black}}
+  {\textcolor{primary}{\thesubsection}}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{13pt plus 3pt minus 2pt}{6pt}
+
+% ---- 页眉页脚 ----
+% 连续排版 (voice §7) 下 \leftmark 会提前显示下一章名, 故用固定文本.
+% 定制 \title 时 (如考研讲义), 务必同步更新左右页眉中的课程与文档名.
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\textcolor{primary}{\small\textbf{[课程名]期末复习}}}
-% 连续排版 (voice §7) 下 \leftmark 会提前显示下一章名; \topmark 实测取不到值, 故用固定文本.
-% 定制 \title 时 (如考研讲义), 务必同步更新左右页眉中的课程与文档名.
-\fancyhead[R]{\small [课程名]期末复习讲义}
-\fancyfoot[C]{\thepage}
-\renewcommand{\headrulewidth}{0.5pt}
+\fancyhead[L]{\sffamily\small\bfseries\textcolor{primary}{[课程名]期末复习}}
+\fancyhead[R]{\sffamily\small\color{inkgray}[课程名]期末复习讲义}
+\fancyfoot[C]{\sffamily\small\color{inkgray}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\sffamily\small\color{inkgray}\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
 
+% ---- tcolorbox 样式: 直角、零阴影、细线 ----
 \tcbset{
+  defbox/.style={
+    enhanced, breakable, lines before break=4,
+    before skip=8pt plus 2pt minus 2pt, after skip=8pt plus 2pt minus 2pt,
+    colback=white, colframe=primary,
+    boxrule=0.7pt,
+    arc=0pt, outer arc=0pt,
+    left=10pt, right=10pt, top=6pt, bottom=6pt,
+  },
   theoremstyle/.style={
-    enhanced, breakable,
-    colback=thmback, colframe=thmframe,
-    boxrule=0pt, leftrule=3.5pt,
+    enhanced, breakable, lines before break=4,
+    before skip=8pt plus 2pt minus 2pt, after skip=8pt plus 2pt minus 2pt,
+    colback=thmback, colframe=primary,
+    boxrule=0pt, leftrule=2.5pt,
     toprule at break=0pt, bottomrule at break=0pt,
-    arc=1.5pt,
-    left=8pt, right=8pt, top=6pt, bottom=6pt,
-    drop fuzzy shadow,
+    arc=0pt, outer arc=0pt,
+    left=10pt, right=10pt, top=6pt, bottom=6pt,
   },
   keystyle/.style={
     enhanced, breakable,
-    colback=keyback, colframe=keyframe,
-    boxrule=0.6pt, leftrule=4pt,
+    before skip=8pt plus 2pt minus 2pt, after skip=8pt plus 2pt minus 2pt,
+    colback=tipbg, colframe=secondary,
+    boxrule=0pt, leftrule=2.5pt,
     toprule at break=0pt, bottomrule at break=0pt,
-    arc=2pt,
-    left=8pt, right=8pt, top=6pt, bottom=6pt,
-    drop fuzzy shadow,
+    arc=0pt, outer arc=0pt,
+    left=10pt, right=10pt, top=6pt, bottom=6pt,
   },
   methodstyle/.style={
-    enhanced, breakable,
-    colback=methback, colframe=methframe,
-    boxrule=0.6pt, leftrule=4pt,
+    enhanced, breakable, lines before break=4,
+    before skip=8pt plus 2pt minus 2pt, after skip=8pt plus 2pt minus 2pt,
+    colback=methback, colframe=accentteal,
+    boxrule=0pt, leftrule=2.5pt,
     toprule at break=0pt, bottomrule at break=0pt,
-    arc=2pt,
-    left=8pt, right=8pt, top=6pt, bottom=6pt,
-    drop fuzzy shadow,
+    arc=0pt, outer arc=0pt,
+    left=10pt, right=10pt, top=6pt, bottom=6pt,
   },
   examplestyle/.style={
-    % 题干盒只装题面 (解答在盒外), 最长题干也远短于一页; 去掉 breakable 可避免
-    % (1)(2) 问被拆到两页. 定理 / 命题盒保留 breakable, 因为证明很长.
+    % 题干盒只装题面 (解答/证明在盒外), 去掉 breakable 避免 (1)(2) 问被拆到两页.
     enhanced,
-    colback=white, colframe=orange!75!black,
-    boxrule=1pt, arc=6pt,
-    borderline west={3pt}{0pt}{orange!75!black},
-    left=10pt, right=10pt, top=8pt, bottom=8pt,
+    before skip=8pt plus 2pt minus 2pt, after skip=8pt plus 2pt minus 2pt,
+    colback=white, colframe=accentteal,
+    boxrule=0pt, toprule=0.8pt, bottomrule=0.5pt,
+    arc=0pt, outer arc=0pt,
+    left=0pt, right=0pt, top=5pt, bottom=5pt,
   }
 }
 
-% 定理类环境共享编号 (按 章.节.序 连续), 但必须用 aliascnt 为每类环境建立别名计数器,
+% 字体分工 (使用 ctex 默认字体族): 题头黑体, 定理陈述楷体, 注/概念例仿宋, 定义/题干/证明解答宋体.
+\newtheoremstyle{thmhead}
+  {0pt}{0pt}
+  {\normalfont\kaishu}{0pt}{\sffamily\bfseries\color{primary}}{.}{0.5em}{}
+\newtheoremstyle{defhead}
+  {0pt}{0pt}
+  {\normalfont}{0pt}{\sffamily\bfseries\color{primary}}{.}{0.5em}{}
+\newtheoremstyle{keyhead}
+  {0pt}{0pt}
+  {\normalfont}{0pt}{\sffamily\bfseries\color{secondary}}{.}{0.5em}{}
+\newtheoremstyle{concepthead}
+  {10pt plus 3pt minus 2pt}{8pt plus 2pt minus 2pt}
+  {\normalfont\fangsong}{0pt}{\sffamily\bfseries\color{accentteal}}{.}{0.5em}{}
+\newtheoremstyle{probhead}
+  {0pt}{0pt}
+  {\normalfont}{0pt}{\sffamily\bfseries\color{accentteal}}{.}{0.5em}{}
+\newtheoremstyle{methodhead}
+  {0pt}{0pt}
+  {\normalfont}{0pt}{\sffamily\bfseries\color{accentteal}}{.}{0.5em}{}
+\newtheoremstyle{remarkhead}
+  {8pt plus 2pt minus 2pt}{8pt plus 2pt minus 2pt}
+  {\normalfont\fangsong}{0pt}{\sffamily\bfseries\color{secondary}}{.}{0.5em}{}
+
+% 定理类环境共享编号 (按 章.序 连续), 必须用 aliascnt 为每类环境建立别名计数器,
 % 否则 cleveref 只看到 definition 一个计数器, 所有 \cref 都会误显示为「定义」.
-\theoremstyle{definition}
+\theoremstyle{defhead}
 \newtheorem{definition}{定义}[section]
 \newaliascnt{theorem}{definition}
-\newtheorem{theorem}[theorem]{定理}
+\theoremstyle{thmhead}\newtheorem{theorem}[theorem]{定理}
 \aliascntresetthe{theorem}
 \newaliascnt{proposition}{definition}
-\newtheorem{proposition}[proposition]{命题}
+\theoremstyle{thmhead}\newtheorem{proposition}[proposition]{命题}
 \aliascntresetthe{proposition}
 \newaliascnt{lemma}{definition}
-\newtheorem{lemma}[lemma]{引理}
+\theoremstyle{thmhead}\newtheorem{lemma}[lemma]{引理}
 \aliascntresetthe{lemma}
 \newaliascnt{corollary}{definition}
-\newtheorem{corollary}[corollary]{推论}
+\theoremstyle{thmhead}\newtheorem{corollary}[corollary]{推论}
 \aliascntresetthe{corollary}
 % 可复用的结构关系 / 判据写成编号结论, 正文 \cref 引用, 不在每处重新解释 (voice §5).
 \newaliascnt{conclusion}{definition}
-\newtheorem{conclusion}[conclusion]{结论}
+\theoremstyle{thmhead}\newtheorem{conclusion}[conclusion]{结论}
 \aliascntresetthe{conclusion}
 % 理论数学课常用: 定义-命题 / 定义-定理 / 概念实例「例」 (spec §5.0).
+\theoremstyle{defhead}
 \newaliascnt{defprop}{definition}
 \newtheorem{defprop}[defprop]{定义-命题}
 \aliascntresetthe{defprop}
 \newaliascnt{defthm}{definition}
-\newtheorem{defthm}[defthm]{定义-定理}
+\theoremstyle{thmhead}\newtheorem{defthm}[defthm]{定义-定理}
 \aliascntresetthe{defthm}
 \newaliascnt{conceptex}{definition}
-\newtheorem{conceptex}[conceptex]{例}
+\theoremstyle{concepthead}\newtheorem{conceptex}[conceptex]{例}
 \aliascntresetthe{conceptex}
-% 核心必记结论: 暖色高光框, 与一般命题框视觉分级. 星号用 $\bigstar$, 不要写字面 ★ (缺字符).
+% 核心必记结论 (物理/工科/CS 公式驱动课用; 理论数学课按 §5.0 可省略): 星号用 $\bigstar$.
 \newaliascnt{keyconclusion}{definition}
-\newtheorem{keyconclusion}[keyconclusion]{$\bigstar$ 核心结论}
+\theoremstyle{keyhead}\newtheorem{keyconclusion}[keyconclusion]{$\bigstar$ 核心结论}
 \aliascntresetthe{keyconclusion}
 % 标准解题程序 / 思想方法: 青绿色方法框, 固化可直接套步骤的高频题型 (spec §1.2).
 \newaliascnt{method}{definition}
-\newtheorem{method}[method]{标准方法}
+\theoremstyle{methodhead}\newtheorem{method}[method]{标准方法}
 \aliascntresetthe{method}
 % 理论数学课区分「例 (conceptex)」与「例题 (example)」时, 可将下方显示名改为 {例题}.
 \newaliascnt{example}{definition}
-\newtheorem{example}[example]{例}
+\theoremstyle{probhead}\newtheorem{example}[example]{例题}
 \aliascntresetthe{example}
 \newaliascnt{exercise}{definition}
-\newtheorem{exercise}[exercise]{练习}
+\theoremstyle{probhead}\newtheorem{exercise}[exercise]{练习}
 \aliascntresetthe{exercise}
+
 \crefname{equation}{式}{式}
 \Crefname{equation}{式}{式}
 \crefname{definition}{定义}{定义}
@@ -148,81 +212,91 @@
 \crefname{conceptex}{例}{例}
 \crefname{keyconclusion}{核心结论}{核心结论}
 \crefname{method}{标准方法}{标准方法}
-\crefname{example}{例}{例}
+\crefname{example}{例题}{例题}
 \crefname{exercise}{练习}{练习}
 \crefname{geofig}{图}{图}
 \Crefname{geofig}{图}{图}
-\theoremstyle{remark}
+
+\theoremstyle{remarkhead}
 \newtheorem*{remark}{注}
-\tcolorboxenvironment{definition}{theoremstyle}
-\tcolorboxenvironment{theorem}{theoremstyle}
-\tcolorboxenvironment{proposition}{theoremstyle}
-\tcolorboxenvironment{lemma}{theoremstyle}
-\tcolorboxenvironment{corollary}{theoremstyle}
-\tcolorboxenvironment{conclusion}{theoremstyle}
-\tcolorboxenvironment{defprop}{theoremstyle}
-\tcolorboxenvironment{defthm}{theoremstyle}
-\tcolorboxenvironment{conceptex}{theoremstyle}
-\tcolorboxenvironment{keyconclusion}{keystyle}
-\tcolorboxenvironment{method}{methodstyle}
-\tcolorboxenvironment{example}{examplestyle}
-\tcolorboxenvironment{exercise}{examplestyle}
-\tcolorboxenvironment{remark}{theoremstyle}
+
+% 原生环境钩子包盒子 (替代 \tcolorboxenvironment, 避免 \Collect@Body 断行异常):
+% 先清掉 LaTeX 标题/列表遗留的 \@nobreak 再开 tcolorbox, 避免 "Using nobreak failed".
+\makeatletter
+\newcommand{\wrapenvbox}[2]{%
+  \AddToHook{env/#1/before}{\par\@nobreakfalse\begin{tcolorbox}[#2]}%
+  \AddToHook{env/#1/after}{\end{tcolorbox}}%
+}
+\makeatother
+\wrapenvbox{definition}{defbox}
+\wrapenvbox{defprop}{defbox}
+\wrapenvbox{theorem}{theoremstyle}
+\wrapenvbox{proposition}{theoremstyle}
+\wrapenvbox{lemma}{theoremstyle}
+\wrapenvbox{corollary}{theoremstyle}
+\wrapenvbox{conclusion}{theoremstyle}
+\wrapenvbox{defthm}{theoremstyle}
+\wrapenvbox{keyconclusion}{keystyle}
+\wrapenvbox{method}{methodstyle}
+\wrapenvbox{example}{examplestyle}
+\wrapenvbox{exercise}{examplestyle}
 
 % 证毕符号防孤行约定: proof/solution 以行间公式、enumerate/itemize 或居中图结尾时,
-% 必须在末行显式写 \qedhere (如 \[ ... \qedhere \]、最后一个 \item 末尾), 使 \qed 与末行同行,
-% 避免证毕符号单独掉到下一行甚至下一页.
+% 必须在末行显式写 \qedhere (如 \[ ... \qedhere \]、最后一个 \item 末尾), 使 \qed 与末行同行.
+% 按题目性质选用: 证明结论接 proof, 求解/计算/构造接 solution (不按 example/exercise 机械区分).
 \makeatletter
 \renewenvironment{proof}[1][\proofname]{\par
   \pushQED{\qed}%
-  \normalfont \topsep=6pt plus 6pt\relax
+  \normalfont \topsep=6pt plus 4pt\relax
   \trivlist
-  \item[\hskip\labelsep\bfseries\color{primary}#1\@addpunct{.}]\ignorespaces
+  \item[\hskip\labelsep\sffamily\bfseries\color{black}#1\@addpunct{.}]\ignorespaces
 }{%
   \popQED\endtrivlist\@endpefalse
 }
 \newenvironment{solution}[1][\solutionname]{\par
   \pushQED{\qed}%
-  \normalfont \topsep=6pt plus 6pt\relax
+  \normalfont \topsep=6pt plus 4pt\relax
   \trivlist
-  \item[\hskip\labelsep\bfseries\color{primary}#1\@addpunct{.}]\ignorespaces
+  \item[\hskip\labelsep\sffamily\bfseries\color{accentteal}#1\@addpunct{.}]\ignorespaces
 }{%
   \popQED\endtrivlist\@endpefalse
 }
 \makeatother
 \renewcommand{\proofname}{证明}
 \newcommand{\solutionname}{解}
+\renewcommand{\qedsymbol}{$\square$}
 
 \numberwithin{equation}{section}
 
-% 重点记忆卡 (voice §5/§6): 点透「记什么」「什么时候能用」「最容易和哪个结论混用」.
-% 不复述题设前提, 不写「适用条件与前提」「如何验证」; 两个参数.
-\newcommand{\takeaway}[2]{%
-  \vspace{6pt}\noindent\colorbox{boxbg}{%
-    \parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
-      \vspace{4pt}\textbf{\color{primary}#1:}\hspace{0.5em}#2\vspace{4pt}%
-    }%
-  }\vspace{6pt}%
+% ---- 速记卡与易混提醒 (voice §5/§6) ----
+% 点透「记什么」「什么时候能用」「最容易和哪个结论混用」; 不复述题设前提.
+\newtcolorbox{takeawaybox}{%
+  enhanced, breakable, colback=thmback, colframe=primary,
+  boxrule=0pt, leftrule=2.5pt, arc=0pt, outer arc=0pt,
+  toprule at break=0pt, bottomrule at break=0pt,
+  left=9pt, right=9pt, top=5pt, bottom=5pt
 }
-% 淡橙易混边界卡: 两个参数 {具体标题}{内容}, 点透近似边界或易混结论;
-% 严禁硬编码或手写「适用条件与关键前提」「如何验证」式复述.
+\newtcolorbox{examtipbox}{%
+  enhanced, breakable, colback=tipbg, colframe=secondary,
+  boxrule=0pt, leftrule=2.5pt, arc=0pt, outer arc=0pt,
+  toprule at break=0pt, bottomrule at break=0pt,
+  left=9pt, right=9pt, top=5pt, bottom=5pt
+}
+\newcommand{\takeaway}[2]{%
+  \begin{takeawaybox}\noindent\textbf{\color{primary}#1:}\hspace{0.5em}#2\par\end{takeawaybox}%
+}
 \newcommand{\examtip}[2]{%
-  \vspace{6pt}\noindent\colorbox{tipbg}{%
-    \parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
-      \vspace{4pt}\textbf{\color{secondary}#1:}\hspace{0.5em}#2\vspace{4pt}%
-    }%
-  }\vspace{6pt}%
+  \begin{examtipbox}\noindent\textbf{\color{secondary}#1:}\hspace{0.5em}#2\par\end{examtipbox}%
 }
 
 % ---- 原生矢量示意图 (voice §7.1, 兼顾彩色阅读与黑白打印) ----
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,calc,positioning,fit,shapes.geometric,patterns}
-% 主曲线用深色且多曲线须叠加线型/标记/填充纹理区分; 辅助虚线亮度不宜过浅 (避免黑白复印发灰或丢失).
-\definecolor{geoline}{HTML}{1B3F7A}
+\definecolor{geoline}{HTML}{1A3E72}
 \definecolor{geoaug}{HTML}{526071}
-\definecolor{geofill}{HTML}{E7F0FB}
-\definecolor{geohi}{HTML}{B83B14}
-\definecolor{geohi2}{HTML}{0F6A56}
+\definecolor{geofill}{HTML}{EAF1FA}
+\definecolor{geohi}{HTML}{A63A2B}
+\definecolor{geohi2}{HTML}{0F6B5C}
 \tikzset{
   geom/.style={line width=0.9pt, color=geoline},
   hidden/.style={line width=0.6pt, color=geoaug, dashed},
@@ -233,7 +307,7 @@
   csnode/.style={circle, draw=geoline, fill=geofill, minimum size=6mm, inner sep=1pt, font=\small}
 }
 % CS 时序图注意: 从右向左画斜向箭头 (如确认/响应报文) 时, 禁用 node[above,sloped] (会压线), 改用 below,sloped 或水平偏移标签.
-% 图与图注同处一个 minipage, 不浮动; 按章编号, 可 \ref 引用; 禁用位图.
+% 图与图注同处一个 minipage, 不浮动; 按章编号, 可 \cref 引用; 禁用位图.
 \newcounter{geofig}[section]
 \renewcommand{\thegeofig}{\thesection.\arabic{geofig}}
 \newenvironment{geofig}[2]{%
@@ -241,7 +315,7 @@
   \refstepcounter{geofig}\label{#1}%
   \def\geofigcaption{#2}%
 }{%
-  \par\vspace{3pt}{\small\color{geoline}\textbf{图~\thegeofig}\quad\geofigcaption}\par
+  \par\vspace{4pt}{\small\color{inkgray}\textbf{\color{primary}图~\thegeofig}\quad\geofigcaption}\par
   \end{minipage}\par\medskip
 }
 
@@ -250,23 +324,49 @@
 \newcommand{\e}{\mathrm{e}}
 \newcommand{\vect}[1]{\overrightarrow{#1}}
 
-\title{\Huge\bfseries\color{primary} [课程名]期末复习}
+% ---- 简洁双细线刊头 ----
+\title{[课程名]期末复习}
 \author{[编写者]}
 \date{\today}
+\makeatletter
+\renewcommand{\maketitle}{%
+  \par\begingroup
+  \thispagestyle{plain}%
+  \centering
+  \vspace*{2pt}%
+  {\color{primary}\hrule height 2.2pt}%
+  \vspace{15pt}%
+  {\small\sffamily\bfseries\color{primary} FINAL EXAM REVIEW NOTES}\par
+  \vspace{9pt}%
+  {\sffamily\Huge\bfseries\color{black}\@title\par}%
+  \vspace{12pt}%
+  {\large\color{inkgray}\@author\par}%
+  \vspace{6pt}%
+  {\small\color{inkgray}\@date\par}%
+  \vspace{14pt}%
+  {\color{primary}\hrule height 0.8pt}%
+  \vspace{14pt}%
+  \endgroup
+}
+\makeatother
 
 \begin{document}
 \maketitle
-\tableofcontents
+
+{\hypersetup{linkcolor=black}
+\tableofcontents}
 \newpage
 
 % 理论数学课建议在目录后设「术语与记号说明」并加入目录与书签 (spec §5.0):
 % \section*{术语与记号说明}
+% \phantomsection
 % \addcontentsline{toc}{section}{术语与记号说明}
 % L1 (有真题 / 教师强调卷面结构时) 可在此放一页「卷面结构与大题落点」速查表:
+% \newpage
 % \section*{卷面结构与大题落点}
+% \phantomsection
 % \addcontentsline{toc}{section}{卷面结构与大题落点}
-% 用 tabularx 列出「教材章 / 考查重点 / 须先写出的结论 / 落点 (\cref)」，\hsize 系数和须等于 X 列数.
-% 若某 \section 或 \subsection 紧跟 tcolorbox 触发 "Using nobreak failed" 警告, 在标题前加 \needspace{12\baselineskip}.
+% 用 tabularx 列出「教材章 / 考查重点 / 关键定理 / 落点 (\cref)」，\hsize 系数和须等于 X 列数.
 
 \section{[考点或方法名, 例如: 某类问题的标准解法]}
 
@@ -279,6 +379,10 @@ L u = f, \qquad B u\big|_{\partial\Omega} = g,
 \begin{definition}[概念名]
 [用完整句定义 \textbf{概念名}, 中英文术语并列, 并说明各符号的语义与适用范围.]
 \end{definition}
+
+\begin{conceptex}[概念实例名; 教材 \S X 例 Y]
+[理论数学课用于放概念的直接例子或经典反例, 无框仿宋排版; 与下面带上下线框的「例题」区分.]
+\end{conceptex}
 
 \begin{theorem}[定理名]
 \label{thm:unique}
@@ -301,8 +405,8 @@ L u = f, \qquad B u\big|_{\partial\Omega} = g,
 \end{method}
 
 % 三级重点分层示范 (spec §1.2, voice §5):
-% 1) 一般支撑命题用 theorem / proposition / lemma (蓝色常规框);
-% 2) 考场必记或真题高频结论用 keyconclusion (暖色高光框, 每节 1-2 个, 防泛滥); 有教材时可在标题标 [教材 \S X-Y, P.Z];
+% 1) 一般支撑命题用 theorem / proposition / lemma (浅蓝左条楷体框);
+% 2) 公式驱动课的核心结论用 keyconclusion (暖红左条框, 每节 1-2 个); 理论数学课按 §5.0 可省略;
 % 3) 一句话记忆锚点或易混边界用 \takeaway{具体标题}{内容} 或 \examtip{具体标题}{内容}.
 \begin{keyconclusion}[核心定律或枢纽判据名; 教材 \S X-Y, P.Z]
 \label{key:core}
@@ -314,41 +418,25 @@ L u = f, \qquad B u\big|_{\partial\Omega} = g,
 
 \takeaway{易混边界或记忆锚点}{[一句话点透何时成立, 何时失效或最易与哪个结论混用, 不复述题设前提.]}
 
-% 可复用的结构关系写成编号结论并在正文 \cref 引用, 不在每处重新解释:
-% \begin{conclusion}\label{concl:homogeneous}
-% 若 $L$ 与 $B$ 线性, 则两解之差满足齐次问题, 唯一性归结为齐次问题只有零解.
-% \end{conclusion}
-
-% 原生矢量示意图 (voice §7.1): 每个核心几何对象配一张, 图随内容走, 逐张渲染验收.
-% \begin{geofig}{fig:model}{[一句话图注: 该图让读者记住的不变量]}
-% \begin{tikzpicture}[>=stealth]
-%   \draw[aux] (0,0)--(3,0);
-%   \draw[vec] (0,0)--(2,1) node[right,lbl]{$\bm v$};
-% \end{tikzpicture}
-% \end{geofig}
-
 \begin{example}[教材习题 X.Y]
 [此处粘贴教材原题, 保留原题表述与数据.]
 \end{example}
 \begin{solution}
-由 [前提] 得 [中间结果], 代入式 \eqref{eq:model} 后 [推导依据] 给出 [中间式]. 因此 [结论], 最终结果为
+由 [前提] 得 [中间结果], 代入 \cref{eq:model} 后 [推导依据] 给出 [中间式]. 因此 [结论], 最终结果为
 \[
-\boxed{u = \text{[最终结果]}}
+\boxed{u = \text{[最终结果]}.} \qedhere
 \]
 \end{solution}
 
 \begin{exercise}[变式: 仿 教材习题 X.Y, 改边界条件或逆向设问]
-[基于原题换参数/换边界/逆向设问的同类熟练题, 仍须紧跟完整 solution.]
+[基于原题换参数/换边界/逆向设问的同类熟练题; 求解题接 solution, 证明题接 proof.]
 \end{exercise}
 \begin{solution}
 给出与例题同等规格的完整解答: 计算可复现, 依据由编号结论或公式引用可追溯, 结论明确; 承重论证不跳步, 同型重复与标准变形可一句带过; 末尾不写点评与复验 (voice §3, §4).
 \end{solution}
 
-% 规范 §1.1: 同一构造 / 定理 / 估计的题, 只换参数的, 放在同一个以方法命名的 \subsection 内相邻位置;
-% 导语讲清共同构造与参数差别, 并补一道只换参数的变式练习 (含完整 solution).
-% 按考点重复上面的「节」: 每节都要有来源与前提, 完整推导, 方法步骤, 原题与解答.
-
 \section{必背公式与结论手册}
+\label{sec:manual}
 公式的适用范围由推导时所用的条件决定; $L$ 或 $B$ 的条件改变时, 相应结论需由原推导重新判定.
 
 \subsection{题干特征与核心工具速查路由}
@@ -357,8 +445,8 @@ L u = f, \qquad B u\big|_{\partial\Omega} = g,
 \toprule
 \textbf{题干 / 物理情景特征} & \textbf{优先调用的工具或方法} & \textbf{正文定位} \\
 \midrule
-[特征 A, 如: 具球/柱对称性的静电场] & [核心工具, 如: 选同心球面/同轴柱面用高斯定理] & \mbox{\cref{key:core}} \\
-[特征 B, 如: 线性齐次边值唯一性] & [核心工具, 如: 作差归结为齐次零解] & \mbox{\cref{thm:unique}} \\
+{[特征 A, 如: 具球/柱对称性的静电场]} & [核心工具, 如: 选同心球面/同轴柱面用高斯定理] & \mbox{\cref{key:core}} \\
+{[特征 B, 如: 线性齐次边值唯一性]} & [核心工具, 如: 作差归结为齐次零解] & \mbox{\cref{thm:unique}} \\
 \bottomrule
 \end{tabularx}
 \end{center}

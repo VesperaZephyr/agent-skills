@@ -66,6 +66,7 @@ def extract_keys(source_tag):
 
 
 def strip_latex_noise(s):
+    s = NON_PROSE_RE.sub("", s)
     s = re.sub(r"(?m)(?<!\\)%[^\n]*", "", s)
     s = re.sub(r"\\label\{[^}]*\}", "", s)
     s = re.sub(r"\\[a-zA-Z]+\*?", "", s)

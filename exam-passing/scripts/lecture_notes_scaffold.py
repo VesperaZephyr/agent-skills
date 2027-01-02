@@ -118,7 +118,7 @@ def chapter_skeleton(text, title, sections, chapter_no, use_chapter,
         buf.append("%s{%s}" % (sec_cmd, name.strip()))
         buf.append(r"\label{sec:%s-%d}" % (slug, i))
         buf.append("% 在此写来源, 推导与适用前提; 再写结论型命题与证明, 例题与练习, 二者各配完整解答.")
-        buf.append("% 每个 example 与每个 exercise 都必须紧跟一个 solution, 给出完整解析; 不设章末集中提示段.")
+        buf.append("% 每个 example 与每个 exercise 都必须紧跟一个 solution (求解/计算/构造) 或 proof (证明结论); 不设章末集中提示段.")
         buf.append("% 题源格式: \\begin{example}[{教材 P.11 第 6 题; 第一次作业}]")
         buf.append("")
     if with_manual:
@@ -127,8 +127,8 @@ def chapter_skeleton(text, title, sections, chapter_no, use_chapter,
         buf.append("% 用 booktabs + tabularx 按「适用条件—判据—结论」编排三线表;")
         buf.append("% X 列中的 \\cref 用 \\mbox{\\cref{...}} 固定, 必要时调 \\hsize 比例.")
         buf.append("")
-    # 每道 exercise 就地配完整 solution; 不再生成章末集中提示段.
-    buf.append("% 每道 exercise 之后就地写完整 solution, 章末不设集中提示段.")
+    # 每道 exercise 就地配完整 solution 或 proof; 不再生成章末集中提示段.
+    buf.append("% 每道 exercise 之后就地写完整 solution 或 proof, 章末不设集中提示段.")
     return "\n".join(buf)
 
 
@@ -188,7 +188,7 @@ def main():
     p.add_argument("--title", required=True, help="章标题 (考点 / 方法名)")
     p.add_argument("--sections", required=True, help="节标题, 英文逗号分隔")
     p.add_argument("--chapter-no", help="章号 (默认按已有 \\chapter 数自动推断)")
-    # 章末集中提示段已废止: 每道 exercise 必须紧跟一份完整 solution.
+    # 章末集中提示段已废止: 每道 exercise 必须紧跟一份完整 solution 或 proof.
     p.add_argument("--no-manual", action="store_true", help="不生成结论手册节")
     p.add_argument("--no-backup", action="store_true", help="不自动备份")
     p.add_argument("--backup-dir", help="备份目录")
