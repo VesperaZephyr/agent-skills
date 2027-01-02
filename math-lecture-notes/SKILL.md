@@ -56,7 +56,7 @@ Full details live in [references/workflow.md](references/workflow.md):
    - Models often think in English math idioms before emitting Chinese. Strictly avoid:
      - `identify A with B` -> `将 $A$ 与 $B$ 等同 / 视作 / 给出同构` (**never `识别为`**);
      - `write ...` (introducing notation/expressions) -> `记 / 令 / 写作 / 写下` (**never `我们写 $f = ...$`**);
-     - `vanish` -> `为零 / 恒为零 / 消没`; `vanish at infinity` -> `在无穷远处消失 / 在无穷远处消没` (**ban `湮没`**);
+     - `vanish` -> `为零 / 恒为零 / 以 d 阶为零` (established terms `消没定理` / `消没闭链` and cohomology `消没` remain standard); `vanish at infinity` -> `在无穷远处消失` (**ban `湮没`**);
      - `send x to y` -> `将 $x$ 映到 / 映为 $y$` (**never `送到`**);
      - `preserve` / `respect` -> `保持 / 与……相容` (**never `保存测度/均值/内积/范数` or `尊重`**);
      - `up to ...` -> `在……意义下(唯一) / 相差……` (**never `直到一个同构`**);

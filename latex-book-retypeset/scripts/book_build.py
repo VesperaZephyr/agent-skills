@@ -28,6 +28,13 @@ LOG_CHECKS = (
     ("Overfull hbox", r"(?m)^Overfull \\hbox.*$"),
 )
 
+# Advisory log warnings reported without altering legacy pass/fail contract.
+ADVISORY_LOG_CHECKS = (
+    ("PDF bookmark string warnings", r"(?im)^Package hyperref Warning: Token not allowed in a PDF string.*$"),
+    ("amsmath bracket-group warnings", r"(?im)^Package amsmath Warning: Bracket group .* at formula start.*$"),
+    ("amsthm \\qedhere warnings", r"(?im)^Package amsthm Warning: The \\qedhere command may not work correctly.*$"),
+)
+
 
 def audit_log_text(data: str, allow_overfull: bool = False, baseline=''):
     """Audit XeLaTeX log content; return (results_dict, failed_bool)."""
@@ -192,6 +199,11 @@ def run(argv, translation):
     for title, matches in results.items():
         lines.append(f"{title}: {len(matches)}")
         lines.extend(matches[:20])
+    for title, pattern in ADVISORY_LOG_CHECKS:
+        adv = re.findall(pattern, data)
+        if adv:
+            lines.append(f"ADVISORY - {title}: {len(adv)}")
+            lines.extend(adv[:10])
     for match in re.finditer(r"(?im)^.*(?:Undefined control sequence|Font shape .* undefined|destination with the same identifier|duplicate destination|Please (?:\(re\))?run (?:Biber|BibTeX)|^.+\.(?:sty|cls|aux|bbl):\d+:).*$", data):
         issues.append(match[0])
     if not args.audit_only:

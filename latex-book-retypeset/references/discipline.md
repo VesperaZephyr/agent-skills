@@ -28,6 +28,15 @@
 - 公式、花体字母、 Claim 编号等一切易错处，必须 `get_pixmap(clip=...)` 渲染原书对应页目视确认。
 - 原书自身编号不一致处（外部文献号、跨章旧编号、印刷越界）**保留纯文本，不擅自改写**。
 
+## 打字机 / 油印本原书的下划线转译原则
+
+1960–1980 年代的打字机或油印讲义（如 Benjamin *Lecture Notes*、Serre 讲义、早期 Springer LNM）因设备无法印出粗体、斜体或哥特体，常以下划线充当字形标记。设计现代 LaTeX 模板时，**按语义还原，而非机械照搬 `\uline`**：
+
+- 节/附录/小节/`Remarks`/`Examples`/`Exercises` 等标题下划线 → `\bfseries`（细分子层级如 subsubsection 可用 `\itshape` 或 `\bfseries\normalsize`）；
+- 定理陈述体与行内强调下划线 → `\itshape`（中文译稿改为直立楷体 `\normalfont\kaishu`）；
+- 单字母数学符号下划线（如打字机下的 `g`, `i`, `m`, `r`, `n`） → 依据语义核对还原为 `\mathfrak{g}`, `\mathfrak{i}`, `\mathfrak{m}`, `\mathfrak{r}`, `\mathfrak{n}` 或粗体等原意字形；
+- 若用户明确要求保留打字机风格下划线，才保留 `\uline`；并在 `STATE.md` / `style-spec.md` 中写明取舍。
+
 ## 工程流水分层
 
 GTM96 的源头闭环：**只改 `tools/make_chNN_secM.py` 生成器 → 片段 → assemble → `chapters/chNN.tex`

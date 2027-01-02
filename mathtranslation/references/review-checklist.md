@@ -19,7 +19,7 @@ This checklist alone is not evidence that the passes occurred.
 - [ ] The Chinese is natural, concise, and suitable for mathematical writing;
       checked against [math-prose-pitfalls.md](math-prose-pitfalls.md) to eliminate
       recurring calques (`identify` → 等同于而非「识别为」, `write` → 记/令/写作而非「我们写」,
-      `vanish` → 为零/消没/在无穷远处消失而非「湮没」, `send to` → 映到而非「送到」,
+      `vanish` → 为零/消失(vanish to order d 可译「以 d 阶为零」)而非「湮没」, `send to` → 映到而非「送到」,
       `up to` → 在……意义下/相差……而非「直到」, `preserve/respect`, `observe` → 注意到,
       `Indeed`, quantifier/article fidelity, and algebraic `form` 型/形式 consistency).
 - [ ] No source sentence, heading, caption, footnote, or list item is omitted.
@@ -31,7 +31,11 @@ This checklist alone is not evidence that the passes occurred.
 - [ ] Sentence correspondences are recorded within paragraphs; source-only
       and translation-only units were both examined, and a challenge pass was
       performed without accepting the first pass's verdict as evidence.
-- [ ] Check terms against the [bilingual glossary and project conventions](terminology-guide.md). Record ambiguous senses by ID, review alternate forms in the index and body, and document unresolved cases.
+- [ ] Check terms against the [bilingual glossary and project conventions](terminology-guide.md). Record ambiguous senses by ID, review alternate forms in the index and body, and document unresolved cases. **Before proposing any terminology rename inside a part review**, query `scripts/terminology.py` AND count book-wide occurrences across all chapters so isolated reviewers never invert an established term.
+- [ ] Front-matter claims (`note.tex` / translator note: numbering counters, theorem font, punctuation style, `\newterm` visibility, index design) match the actual `.cls` implementation and rendered PDF.
+- [ ] Unnumbered back-matter openings (`thebibliography`, terminology index, subject index) clear the previous chapter's running head (`\thispagestyle` / `\markboth`).
+- [ ] Bibliography italic/roman styling matches the **actual source pages** (e.g., AMS GSM style italicizes journal/paper titles while keeping monograph/book titles roman); never assume all titles share one style.
+- [ ] In both terminology and subject indexes, verify `\hyperlink{page.N}{N}` destinations resolve to the matching printed page label, and visually inspect the longest index entry for leader-dot/space separation before its page number.
 - [ ] Eponymous mathematical terms follow the universal rule in
       [confirmed terminology](confirmed-terminology.md): all non-Chinese
       mathematicians' surnames stay untranslated in base Latin form (e.g.,

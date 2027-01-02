@@ -67,7 +67,7 @@ Read only the applicable tracks. Treat parameters and commands from named books 
 
 1. Sample openings, facing pages, dense text, displays, exercises and back matter. Derive type, margins, heading levels,
    **measured heading-to-body size/height ratios (set via explicit `\fontsize{...}{...}\selectfont`, never guessed
-   `\large`/`\Large`/`\huge`)**, running heads, folios and counter resets from actual pages. In Chinese (`xeCJK`/`ctex`)
+   `\large`/`\Large`/`\huge`)**, running heads, folios and counter resets from actual pages. For **typewritten or mimeographed originals** where underlines stand in for missing bold/italic/fraktur fonts (Benjamin notes, early LNM, Serre lectures), map underlines semantically in the modern template—headings and run-in heads (`Remarks`/`Examples`/`Exercises`) to `\bfseries` (subsubsections to `\itshape`), statement bodies and inline emphasis to `\itshape`, and underlined math letters to their intended `\mathfrak`/boldface math alphabets—rather than cloning `\uline` mechanically (unless the user explicitly asks to mimic typewriter underlines). In Chinese (`xeCJK`/`ctex`)
    theorem bodies, use an upright CJK-only switch (`\normalfont\kaishu` / `\theoremfont`) instead of `\theoremstyle{plain}` or
    `\itshape`, so half-width punctuation (`:` `;` `,` `.` `(` `)`) never slants next to upright KaiTi glyphs. Proof a
    representative range against same-scale source pairs before expanding. Avoid forcing line or page breaks solely to match
@@ -133,7 +133,7 @@ Read only the applicable tracks. Treat parameters and commands from named books 
   For prefixed folios specify expected head and bare ranges in `dump_page_heads.py`. Its named-link check cannot establish
   correct TOC semantics. Use link-color tests only against the project's actual color.
 - Complete the [body review](references/verification.md#body-review). Inspect actual final page images, printed numbering,
-  headers, display flow, punctuation, bookmark and link destinations. Refresh page maps after rebuilding. For specialized defects
+  headers (including unnumbered back-matter openings such as `thebibliography` and indexes so previous chapter headers do not bleed through), display flow, punctuation, bookmark and link destinations (including longest index-entry leader/whitespace clearance before page numbers and actual bibliography italic/roman conventions against the source pages). Refresh page maps after rebuilding. For specialized defects
   use the installed equation-numbering, display-layout, footnote-fidelity, OCR-math, array-diagram or bookmark-anchor audit skill
   as applicable.
 - For ledger closure use `report --require-complete --output HANDOFF.md`. Report edition, commands, final PDF identity, ranges reviewed, repaired and visually verified, unresolved readings, limitations and remaining tasks. Never claim complete comparison from compilation or text extraction.

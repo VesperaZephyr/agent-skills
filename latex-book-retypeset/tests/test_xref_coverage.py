@@ -13,7 +13,7 @@ def check(t,i,b):
 def regression():
     for b in ['Th. 5','the previous lemma','Step II','(x)','1.11.1.0-2','theorem 3.10.7','Example D','the following\nlemma']:
         check('see '+b,4,b)
-    for t in [r'\hyperlink{a}{\emph{Theorem 4}}',r'\hyperref[ka:1]{(3.10.7.1)}',r'\eqref{ka:1.2.3}',r'$f(1)+I$',r'% Theorem 5']:
+    for t in [r'\hyperlink{a}{\emph{Theorem 4}}',r'\hyperref[ka:1]{(3.10.7.1)}',r'\eqref{ka:1.2.3}',r'\chapref{chap:1}',r'\thmref{thm:1.1}',r'\mtparalabel{mtpara:1.6.2}{Schwarz}',r'$f(1)+I$',r'% Theorem 5']:
         assert not list(hits(t)),t
     with tempfile.TemporaryDirectory() as d:
         root=Path(d)

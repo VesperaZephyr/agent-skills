@@ -13,7 +13,7 @@
 | `identify $A$ with $B$` | 将 $A$ **识别**为 $B$ | **等同于 / 将 $A$ 与 $B$ 等同 / 视作** | `We identify $V$ with $V^{**}$` →「我们将 $V$ 与 $V^{**}$ 等同（或：视 $V$ 为 $V^{**}$）」（仅当原意确为辨认某对象是什么时才作「辨认/确定」） |
 | `write $x = \dots$` / `we write` | 我们**写** $x=\dots$ | **记 / 写作 / 写成 / 令 / 写下** | `Write $f = u + iv$` →「令 $f = u + iv$」或「将 $f$ 写作 $u + iv$」；`We write $G/H$ for ...` →「记……为 $G/H$」 |
 | `send $x$ to $y$` | 把 $x$ **送到** $y$ | **将 $x$ 映到 / 映为 $y$** | `the map sending $x$ to $x^2$` →「将 $x$ 映到 $x^2$ 的映射」 |
-| `vanish` / `vanish at infinity` | **湮没**（强机翻味）；或一律硬译成「为零」 | **为零 / 恒为零 / 消没 / 消失** | 按语境区分：(1) 在点/集合上为零或上同调为零（`$f$ vanishes on $U$`, `$H^i$ vanishes`）→「为零 / 恒为零 / 消没」（*vanishing theorem* 固定作「消没定理」）；(2) 无穷远处趋零（如 Folland §4.5：`we say that $f$ vanishes at infinity if for every $\epsilon>0$ the set $\{x:|f(x)|\ge\epsilon\}$ is compact`）并非在某点取值为 0，宜译「**在无穷远处消失**」或「**在无穷远处消没**」；**严禁译作「湮没」** |
+| `vanish` / `vanish at infinity` | **湮没**（强机翻味）；或一律硬译成「为零」 | **为零 / 恒为零 / 以 `d` 阶为零 / 消失**（固定术语保留**消没**） | 按语境区分：(1) 分析/方程中的动词（`$f$ vanishes on $U$`, `vanishes to order $d$`）优先译「为零 / 恒为零 / 以 $d$ 阶为零」；(2) 代数几何/拓扑固定搭配保留「**消没定理**」（*vanishing theorem*）、「**消没闭链**」（*vanishing cycle*）及上同调「消没」（`$H^i$ vanishes`）；(3) 无穷远处趋零（如 Folland §4.5：`we say that $f$ vanishes at infinity if for every $\epsilon>0$ the set $\{x:|f(x)|\ge\epsilon\}$ is compact`）并非在某点取值为 0，宜译「**在无穷远处消失**」；**严禁译作「湮没」** |
 | `preserve` / `respect` | **保存**均值 / **尊重**乘法 | **保持** / **保持……结构 / 与……相容** | `preserves inner products` →「保持内积」；`respects the grading` →「保持分次（或：与分次相容）」 |
 | `admit` | **承认**一个分解 | **允许 / 存在 / 具有** | `$X$ admits a triangulation` →「$X$ 允许三角剖分（或：具有三角剖分）」 |
 | `enjoy` / `possess` | **享受**这一性质 | **具有 / 满足** | `enjoys the universal property` →「具有万有性质」 |

@@ -60,6 +60,9 @@ LOG_PATTERNS = (
     ("warning", re.compile(r"multiply defined", re.IGNORECASE)),
     ("warning", re.compile(r"Rerun to get cross-references right", re.IGNORECASE)),
     ("warning", re.compile(r"^Overfull \\hbox", re.IGNORECASE)),
+    ("warning", re.compile(r"Package hyperref Warning: Token not allowed in a PDF string", re.IGNORECASE)),
+    ("warning", re.compile(r"Package amsmath Warning: Bracket group .* at formula start", re.IGNORECASE)),
+    ("warning", re.compile(r"Package amsthm Warning: The \\qedhere command may not work correctly", re.IGNORECASE)),
 )
 NEWTERM_RE = re.compile(
     r"\\newterm\s*\{([^{}]+)\}\s*\{([^{}]+)\}\s*\{([^{}]+)\}"
@@ -83,7 +86,7 @@ PROSE_CALQUE_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     ),
     (
         re.compile(r"湮没"),
-        "calque '湮没' for 'vanish'; prefer '为零 / 消没 / 消失' (e.g. '在无穷远处消失/消没')",
+        "calque '湮没' for 'vanish'; prefer '为零 / 消失' (数学上 vanish to order d 常译 '以 d 阶为零')",
     ),
     (
         re.compile(r"(?:把|将).{1,20}送到"),
@@ -549,25 +552,66 @@ def audit(
     bibliography_keys: set[str] = set()
     bibliography_files: set[Path] = ({p for p in inputs if p.suffix == ".bib"} if entry else set(collect_files(project_root, ".bib")))
 
-    # Discover labels only in definitions that use a literal prefix + one parameter.
-    declarations = {}
-    for path in (inputs if entry else tex_files):
-        if path.suffix not in {".tex",".ltx",".cls",".sty"}:
+    # Collect \label prefixes that contain a macro (e.g. \label{sec:\chapcode.#1})
+    # so we can verify those generated labels against the compiled .aux file
+    # when static prefix matching cannot expand TeX macros like \chapcode.
+    macro_label_prefixes: list[str] = []
+    aux_known_labels: set[str] = set()
+    macro_label_re = re.compile(r"\\label\s*\{([A-Za-z0-9:_.-]*\\[A-Za-z@]+[A-Za-z0-9:_./\\-]*)[#\}]")
+    for path in (inputs if entry else sorted(set(tex_files + collect_files(project_root, ".cls") + collect_files(project_root, ".sty")))):
+        if path.suffix not in {".tex", ".ltx", ".cls", ".sty"}:
+            continue
+        code_m = active(read_text(path))
+        for mm in macro_label_re.finditer(code_m):
+            static_head = mm.group(1).split("\\", 1)[0]
+            if static_head and static_head not in macro_label_prefixes:
+                macro_label_prefixes.append(static_head)
+    if macro_label_prefixes:
+        aux_candidates = [inputs[0].with_suffix(".aux")] if entry else collect_files(project_root, ".aux")
+        for af in aux_candidates:
+            if af.is_file():
+                for nm in re.finditer(r"\\newlabel\{([^}]+)\}", read_text(af)):
+                    aux_known_labels.add(nm.group(1).strip())
+    # default arguments (e.g. \newcommand{\mtfigure}[4][0.8]{...\label{#4}...})
+    # and multiple \label{prefix#k} targets in one body (e.g. \mtfigurepair).
+    declarations: list[tuple[str, bool, int, list[tuple[str, int]]]] = []
+    macro_decl_re = re.compile(
+        r"\\(?:newcommand|providecommand|DeclareRobustCommand|newenvironment)\*?"
+        r"\s*(?:\{(\\?[A-Za-z@]+)\}|(\\[A-Za-z@]+))\s*\[([1-9])\]\s*(\[[^\]]*\])?\s*\{"
+    )
+    newterm_def_re = re.compile(
+        r"\\(?:newcommand|renewcommand|providecommand)\*?\s*\{\\newterm\}\s*\[([2-9])\]\s*(?:\[[^\]]*\])?\s*\{"
+    )
+    for path in (inputs if entry else sorted(set(tex_files + collect_files(project_root, ".cls") + collect_files(project_root, ".sty")))):
+        if path.suffix not in {".tex", ".ltx", ".cls", ".sty"}:
             continue
         code = active(read_text(path))
-        for decl in re.finditer(r"\\(?:newcommand|providecommand|DeclareRobustCommand|newenvironment)\*?\s*\{(\\?[A-Za-z@]+)\}\s*\[([1-9])\]\s*\{",code):
+        display_def = path.relative_to(project_root) if path.is_relative_to(project_root) else path
+        for nt in newterm_def_re.finditer(code):
             try:
-                body = code[decl.end():group_end(code,decl.end()-1)-1]
+                nt_body = code[nt.end():group_end(code, nt.end() - 1) - 1]
             except ValueError:
                 continue
-            matches = re.findall(r"\\label\s*\{([A-Za-z0-9:_-]*)#([1-9])\}",body)
-            if len(matches)==1 and int(matches[0][1])<=int(decl[2]):
-                declarations[decl[1]] = matches[0]
-    generated=[]
-    for name,(prefix,index) in declarations.items():
-        token=name if name.startswith("\\") else r"\begin{"+name+"}"
-        pattern=re.escape(token)+r"(?:\s*\{[^{}]*\})"*(int(index)-1)+r"\s*\{([^{}]+)\}"
-        generated.append((re.compile(pattern),prefix))
+            if not re.search(r"(?<!#)#2\b", nt_body):
+                errors.append(
+                    f"{display_def}:{line_number(code, nt.start())}: "
+                    r"\newterm definition does not emit #2 (visible Chinese term may be silently swallowed)"
+                )
+        for decl in macro_decl_re.finditer(code):
+            try:
+                body = code[decl.end():group_end(code, decl.end() - 1) - 1]
+            except ValueError:
+                continue
+            dname = decl[1] or decl[2]
+            darity = int(decl[3])
+            dopt = bool(decl[4])
+            matches = [(p, int(k)) for p, k in re.findall(r"\\label\s*\{([A-Za-z0-9:_-]*)#([1-9])\}", body) if int(k) <= darity]
+            if matches:
+                declarations.append((dname, dopt, darity, matches))
+    generated: list[tuple[re.Pattern[str], bool, int, list[tuple[str, int]]]] = []
+    for name, has_opt, arity, matches in declarations:
+        token = name if name.startswith("\\") else r"\begin{" + name + "}"
+        generated.append((re.compile(re.escape(token) + r"(?![A-Za-z@])"), has_opt, arity, matches))
 
     for tex_file in tex_files:
         text = read_text(tex_file)
@@ -582,11 +626,42 @@ def audit(
                 warnings.append(f"{display}:{first}-{last}: {', '.join(flags)}. "
                                 "Review source and PDF before regrouping. Preserve tags and labels.")
 
-        for pattern, prefix in generated:
+        for pattern, has_opt, arity, targets in generated:
             for hit in pattern.finditer(active_text):
-                if "#" not in hit[1]:
-                    location = f"{display}:{line_number(active_text, hit.start())}"
-                    label_locations.setdefault(prefix + hit[1].strip(), []).append(location)
+                pos = hit.end()
+                args: list[str] = []
+                ok = True
+                for ai in range(1, arity + 1):
+                    while pos < len(active_text) and active_text[pos].isspace():
+                        pos += 1
+                    if ai == 1 and has_opt:
+                        if pos < len(active_text) and active_text[pos] == "[":
+                            end = active_text.find("]", pos + 1)
+                            if end == -1:
+                                ok = False
+                                break
+                            args.append(active_text[pos + 1:end])
+                            pos = end + 1
+                        else:
+                            args.append("")
+                        continue
+                    if pos >= len(active_text) or active_text[pos] != "{":
+                        ok = False
+                        break
+                    try:
+                        end = group_end(active_text, pos)
+                    except ValueError:
+                        ok = False
+                        break
+                    args.append(active_text[pos + 1:end - 1])
+                    pos = end
+                if not ok:
+                    continue
+                location = f"{display}:{line_number(active_text, hit.start())}"
+                for prefix, idx in targets:
+                    val = args[idx - 1].strip()
+                    if val and "#" not in val:
+                        label_locations.setdefault(prefix + val, []).append(location)
         for macro, arity in {"sourceref": 2, **links}.items():
             for hit in re.finditer(r"\\" + re.escape(macro) + r"\s*\{([^{}]+)\}", active_text):
                 key = hit[1].strip()
@@ -679,6 +754,8 @@ def audit(
 
     for label, locations in sorted(reference_locations.items()):
         if label not in label_locations:
+            if aux_known_labels and label in aux_known_labels and any(label.startswith(p) for p in macro_label_prefixes):
+                continue
             errors.append(f"undefined reference {label!r}: {', '.join(locations)}")
 
     for key, locations in sorted(citation_locations.items()):
@@ -701,6 +778,22 @@ def audit(
                     if seen[key] == 1:
                         message = f"{display}:{number}: {normalized}"
                         (errors if severity == "error" else warnings).append(message)
+
+    # Always check duplicate \newterm keys across all templates (not only --profile mathtranslations).
+    global_term_locations: dict[str, list[str]] = {}
+    for tex_file in tex_files:
+        text_nt = strip_comments(read_text(tex_file))
+        disp_nt = tex_file.relative_to(project_root)
+        for match in NEWTERM_RE.finditer(text_nt):
+            key = match.group(1).strip()
+            if "#" not in key:
+                global_term_locations.setdefault(key, []).append(
+                    f"{disp_nt}:{line_number(text_nt, match.start())}"
+                )
+    if profile != "mathtranslations":
+        for key, locs in sorted(global_term_locations.items()):
+            if len(locs) > 1:
+                errors.append(f"duplicate \\newterm key {key!r}: {', '.join(locs)}")
 
     if profile == "mathtranslations":
         profile_files = [p for p in inputs if p.suffix in {".cls", ".sty", ".tex", ".ltx"}] if entry else sorted(

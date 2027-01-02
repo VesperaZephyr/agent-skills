@@ -143,6 +143,16 @@ def build(pdf, ocr, out):
             files[name] = path
         manifest = dict(verified_blank_pages=verified, pages=n, toc=doc.get_toc(), script=digest(Path(__file__)),
                         inputs={k:dict(path=str(v.resolve()), sha256=digest(v)) for k,v in files.items()})
+        # Flag visually identical pages (blank-logo placeholders or mis-scanned duplicates).
+        page_hashes = {}
+        for i, page in enumerate(doc):
+            pix = page.get_pixmap(dpi=36, colorspace=pymupdf.csGRAY, alpha=False)
+            h = hashlib.sha256(pix.samples).hexdigest()
+            page_hashes.setdefault(h, []).append(i + 1)
+        dup_groups = [ps for ps in page_hashes.values() if len(ps) > 1]
+        dup_pages = {p for ps in dup_groups for p in ps}
+        if dup_groups:
+            manifest['duplicate_page_groups'] = sorted(dup_groups)
         out.mkdir(parents=True, exist_ok=False)
         with (out/'inventory.csv').open('w', encoding='utf-8-sig', newline='') as f, \
              (out/'pages.csv').open('w', encoding='utf-8-sig', newline='') as g:
@@ -153,6 +163,8 @@ def build(pdf, ocr, out):
                 items = list(rows('pdf', i+1, page))
                 counts = {}
                 flags = set()
+                if (i + 1) in dup_pages:
+                    flags.add('duplicate-page')
                 for name, pages in sources.items():
                     blocks = list(rows(name, i+1, pages[i]))
                     counts[name] = Counter(x['category'] for x in blocks)

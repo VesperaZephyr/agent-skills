@@ -284,6 +284,56 @@ class AuditLatexTests(unittest.TestCase):
             self.assertFalse(any("main.tex:5" in w for w in ep_warnings))
             self.assertFalse(any("main.tex:6" in w for w in ep_warnings))
 
+    def test_optional_arg_macro_labels_and_pair_labels(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "custom.cls").write_text(
+                r"\newcommand{\mtfigure}[4][0.8]{\begin{figure}\caption{#3}\label{#4}\end{figure}}" "\n"
+                r"\newcommand{\mtfigurepair}[6]{\label{#3}\label{#6}}" "\n",
+                encoding="utf-8",
+            )
+            (root / "main.tex").write_text(
+                r"\mtfigure[0.6]{img}{Cap}{fig:1.1}" "\n"
+                r"\mtfigure{img2}{Cap2}{fig:1.2}" "\n"
+                r"\mtfigurepair{a}{b}{fig:1.3}{c}{d}{fig:1.4}" "\n"
+                r"\ref{fig:1.1}\ref{fig:1.2}\ref{fig:1.3}\ref{fig:1.4}\ref{fig:9.9}" "\n",
+                encoding="utf-8",
+            )
+            errors, _ = AUDIT.audit(root)
+            self.assertFalse(any("fig:1." in e for e in errors), errors)
+            self.assertTrue(any("fig:9.9" in e for e in errors), errors)
+
+    def test_newterm_duplicate_and_swallow_checked_on_all_templates(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "custom.cls").write_text(
+                r"\newcommand{\newterm}[3]{\refstepcounter{c}\label{#1}}" "\n",
+                encoding="utf-8",
+            )
+            (root / "main.tex").write_text(
+                r"\newterm{foo}{甲}{alpha}\newterm{foo}{甲}{alpha}" "\n",
+                encoding="utf-8",
+            )
+            errors, _ = AUDIT.audit(root)
+            self.assertTrue(any("does not emit #2" in e for e in errors), errors)
+            self.assertTrue(any("duplicate \\newterm key 'foo'" in e for e in errors), errors)
+
+    def test_log_patterns_catch_hyperref_amsmath_amsthm_warnings(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "main.tex").write_text("ok\n", encoding="utf-8")
+            (root / "main.log").write_text(
+                "Package hyperref Warning: Token not allowed in a PDF string (Unicode):\n"
+                "Package amsmath Warning: Bracket group [V,W] at formula start!\n"
+                "Package amsthm Warning: The \\qedhere command may not work correctly here.\n",
+                encoding="utf-8",
+            )
+            errors, warnings = AUDIT.audit(root)
+            self.assertEqual([], errors)
+            self.assertTrue(any("Token not allowed in a PDF string" in w for w in warnings), warnings)
+            self.assertTrue(any("Bracket group" in w for w in warnings), warnings)
+            self.assertTrue(any("qedhere" in w for w in warnings), warnings)
+
 
 if __name__ == "__main__":
     unittest.main()

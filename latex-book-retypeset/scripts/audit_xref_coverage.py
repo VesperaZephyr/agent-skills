@@ -18,7 +18,7 @@ rules = {
  "bare": r"\b(?:Corollary|Lemma|Theorem)\b",
  "cjk": r"(?:定理|引理|推论|例|命题|公式|习题|图|表)\s*~?\s*[\d.]+|第[一二三四五六七八九十\d]+[章节]|(?:上述|下述|前一|后一)(?:定理|引理|命题|推论)"
 }
-cmd = re.compile(r"\\(hyperlink|hyperref|href|gtmref|label|index|cite\w*|(?:auto|eq|page|c|C)?ref|hypertarget|tag|url|bookmark|pdfbookmark|pageref)\b\*?")
+cmd = re.compile(r"\\(hyperlink|hyperref|href|gtmref|label|index|cite\w*|(?:auto|eq|page|c|C|chap|sec|thm|lem|def|prop|cor|rem|ex|fig)?ref|hypertarget|tag|url|bookmark|pdfbookmark|pageref|mtparalabel)\b\*?")
 def group(t,i,l,r):
     while i<len(t) and t[i].isspace(): i+=1
     if t[i:i+1]!=l: return i
